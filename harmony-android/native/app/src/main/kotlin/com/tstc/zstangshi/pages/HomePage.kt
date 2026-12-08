@@ -1,14 +1,12 @@
 package com.tstc.zstangshi.pages
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
-import android.net.Uri
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -388,50 +386,15 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
     }
 
     /**
-     * 「图书馆预约」只能在微信里用。实测微信 8.0.40+ 会拦截外部 App 传进来的
-     * weixin://dl/business/?url= —— 连 mp.weixin.qq.com 都会被导向
-     * support.weixin.qq.com/deeplink/noaccess；明文小程序 scheme 又要求目标小程序
-     * 在后台配置「允许外部拉起」，我们没有这个权限。
-     * 所以走微信官方支持的分享通道：把链接直接送进微信的「选择会话」界面，
-     * 用户在「文件传输助手」里发出后点开，就是标准的微信内打开流程。
+     * 「图书馆预约」：在 App 内嵌浏览器里直接打开预约页，不跳微信、不跳系统浏览器。
+     *
+     * 注意：该预约服务的登录态走微信网页授权（open.weixin.qq.com 的 OAuth），
+     * 微信规定网页授权只能在微信客户端里完成，所以 App 内打开通常只能看到页面框架，
+     * 真正登录 / 选座仍需微信身份 —— 这是服务方的设计，不是 App 的问题。
      */
     private fun openLibrary() {
-        val page = "https://web.traceint.com/web/index.html#/pages/index/index?r=1796737813"
-        // 同时复制一份到剪贴板：微信入口随版本变化时还能手动粘贴。
-        try {
-            val cm = host.getSystemService(Activity.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("图书馆预约", page))
-        } catch (t: Throwable) {
-            // 剪贴板不可用时不影响主流程
-        }
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, page)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        var launched = false
-        // 微信 8.0：直接指定分享入口，跳过系统分享面板。
-        try {
-            send.component = android.content.ComponentName(
-                    "com.tencent.mm", "com.tencent.mm.ui.tools.ShareImgUI")
-            host.startActivity(send)
-            launched = true
-        } catch (t: Throwable) {
-            send.component = null
-        }
-        if (!launched) {
-            try {
-                send.setPackage("com.tencent.mm")
-                host.startActivity(send)
-                launched = true
-            } catch (t: Throwable) {
-                // 微信未安装或版本不兼容，走下面的剪贴板兜底
-            }
-        }
-        Toast.makeText(host,
-                if (launched) "请选择微信「文件传输助手」发送，再点开链接"
-                else "链接已复制，请在微信里粘贴打开",
-                Toast.LENGTH_LONG).show()
+        browse("https://web.traceint.com/web/index.html#/pages/index/index?r=1796737813",
+                "图书馆预约")
     }
 
     /** 用内置 WebView 打开，和 App 共享登录态，不跳系统浏览器。 */

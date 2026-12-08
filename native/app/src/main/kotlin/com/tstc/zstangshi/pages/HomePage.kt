@@ -388,43 +388,50 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
     }
 
     /**
-     * 「图书馆预约」只能在微信里用。目标站点在非微信环境会先跳自己的 boot 接口，
-     * 由它换出一条 open.weixin.qq.com 的 OAuth 地址；微信只认这条官方域名，
-     * 直接把 traceint 的 H5 地址塞进 scheme 会显示「无法访问」。
-     * 所以这里先在后台取一次 boot 的 Location，再交给微信的 WebView 打开。
+     * 「图书馆预约」只能在微信里用。实测微信 8.0.40+ 会拦截外部 App 传进来的
+     * weixin://dl/business/?url= —— 连 mp.weixin.qq.com 都会被导向
+     * support.weixin.qq.com/deeplink/noaccess；明文小程序 scheme 又要求目标小程序
+     * 在后台配置「允许外部拉起」，我们没有这个权限。
+     * 所以走微信官方支持的分享通道：把链接直接送进微信的「选择会话」界面，
+     * 用户在「文件传输助手」里发出后点开，就是标准的微信内打开流程。
      */
     private fun openLibrary() {
         val page = "https://web.traceint.com/web/index.html#/pages/index/index?r=1796737813"
-        Toast.makeText(host, "正在打开微信…", Toast.LENGTH_SHORT).show()
-        Thread {
-            var target: String? = null
+        // 同时复制一份到剪贴板：微信入口随版本变化时还能手动粘贴。
+        try {
+            val cm = host.getSystemService(Activity.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("图书馆预约", page))
+        } catch (t: Throwable) {
+            // 剪贴板不可用时不影响主流程
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, page)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        var launched = false
+        // 微信 8.0：直接指定分享入口，跳过系统分享面板。
+        try {
+            send.component = android.content.ComponentName(
+                    "com.tencent.mm", "com.tencent.mm.ui.tools.ShareImgUI")
+            host.startActivity(send)
+            launched = true
+        } catch (t: Throwable) {
+            send.component = null
+        }
+        if (!launched) {
             try {
-                val boot = "https://wechat.v2.traceint.com/index.php/index/boot?r=" + Uri.encode(page)
-                val conn = java.net.URL(boot).openConnection() as java.net.HttpURLConnection
-                conn.instanceFollowRedirects = false
-                conn.connectTimeout = 8000
-                conn.readTimeout = 8000
-                conn.setRequestProperty("User-Agent",
-                        "Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 " +
-                                "(KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36")
-                val location = conn.getHeaderField("Location")
-                conn.disconnect()
-                if (!location.isNullOrEmpty()) {
-                    target = "weixin://dl/business/?url=" + Uri.encode(location)
-                }
+                send.setPackage("com.tencent.mm")
+                host.startActivity(send)
+                launched = true
             } catch (t: Throwable) {
-                // 网络拿不到 boot 地址时，退回直接跳目标页，至少还能唤起微信。
+                // 微信未安装或版本不兼容，走下面的剪贴板兜底
             }
-            val uri = Uri.parse(target ?: ("weixin://dl/business/?url=" + Uri.encode(page)))
-            host.runOnUiThread {
-                try {
-                    host.startActivity(Intent(Intent.ACTION_VIEW, uri)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } catch (e: ActivityNotFoundException) {
-                    Toast.makeText(host, "请先安装微信，再使用图书馆预约", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }.start()
+        }
+        Toast.makeText(host,
+                if (launched) "请选择微信「文件传输助手」发送，再点开链接"
+                else "链接已复制，请在微信里粘贴打开",
+                Toast.LENGTH_LONG).show()
     }
 
     /** 用内置 WebView 打开，和 App 共享登录态，不跳系统浏览器。 */

@@ -1,7 +1,7 @@
 name: 同步仓库简介到 Gitee
 
 # Gitee 仓库镜像只同步代码（分支 / tag / commit），不同步「仓库简介」（description）。
-# 这里用 GITEE_TOKEN 调 Gitee OpenAPI，把简介覆写成含 iOS 的版本，保证两边「关于」一致。
+# 这里用 GITEE_TOKEN 调 Gitee OpenAPI，把简介覆写成与 GitHub 一致的版本。
 # 注：Gitee 的 PATCH /repos 接口不支持 topics，且 description 有长度上限，故用精简版文案。
 
 on:
@@ -25,7 +25,7 @@ jobs:
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           # 与 GitHub 描述同义；Gitee description 有长度上限，用精简版。
-          GITEE_DESC: "掌上唐师 · 唐山师范学院校园助手（非官方）：Android 标准版 + 鸿蒙专版 + iOS 测试版（SwiftUI/Kotlin 多平台共享），课表·成绩·绩点·校历·选课·推荐课表·实时公交，正方教务直连，App 内嵌 WebView"
+          GITEE_DESC: "掌上唐师 · 唐山师范学院校园助手（非官方）：Android 标准版 + 鸿蒙专版，零第三方运行时依赖，课表·成绩·绩点·校历·选课·推荐课表·实时公交，正方教务直连，App 内嵌 WebView"
         run: |
           set -e
           if [ -z "$GITEE_TOKEN" ]; then

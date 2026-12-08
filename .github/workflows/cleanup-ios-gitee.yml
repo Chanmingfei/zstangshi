@@ -1,0 +1,69 @@
+name: 清理 iOS Release（一次性）
+
+# 用完即删的临时工作流：借助仓库 Secret 删除 Gitee 上的 iOS 测试版 Release，
+# 并把仓库简介同步为去掉 iOS 后的版本。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 删除 Gitee iOS Release 并更新简介
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_DESC: "掌上唐师 · 唐山师范学院校园助手（非官方）：Android 标准版 + 鸿蒙专版，零第三方运行时依赖，课表·成绩·绩点·校历·选课·推荐课表·实时公交，正方教务直连，App 内嵌 WebView"
+        run: |
+          set -e
+          if [ -z "$GITEE_TOKEN" ]; then
+            echo "::error::缺少 GITEE_TOKEN。"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, os, sys, urllib.parse, urllib.request, urllib.error
+
+          token = os.environ["GITEE_TOKEN"]
+          desc = os.environ["GITEE_DESC"]
+          base = "https://gitee.com/api/v5/repos/mingfei123/zstangshi"
+          tag = "ios-v4.0.7-test"
+
+          def request(url, method="GET", data=None):
+              req = urllib.request.Request(url, data=data, method=method)
+              req.add_header("Content-Type", "application/x-www-form-urlencoded")
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  raw = r.read()
+                  return r.status, (json.loads(raw) if raw else None)
+
+          query = urllib.parse.urlencode({"access_token": token, "per_page": 100})
+          _, releases = request(f"{base}/releases?{query}")
+          target = [r for r in releases if r.get("tag_name") == tag]
+          if not target:
+              print(f"Gitee 上没有 {tag}，无需删除。")
+          else:
+              for rel in target:
+                  rid = rel["id"]
+                  delete_url = f"{base}/releases/{rid}?" + urllib.parse.urlencode({"access_token": token})
+                  try:
+                      status, _ = request(delete_url, method="DELETE")
+                      print(f"已删除 Gitee Release {tag} #{rid}，HTTP {status}")
+                  except urllib.error.HTTPError as e:
+                      if e.code == 404:
+                          print(f"Gitee Release {tag} #{rid} 已不存在。")
+                      else:
+                          raise
+
+          patch_data = urllib.parse.urlencode({
+              "access_token": token, "name": "zstangshi", "description": desc,
+          }).encode()
+          status, body = request(base, method="PATCH", data=patch_data)
+          print("Gitee 简介已更新：", body.get("description"))
+
+          _, after = request(f"{base}/releases?{query}")
+          remain = [r.get("tag_name") for r in after if "ios" in str(r.get("tag_name", "")).lower()]
+          if remain:
+              print("::error::Gitee 仍残留 iOS Release：", remain)
+              sys.exit(1)
+          print("校验通过：Gitee 已无 iOS Release。")
+          PY

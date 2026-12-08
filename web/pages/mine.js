@@ -128,8 +128,8 @@ function build() {
     h('p', { className: 'p-mine__hint', text: '把今天要上的课放上桌面：第几周、几点、在哪上，不用打开 App' }),
     h('div', { className: 'p-mine__actions' }, [addWidgetBtn]),
   ]);
-  // 只认「这个壳真的实现了 addWidget」：浏览器预览没有桌面，iOS 壳也没做 WidgetKit，
-  // 老版本 APK 同样没有这个方法 —— 三种情况都该整块不渲染，而不是点了报错
+  // 只认「这个壳真的实现了 addWidget」：浏览器预览没有桌面，未实现桥接的壳和老版本 APK
+  // 同样没有这个方法 —— 都该整块不渲染，而不是点了报错
   const bridge = typeof window === 'undefined' ? null : window.NativeBridge;
   if (!bridge || typeof bridge.addWidget !== 'function') {
     widgetCard.hidden = true;

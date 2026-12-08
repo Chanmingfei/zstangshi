@@ -84,7 +84,7 @@ const CONTRAST_PAIRS = [
   { theme: 'light', fg: '--info', bg: '--bg-surface', note: '链接 / 提示色文字' },
   { theme: 'light', fg: '--text-inverse', bg: '--success', note: '成功底上的反白文字' },
   { theme: 'light', fg: '--text-tertiary', bg: '--bg-surface', note: '三级文字（HIG 重设计后已达标）' },
-  { theme: 'light', fg: '--danger', bg: '--bg-surface', note: '危险色文字（iOS 红 #D70015 已达标）' },
+  { theme: 'light', fg: '--danger', bg: '--bg-surface', note: '危险色文字（#D70015 已达标）' },
   { theme: 'light', fg: '--text-inverse', bg: '--danger', note: '危险底上的反白文字' },
   // —— 暗色 ——
   { theme: 'dark', fg: '--text-primary', bg: '--bg-page', note: '正文 on 页面底' },

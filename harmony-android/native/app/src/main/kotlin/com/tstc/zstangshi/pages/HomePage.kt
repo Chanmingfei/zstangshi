@@ -388,18 +388,43 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
     }
 
     /**
-     * 「图书馆预约」只能在微信里用：把目标页塞进微信的 weixin scheme，
-     * 由微信自己的 WebView 打开，不走 App 内置 WebView / 系统浏览器。
+     * 「图书馆预约」只能在微信里用。目标站点在非微信环境会先跳自己的 boot 接口，
+     * 由它换出一条 open.weixin.qq.com 的 OAuth 地址；微信只认这条官方域名，
+     * 直接把 traceint 的 H5 地址塞进 scheme 会显示「无法访问」。
+     * 所以这里先在后台取一次 boot 的 Location，再交给微信的 WebView 打开。
      */
     private fun openLibrary() {
         val page = "https://web.traceint.com/web/index.html#/pages/index/index?r=1796737813"
-        val uri = Uri.parse("weixin://dl/business/?url=" + Uri.encode(page))
-        val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            host.startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
-            Toast.makeText(host, "请先安装微信，再使用图书馆预约", Toast.LENGTH_SHORT).show()
-        }
+        Toast.makeText(host, "正在打开微信…", Toast.LENGTH_SHORT).show()
+        Thread {
+            var target: String? = null
+            try {
+                val boot = "https://wechat.v2.traceint.com/index.php/index/boot?r=" + Uri.encode(page)
+                val conn = java.net.URL(boot).openConnection() as java.net.HttpURLConnection
+                conn.instanceFollowRedirects = false
+                conn.connectTimeout = 8000
+                conn.readTimeout = 8000
+                conn.setRequestProperty("User-Agent",
+                        "Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 " +
+                                "(KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36")
+                val location = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (!location.isNullOrEmpty()) {
+                    target = "weixin://dl/business/?url=" + Uri.encode(location)
+                }
+            } catch (t: Throwable) {
+                // 网络拿不到 boot 地址时，退回直接跳目标页，至少还能唤起微信。
+            }
+            val uri = Uri.parse(target ?: ("weixin://dl/business/?url=" + Uri.encode(page)))
+            host.runOnUiThread {
+                try {
+                    host.startActivity(Intent(Intent.ACTION_VIEW, uri)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: ActivityNotFoundException) {
+                    Toast.makeText(host, "请先安装微信，再使用图书馆预约", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
     }
 
     /** 用内置 WebView 打开，和 App 共享登录态，不跳系统浏览器。 */

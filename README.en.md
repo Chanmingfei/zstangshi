@@ -130,9 +130,8 @@ No splash ads, no feed, no permissions beyond what the features need.
 
 ### Home
 - Greeting, today's teaching week, and a timeline of today's classes — the ongoing one highlighted with a countdown.
-- Eight quick actions: library booking (opens in WeChat), grades, GPA, academic calendar, course selection, recommended schedule, live bus, more.
+- Eight quick actions: timetable, grades, GPA, academic calendar, course selection, recommended schedule, live bus, more.
 - One-tap entrance to the academic system (the "more" tile) and to the student-affairs system (aid, leave requests, activity records).
-- Library booking hands the reservation link to WeChat's conversation picker; send it to "File Transfer Assistant" and tap it there (WeChat only — WeChat 8.0.40+ blocks external deeplinks, so the official share channel is used).
 - Bottom tabs: Home / Timetable / Grades / Profile; the grid's timetable/grades tiles switch tabs directly.
 
 ### Timetable

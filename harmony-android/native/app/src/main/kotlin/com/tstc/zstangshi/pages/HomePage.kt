@@ -14,7 +14,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import com.tstc.zstangshi.FeatureActivity
 import com.tstc.zstangshi.R
 import com.tstc.zstangshi.data.Dates
@@ -229,7 +228,6 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
      *
      * 原来第 8 格是「学工系统」，和下面那张 [affairsCard] 横条入口重复，
      * 已让位给实时公交 —— 学工只保留横条一处，避免同一页出现两个同义入口。
-     * 第 1 格原先是「我的课表」，和底栏课表重合，改为「图书馆预约」跳微信页面。
      */
     private fun quickGrid(): LinearLayout {
         val wrap = LinearLayout(host)
@@ -238,7 +236,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         wrap.setPadding(dp(7), dp(14), dp(7), dp(8))
 
         val row1 = gridRow()
-        row1.addView(cell(R.drawable.ic_quick_library, "图书馆预约", Runnable { openLibrary() }))
+        row1.addView(cell(R.drawable.ic_nav_timetable, "我的课表", Runnable { tab(1) }))
         row1.addView(cell(R.drawable.ic_nav_grades, "成绩",
                 Runnable { feature(FeatureActivity.T_GRADES, "成绩") }))
         row1.addView(cell(R.drawable.ic_quick_gpa, "学分绩点",
@@ -383,18 +381,6 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
     private fun openCalendar() {
         host.startActivity(android.content.Intent(host,
                 com.tstc.zstangshi.CalendarActivity::class.java))
-    }
-
-    /**
-     * 「图书馆预约」：在 App 内嵌浏览器里直接打开预约页，不跳微信、不跳系统浏览器。
-     *
-     * 注意：该预约服务的登录态走微信网页授权（open.weixin.qq.com 的 OAuth），
-     * 微信规定网页授权只能在微信客户端里完成，所以 App 内打开通常只能看到页面框架，
-     * 真正登录 / 选座仍需微信身份 —— 这是服务方的设计，不是 App 的问题。
-     */
-    private fun openLibrary() {
-        browse("https://web.traceint.com/web/index.html#/pages/index/index?r=1796737813",
-                "图书馆预约")
     }
 
     /** 用内置 WebView 打开，和 App 共享登录态，不跳系统浏览器。 */

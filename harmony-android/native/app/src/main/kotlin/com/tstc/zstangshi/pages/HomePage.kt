@@ -1,11 +1,14 @@
 package com.tstc.zstangshi.pages
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -13,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import com.tstc.zstangshi.FeatureActivity
 import com.tstc.zstangshi.R
 import com.tstc.zstangshi.data.Dates
@@ -227,6 +231,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
      *
      * 原来第 8 格是「学工系统」，和下面那张 [affairsCard] 横条入口重复，
      * 已让位给实时公交 —— 学工只保留横条一处，避免同一页出现两个同义入口。
+     * 第 1 格原先是「我的课表」，和底栏课表重合，改为「图书馆预约」跳微信页面。
      */
     private fun quickGrid(): LinearLayout {
         val wrap = LinearLayout(host)
@@ -235,7 +240,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         wrap.setPadding(dp(7), dp(14), dp(7), dp(8))
 
         val row1 = gridRow()
-        row1.addView(cell(R.drawable.ic_nav_timetable, "我的课表", Runnable { tab(1) }))
+        row1.addView(cell(R.drawable.ic_quick_library, "图书馆预约", Runnable { openLibrary() }))
         row1.addView(cell(R.drawable.ic_nav_grades, "成绩",
                 Runnable { feature(FeatureActivity.T_GRADES, "成绩") }))
         row1.addView(cell(R.drawable.ic_quick_gpa, "学分绩点",
@@ -380,6 +385,21 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
     private fun openCalendar() {
         host.startActivity(android.content.Intent(host,
                 com.tstc.zstangshi.CalendarActivity::class.java))
+    }
+
+    /**
+     * 「图书馆预约」只能在微信里用：把目标页塞进微信的 weixin scheme，
+     * 由微信自己的 WebView 打开，不走 App 内置 WebView / 系统浏览器。
+     */
+    private fun openLibrary() {
+        val page = "https://web.traceint.com/web/index.html#/pages/index/index?r=1796737813"
+        val uri = Uri.parse("weixin://dl/business/?url=" + Uri.encode(page))
+        val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            host.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(host, "请先安装微信，再使用图书馆预约", Toast.LENGTH_SHORT).show()
+        }
     }
 
     /** 用内置 WebView 打开，和 App 共享登录态，不跳系统浏览器。 */

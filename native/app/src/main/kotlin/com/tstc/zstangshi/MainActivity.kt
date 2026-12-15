@@ -16,11 +16,14 @@ import com.tstc.zstangshi.pages.GradesPage
 import com.tstc.zstangshi.pages.HomePage
 import com.tstc.zstangshi.pages.MinePage
 import com.tstc.zstangshi.pages.TimetablePage
+import com.tstc.zstangshi.jw.JwSession
 import com.tstc.zstangshi.notif.FocusController
 import com.tstc.zstangshi.ui.BackGestures
 import com.tstc.zstangshi.ui.CapsuleDock
 import com.tstc.zstangshi.ui.PageDeck
 import com.tstc.zstangshi.ui.PullRefreshLayout
+import com.tstc.zstangshi.ui.TimetableBackup
+import com.tstc.zstangshi.ui.TopBlurOverlay
 import com.tstc.zstangshi.update.AutoCheck
 
 /**
@@ -48,10 +51,22 @@ class MainActivity : BaseActivity() {
 
     private var index = 0
     private var dockBand = 0
+    private var topInset = 0
+    private var topBlur: TopBlurOverlay? = null
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         store = Store(this)
+
+        // 主界面铺满全屏（内容画到状态栏 / 手势条后面）：滚动内容才能滑进状态栏后面，
+        // 由顶部毛玻璃带糊开；状态栏 / 手势条的安全间距在 applyInsets 里自己让。
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+        } else {
+            window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+        }
 
         // 课程焦点通知：每次进入 App 对齐一次（后台线程，避开主线程 IO）
         Thread {
@@ -74,6 +89,17 @@ class MainActivity : BaseActivity() {
             )
         )
 
+        // 顶部毛玻璃带：页面内容铺满到状态栏下面，上滑时内容在状态栏 + 64dp 渐隐段内糊开
+        val blur = TopBlurOverlay(this)
+        blur.setSource(content)
+        blur.setFallbackColor(if (store.darkNow()) 0xFF0F1520.toInt() else getColor(R.color.bg_page))
+        topBlur = blur
+        root.addView(blur, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            Math.round(64 * resources.displayMetrics.density),
+            Gravity.TOP
+        ))
+
         val dockBox = FrameLayout(this)
         val d = resources.displayMetrics.density
         dockBand = Math.round(12 * d + 64 * d + 14 * d)
@@ -83,18 +109,30 @@ class MainActivity : BaseActivity() {
         dockLp.gravity = Gravity.BOTTOM
         root.addView(dockBox, dockLp)
 
+        // 视图比可见胶囊四周大一圈（横向 12dp / 纵向 10dp），给「水滴」鼓起与投影留出绘制空间；
+        // 可见胶囊的位置、大小与旧版完全一致（左边距 22dp、高 64dp、离底 14dp）。
         dock = CapsuleDock(this)
         val dlp = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, Math.round(64 * d)
+            ViewGroup.LayoutParams.MATCH_PARENT, Math.round(84 * d)
         )
-        dlp.leftMargin = Math.round(22 * d)
-        dlp.rightMargin = Math.round(22 * d)
-        dlp.topMargin = Math.round(12 * d)
-        dlp.bottomMargin = Math.round(14 * d)
+        dlp.leftMargin = Math.round(10 * d)
+        dlp.rightMargin = Math.round(10 * d)
+        dlp.topMargin = Math.round(2 * d)
+        dlp.bottomMargin = Math.round(4 * d)
         dockBox.addView(dock, dlp)
 
         dock.setOnTabSelectedListener { i -> show(i) }
         dock.setOnTabReselectedListener { i -> onReselect(i) }
+        // 液态玻璃采样：Dock 背后就是页面带，滚动 / 跟手平移时快照跟着刷新
+        dock.setBackdropSource(content)
+        content.onMoved = Runnable {
+            dock.refreshBackdrop()
+            topBlur?.refreshBackdrop()
+        }
+        content.viewTreeObserver.addOnScrollChangedListener {
+            dock.refreshBackdrop()
+            syncTopBlur()
+        }
 
         setContentView(root)
         applyInsets(root, dockBox)
@@ -115,11 +153,25 @@ class MainActivity : BaseActivity() {
         // 启动时自动检查一次更新：延后 2.6s、后台低优先级线程，没网或连不上都静默；
         // 有新版本才弹提醒（可「忽略此版本」）。同一个进程只跑一次。
         AutoCheck.maybeCheck(this)
+
+        // 兜底：从小组件 / 最近任务恢复直接进主界面时，也在后台自动登录
+        JwSession.ensureBackground(applicationContext, store)
     }
 
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
         out.putInt(STATE_TAB, index)
+    }
+
+    /** 课表导入 / 导出走系统文件选择器；课表设置二级页回来后刷新各页本地数据。 */
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == TimetableSettingsActivity.REQ) {
+            onTimetableChanged()
+            return
+        }
+        TimetableBackup.onActivityResult(this, store, requestCode, resultCode, data,
+                Runnable { onTimetableChanged() })
     }
 
     /** 宽度变了（横竖屏/分屏）：槽位宽跟着变，否则整条带会错位。 */
@@ -136,6 +188,10 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         minePage?.onReturned()
+        // 无论从哪个入口回到主界面，只要还没开始登录就补一次后台自动登录
+        JwSession.ensureBackground(applicationContext, store)
+        // 后台自动登录完成后，用户原本想进的教务功能在这里接着打开
+        JwSession.runPending()
     }
 
     /**
@@ -162,23 +218,60 @@ class MainActivity : BaseActivity() {
         show(i)
     }
 
-    /** 状态栏顶部内边距 + 手势条底部内边距（老的 fitsSystemWindows 在浮层上不生效）。 */
+    /**
+     * 状态栏顶部内边距 + 手势条底部内边距（老的 fitsSystemWindows 在浮层上不生效）。
+     *
+     * 页面带从屏幕最顶端开始铺（不再给 root 加 paddingTop），这样滚动内容才能滑进
+     * 状态栏后面由 [TopBlurOverlay] 糊开；状态栏的高度改由各页滚动区的 paddingTop 让出。
+     */
     private fun applyInsets(root: View, dockBox: View) {
         if (Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener { v, insets ->
                 val bars = insets.getInsets(WindowInsets.Type.systemBars())
-                v.setPadding(0, bars.top, 0, 0)
+                v.setPadding(0, 0, 0, 0)
                 val lp = dockBox.layoutParams as FrameLayout.LayoutParams
                 lp.bottomMargin = bars.bottom
                 dockBox.layoutParams = lp
-
+                topInset = bars.top
+                applyTopInset()
                 insets
             }
         } else {
-            val status = statusBarHeight()
-            root.setPadding(0, status, 0, 0)
+            topInset = statusBarHeight()
+            applyTopInset()
         }
         window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+    }
+
+    /** 状态栏高度变化后：同步模糊带高度与所有已创建页面的顶部让位。 */
+    private fun applyTopInset() {
+        val blur = topBlur ?: return
+        val lp = blur.layoutParams
+        if (lp != null) {
+            lp.height = topInset + Math.round(64 * resources.displayMetrics.density)
+            blur.layoutParams = lp
+        }
+        blur.requestLayout()
+        for (page in listOfNotNull(homePage, timetablePage, gradesPage, minePage)) {
+            applyScrollPadding(page)
+        }
+        syncTopBlur()
+    }
+
+    /** 当前页滚动超过 0 就淡入顶部毛玻璃带，回到顶部就淡出。 */
+    private fun syncTopBlur() {
+        val blur = topBlur ?: return
+        val page = content.pageAt(index)
+        val sv = if (page != null) scrollOf(page) else null
+        if ((sv?.scrollY ?: 0) > 0) blur.showBlur() else blur.hideBlur()
+        blur.refreshBackdrop()
+    }
+
+    private fun scrollOf(page: View): ScrollView? = when (page) {
+        is ScrollView -> page
+        is PullRefreshLayout -> page.scrollView()
+        else -> null
     }
 
     private fun statusBarHeight(): Int {
@@ -245,33 +338,29 @@ class MainActivity : BaseActivity() {
         (page as? GradesPage)?.reload()
         (page as? MinePage)?.onShown()
 
+        dock.refreshBackdrop()
+        syncTopBlur()
         syncBackGesture()
     }
 
     /**
      * 让卡片的滚动区延伸到胶囊底下：padding 留在 ScrollView 上、clipToPadding 关掉，
      * 静止时最后一项照样在胶囊上方，动起来又能从胶囊下面滑过去。
+     *
+     * 顶部同理：ScrollView paddingTop = 状态栏高度，clipToPadding=false，静止时内容在
+     * 状态栏下方，上滑时滑进状态栏背后（配合 TopBlurOverlay 的毛玻璃渐变）。
      */
     private fun applyScrollPadding(page: View) {
-        if (page is ScrollView) {
-            page.clipToPadding = false
-            page.setPadding(
-                page.paddingLeft, page.paddingTop, page.paddingRight,
-                dockBand + safeBottom()
-            )
-        } else if (page is PullRefreshLayout) {
-            val sv = page.scrollView()
+        val bottom = dockBand + safeBottom()
+        val sv = scrollOf(page)
+        if (sv != null) {
             sv.clipToPadding = false
-            sv.setPadding(
-                sv.paddingLeft, sv.paddingTop, sv.paddingRight,
-                dockBand + safeBottom()
-            )
+            sv.setPadding(sv.paddingLeft, topInset, sv.paddingRight, bottom)
+            val parent = sv.parent
+            if (parent is PullRefreshLayout) parent.setRefreshHeaderOffset(topInset)
         } else {
-            // 课表网格这种不滚动的页面，只能自己让开胶囊，否则 11、12 节永远被压住
-            page.setPadding(
-                page.paddingLeft, page.paddingTop, page.paddingRight,
-                dockBand
-            )
+            // 课表网格这种不滚动的页面，只能自己让开胶囊和状态栏
+            page.setPadding(page.paddingLeft, topInset, page.paddingRight, dockBand)
         }
     }
 
@@ -309,6 +398,9 @@ class MainActivity : BaseActivity() {
         homePage?.reload()
         timetablePage?.reload()
         gradesPage?.reload()
+        // 「我的」页里的当前课表名 / 上课时间文案也跟着刷新
+        minePage?.onShown()
+        syncTopBlur()
     }
 
     override fun onBackPressed() {

@@ -43,10 +43,10 @@
 > no AndroidX, no Gradle, zero third-party runtime dependencies.
 > One command builds an installable package: `bash native/build.sh`.
 >
-> **Current**: Standard **v4.0.7** (66) · HarmonyOS **v4.1.2-harmony** (67).
-> New in this release: **automatic update check on launch** (with "skip this version")
-> and **course Live Updates** on HarmonyOS Live View, ColorOS Fluid Cloud,
-> Xiaomi Focus Notifications and Android 16 Live Updates.
+> **Current**: Standard **v4.1.0** (73) · HarmonyOS **v4.1.2-harmony** (67).
+> New in this release: a **gradient frosted-glass header on every long page** (including the status bar),
+> a **liquid-glass dock**, background auto-login, multi-timetable management and timetable settings,
+> plus a live **time pointer** in the timetable.
 
 ---
 
@@ -69,7 +69,7 @@ Pick the package that matches your OS.
 | Your device | Download | How to verify |
 | --- | --- | --- |
 | **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.2)**<br>`zstangshi-harmony-4.1.2.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
-| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.0.7)**<br>`zstangshi-v4.0.7.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
+| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.0)**<br>`zstangshi-v4.1.0.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
 
 The latest builds are always at <https://github.com/Chanmingfei/zstangshi/releases/latest>.
 
@@ -84,13 +84,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 | | Standard | HarmonyOS |
 | --- | --- | --- |
 | Features | all | all |
-| Version | 4.0.7 (66) | 4.1.2-harmony (67) |
+| Version | 4.1.0 (73) | 4.1.2-harmony (67) |
 | Launcher name | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
 | Live Updates | Android 16 protocol | **protocol + persistent-countdown fallback** |
 | HarmonyOS login crash | present | fixed |
 | Source | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
-| Size | 3.60 MiB | 1.69 MiB |
+| Size | 3.74 MiB | 1.69 MiB |
 
 > **⚠️ The two builds share a package name but not a signature**, so they cannot overwrite each other.
 > Uninstall the old one first — that also clears the local timetable and login state.
@@ -102,13 +102,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 Verify the download (optional):
 
 ```bash
-sha256sum zstangshi-v4.0.7.apk          # macOS / Linux
-certutil -hashfile zstangshi-v4.0.7.apk SHA256   # Windows
+sha256sum zstangshi-v4.1.0.apk          # macOS / Linux
+certutil -hashfile zstangshi-v4.1.0.apk SHA256   # Windows
 ```
 
 | Package | Size | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.0.7.apk` | 3,771,518 B | `ad155743…46e59ddc6` |
+| `zstangshi-v4.1.0.apk` | 3,923,282 B | `ebd53715…f4b8efc13` |
 | `zstangshi-harmony-4.1.2.apk` | 1,768,581 B | `17fd08c6…3093bbcef` |
 
 ---
@@ -137,7 +137,10 @@ No splash ads, no feed, no permissions beyond what the features need.
 ### Timetable
 - Eight-colour course blocks, odd/even weeks, overlapping courses side by side, tap to edit.
 - Swipe between weeks, one tap back to the current week; period times shown alongside.
-- Manual courses, cancellations and moved classes survive a **sync** — sync only overwrites what the academic system owns.
+- Manual courses, cancellations and moved classes are kept when you pick **Merge import**; **Overwrite import** clears the current timetable first.
+- The "..." button opens **Timetable Manager**: multiple local timetables, switch/create/copy/rename/delete, JSON import/export and custom period durations/breaks (school defaults preloaded).
+- A live time pointer moves down today's column.
+- A **gradient frosted-glass header** (status bar included) tops every long page, revealing the content blurred as you scroll; the bottom dock is **liquid glass** — pressing or switching inflates the selected pill into a water-drop lens, while the idle look stays unchanged.
 
 ### Grades & GPA
 - Filter by term; each course shows score, credits, course type and grade point.
@@ -169,7 +172,8 @@ Chinese README section **「课程实况窗的实现」** — the code is langua
 
 ### Academic & student affairs
 - Zhengfang (正方) login with RSA-encrypted password; timetable sync, grades, GPA, course selection, recommended schedule.
-- Optional auto-login and password saving; switching accounts replaces everything, syncing keeps manual edits.
+- Optional auto-login and password saving. On returning devices the app opens immediately and auto-login runs in the background; the login screen appears only when an academic feature is actually opened (and is skipped if background login already succeeded).
+- Switching accounts replaces everything; manual sync writes into the selected timetable with an overwrite/merge choice.
 - Student-affairs pages open in an in-app WebView; nothing is parsed or stored.
 
 ### Updates
@@ -190,7 +194,7 @@ Chinese README section **「课程实况窗的实现」** — the code is langua
 .
 ├── native/            ★ Standard Android build (mainline, Kotlin + framework only)
 │   ├── app/src/main/kotlin/com/tstc/zstangshi/
-│   │   ├── MainActivity.kt …   Activity shell & lifecycle (8 files)
+│   │   ├── MainActivity.kt …   Activity shell & lifecycle (9 files)
 │   │   ├── jw/                 Zhengfang: login / timetable / grades / GPA / selection
 │   │   ├── bus/                Live bus: Chelaile + Mygolbs protocols
 │   │   ├── data/               Timetable model / calendar / periods / weeks / merge / storage
@@ -232,15 +236,15 @@ Conventions:
 **Zero third-party runtime dependencies** on Android. Nothing beyond the Kotlin standard library.
 
 ```text
-60 Kotlin files · 24,190 lines
-jw/ 3 · bus/ 7 · data/ 15 · notif/ 5 · pages/ 6 · ui/ 13 · widget/ 3 · root 8
+72 Kotlin files · 29,516 lines
+jw/ 4 · bus/ 7 · data/ 16 · notif/ 5 · pages/ 6 · ui/ 20 · widget/ 3 · update/ 2 · root 9
 ```
 
 Not using AndroidX or Gradle is not a stunt: the build machine cannot reach `maven.google.com`,
 so Gradle cannot resolve AGP or AndroidX. Everything was rewritten against the framework.
 
-Upside: **3.5 MiB APK** (comparable apps ship 8–15 MiB), **20-second builds**, no dependency conflicts.
-Downside: every widget is hand-drawn — hence those 2,754 lines in `ui/`.
+Upside: **3.7 MiB APK** (comparable apps ship 8–15 MiB), **20-second builds**, no dependency conflicts.
+Downside: every widget is hand-drawn — hence those 5,524 lines in `ui/`.
 
 ---
 

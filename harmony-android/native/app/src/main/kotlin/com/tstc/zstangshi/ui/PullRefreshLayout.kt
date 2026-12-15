@@ -101,6 +101,16 @@ open class PullRefreshLayout(c: Context) : LinearLayout(c) {
         return scroll
     }
 
+    /**
+     * 页面改为全屏铺到状态栏 / 顶栏下面后，刷新提示条原本出现在 y=0 会被挡住。
+     * 这里只改绘制位置（translationY）并抬高绘制层级，不参与线性布局，
+     * 所以不会改变 ScrollView 的可用高度；px <= 0 时恢复原位。
+     */
+    fun setRefreshHeaderOffset(px: Int) {
+        header.translationY = px.toFloat()
+        header.translationZ = if (px > 0) 6f * resources.displayMetrics.density else 0f
+    }
+
     fun setOnRefresh(r: Runnable?) {
         onRefresh = r
     }

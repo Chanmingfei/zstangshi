@@ -39,6 +39,16 @@ class ScheduleSettings {
 
     /** 每天显示几节（MIN_SECTIONS..MAX_SECTIONS）。 */
     @JvmField var sectionCount: Int = DEFAULT_SECTION_COUNT
+
+    /** 默认每节时长 / 课间（「上课时间」里选的档位，新增节次时按这个排）。 */
+    @JvmField var classMinutes: Int = DEFAULT_CLASS_MINUTES
+    @JvmField var breakMinutes: Int = DEFAULT_BREAK_MINUTES
+
+    /** 上午 / 下午 / 晚上各几节，三段之和等于 sectionCount。 */
+    @JvmField var morningCount: Int = 4
+    @JvmField var afternoonCount: Int = 4
+    @JvmField var eveningCount: Int = 4
+
     @JvmField var sections: MutableList<Section> = ArrayList()
 
     init {
@@ -48,10 +58,51 @@ class ScheduleSettings {
     fun resetToDefaults() {
         firstClassStart = DEFAULT_FIRST_CLASS_START
         sectionCount = DEFAULT_SECTION_COUNT
+        classMinutes = DEFAULT_CLASS_MINUTES
+        breakMinutes = DEFAULT_BREAK_MINUTES
+        morningCount = 4
+        afternoonCount = 4
+        eveningCount = 4
         sections.clear()
         for (i in 0 until MAX_SECTIONS) {
             sections.add(Section(i + 1, DEFAULT_DURATIONS[i], DEFAULT_BREAKS[i]))
         }
+    }
+
+    /** 某一组（0=上午 1=下午 2=晚上）的节数。 */
+    fun groupCount(group: Int): Int = when (group) {
+        0 -> morningCount
+        1 -> afternoonCount
+        else -> eveningCount
+    }
+
+    /** 某一组第一节课是第几节（1 起）。 */
+    fun groupStart(group: Int): Int = when (group) {
+        0 -> 1
+        1 -> morningCount + 1
+        else -> morningCount + afternoonCount + 1
+    }
+
+    /** 设置三段节数；总和越界时返回 false 不改动。 */
+    fun setGroupCounts(morning: Int, afternoon: Int, evening: Int): Boolean {
+        val m = clamp(morning, 0, MAX_SECTIONS)
+        val a = clamp(afternoon, 0, MAX_SECTIONS)
+        val e = clamp(evening, 0, MAX_SECTIONS)
+        val total = m + a + e
+        if (total < MIN_SECTIONS || total > MAX_SECTIONS) return false
+        morningCount = m
+        afternoonCount = a
+        eveningCount = e
+        sectionCount = total
+        normalizeSections()
+        return true
+    }
+
+    private fun deriveGroupsFromCount() {
+        val n = clamp(sectionCount, MIN_SECTIONS, MAX_SECTIONS)
+        morningCount = Math.min(4, n)
+        afternoonCount = Math.min(4, n - morningCount)
+        eveningCount = n - morningCount - afternoonCount
     }
 
     operator fun get(sectionNumber: Int): Section = section(sectionNumber)
@@ -99,6 +150,7 @@ class ScheduleSettings {
 
     fun setSectionCount(n: Int) {
         sectionCount = clamp(n, MIN_SECTIONS, MAX_SECTIONS)
+        deriveGroupsFromCount()
     }
 
     /**
@@ -114,6 +166,8 @@ class ScheduleSettings {
             val prev = section(i)
             if (prev.breakAfterMinutes == 0) prev.breakAfterMinutes = 10
         }
+        val add = want - sectionCount()
+        eveningCount += add
         sectionCount = want
         return true
     }
@@ -128,6 +182,11 @@ class ScheduleSettings {
         o.put("schemaVersion", SCHEMA_VERSION)
         o.put("firstClassStart", firstClassStart)
         o.put("sectionCount", sectionCount())
+        o.put("classMinutes", classMinutes)
+        o.put("breakMinutes", breakMinutes)
+        o.put("morningCount", morningCount)
+        o.put("afternoonCount", afternoonCount)
+        o.put("eveningCount", eveningCount)
         val arr = JSONArray()
         for (s in sections) arr.put(s.toJson())
         o.put("sections", arr)
@@ -189,6 +248,8 @@ class ScheduleSettings {
         /** 唐山师范学院标准作息：上午 4 节、下午 4 节、晚上 4 节，共 12 节。 */
         const val DEFAULT_SECTION_COUNT = 12
         const val DEFAULT_FIRST_CLASS_START = "08:00"
+        const val DEFAULT_CLASS_MINUTES = 45
+        const val DEFAULT_BREAK_MINUTES = 5
 
         /** 每节统一 45 分钟。 */
         private val DEFAULT_DURATIONS = intArrayOf(
@@ -257,6 +318,22 @@ class ScheduleSettings {
             val first = o.optString("firstClassStart", DEFAULT_FIRST_CLASS_START)
             if (parseHm(first) >= 0) out.firstClassStart = first
             out.sectionCount = clamp(o.optInt("sectionCount", DEFAULT_SECTION_COUNT), MIN_SECTIONS, MAX_SECTIONS)
+            out.classMinutes = clamp(o.optInt("classMinutes", DEFAULT_CLASS_MINUTES), 1, 300)
+            out.breakMinutes = clamp(o.optInt("breakMinutes", DEFAULT_BREAK_MINUTES), 0, 600)
+            if (o.has("morningCount") && o.has("afternoonCount") && o.has("eveningCount")) {
+                val m = clamp(o.optInt("morningCount", 4), 0, MAX_SECTIONS)
+                val a = clamp(o.optInt("afternoonCount", 4), 0, MAX_SECTIONS)
+                val e = clamp(o.optInt("eveningCount", 4), 0, MAX_SECTIONS)
+                if (m + a + e == out.sectionCount) {
+                    out.morningCount = m
+                    out.afternoonCount = a
+                    out.eveningCount = e
+                } else {
+                    out.deriveGroupsFromCount()
+                }
+            } else {
+                out.deriveGroupsFromCount()
+            }
 
             val arr = o.optJSONArray("sections")
             if (arr != null) {

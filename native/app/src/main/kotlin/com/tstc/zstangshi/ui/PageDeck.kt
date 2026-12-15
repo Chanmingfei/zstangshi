@@ -24,6 +24,9 @@ open class PageDeck(c: Context) : ViewGroup(c) {
     /** 当前「页位置」，可为小数（跟手拖动时介于两页之间）。 */
     private var position = 0f
 
+    /** 页面带发生平移（切页动画 / 跟手拖动）时回调：底栏玻璃靠它刷新背后快照。 */
+    var onMoved: Runnable? = null
+
     init {
         setClipChildren(true)
     }
@@ -64,6 +67,7 @@ open class PageDeck(c: Context) : ViewGroup(c) {
     fun jumpTo(pos: Float) {
         position = pos
         applyOffsets()
+        onMoved?.run()
     }
 
     /** 平滑滚到某个位置（切 tab、手势结束时的收尾）。 */
@@ -76,6 +80,7 @@ open class PageDeck(c: Context) : ViewGroup(c) {
             v.animate().translationX((slot - pos) * slotWidth.toFloat())
                 .setDuration(duration)
                 .setInterpolator(DecelerateInterpolator(1.1f))
+                .setUpdateListener { onMoved?.run() }
                 .start()
         }
     }

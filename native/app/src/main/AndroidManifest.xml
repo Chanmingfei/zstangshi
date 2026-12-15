@@ -78,6 +78,14 @@
             android:theme="@style/AppTheme.SlidePage"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
 
+        <!-- 课表设置二级页：课表管理（按学年分组、滚轮新建、多选删除）与上课时间（滚轮选时长/起止时间） -->
+        <activity
+            android:name=".TimetableSettingsActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".FeatureActivity"
             android:exported="false"

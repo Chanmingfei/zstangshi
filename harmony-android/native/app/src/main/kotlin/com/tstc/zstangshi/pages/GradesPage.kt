@@ -15,6 +15,7 @@ import com.tstc.zstangshi.FeatureActivity
 import com.tstc.zstangshi.R
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.jw.JwApi
+import com.tstc.zstangshi.jw.JwSession
 import com.tstc.zstangshi.ui.OptionSheet
 import com.tstc.zstangshi.ui.PullRefreshLayout
 import java.text.SimpleDateFormat
@@ -350,6 +351,11 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
     /** 只有「首次没快照」或用户点刷新才会走这里。 */
     private fun load(force: Boolean) {
         if (loading) return
+        // 会话没好就统一弹登录页 / 等待页（后台登录完成即放行），不再自己拿本地账号并发登录
+        if (!JwSession.isReady()) {
+            JwSession.request(host, Runnable { load(force) })
+            return
+        }
         loading = true
         host.runOnUiThread { build() }
         Thread({

@@ -84,7 +84,18 @@ class JwClient {
 
     // ---------- 对外 ----------
 
+    /**
+     * 登录全程串行：后台自动登录、功能页补登、首页下拉续期共用同一份静态 Cookie 会话，
+     * 两个线程同时 clearSession()/GET 登录页会互相踩掉 csrftoken，表现为
+     * 「登录页结构变了（找不到 csrftoken）」这类假故障。
+     */
     fun login(studentNo: String, password: String): Result {
+        synchronized(SESSION_LOCK) {
+            return loginLocked(studentNo, password)
+        }
+    }
+
+    private fun loginLocked(studentNo: String, password: String): Result {
         val r = Result()
 
         // 同一进程、同一账号、十分钟内：一次轻量探测确认会话还活着就直接用，
@@ -351,6 +362,8 @@ class JwClient {
     // ---------- 解析 ----------
 
     companion object {
+        /** 所有 JwClient 实例共用同一份 JAR 会话，登录必须串行（见 [login]）。 */
+        private val SESSION_LOCK = Any()
 
         const val HOST = "jwxt.tstc.edu.cn"
 

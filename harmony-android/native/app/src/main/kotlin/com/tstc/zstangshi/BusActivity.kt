@@ -63,6 +63,8 @@ class BusActivity : BaseActivity() {
     private lateinit var store: BusStore
     private var slide: PageSlide? = null
     private var pull: PullRefreshLayout? = null
+    /** 顶部毛玻璃骨架：内容滑到顶栏下面时把这一刻糊开。 */
+    private var topBlur: com.tstc.zstangshi.ui.TopBlurScaffold? = null
     private lateinit var body: LinearLayout
     private var searchBox: EditText? = null
 
@@ -260,10 +262,8 @@ class BusActivity : BaseActivity() {
             pageTitle = displayLine(lineName)
         }
 
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
+        val root = FrameLayout(this)
         root.setBackgroundColor(pageColor())
-        root.addView(header())
 
         val p = PullRefreshLayout(this)
         p.setRefreshText("正在获取实时公交…")
@@ -322,11 +322,16 @@ class BusActivity : BaseActivity() {
                 onPageScrolled(y, oldY)
             }
         }
-        root.addView(host, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        root.addView(host, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
         setContentView(root)
+        // 内容铺满整屏、上滑时滑进顶栏和状态栏下面；顶栏透明压在毛玻璃带上（见 TopBlurScaffold）
+        val scaffold = com.tstc.zstangshi.ui.TopBlurScaffold(
+            this, root, pageScroll!!, header(), dp(52f), pageColor()
+        )
+        topBlur = scaffold
         applyInsets(root)
         val sld = PageSlide(this, pageColor())
         slide = sld
@@ -384,12 +389,13 @@ class BusActivity : BaseActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener { v, insets ->
                 val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
-                v.setPadding(0, bars.top, 0, bars.bottom)
+                v.setPadding(0, 0, 0, bars.bottom)
+                topBlur?.setInsets(bars.top)
                 insets
             }
         } else {
             val id = resources.getIdentifier("status_bar_height", "dimen", "android")
-            root.setPadding(0, if (id > 0) resources.getDimensionPixelSize(id) else 0, 0, 0)
+            topBlur?.setInsets(if (id > 0) resources.getDimensionPixelSize(id) else 0)
         }
     }
 
@@ -564,6 +570,7 @@ class BusActivity : BaseActivity() {
     /** 首页正文：搜索 + 城市 + 收藏 + 附近站点标题。 */
     private fun renderHomeContent() {
         body.removeAllViews()
+        body.post { topBlur?.syncState() }
         body.addView(searchCard())
         body.addView(cityRow())
         body.addView(favoritesSection())
@@ -1261,6 +1268,7 @@ class BusActivity : BaseActivity() {
         etaBinders.clear()
 
         body.removeAllViews()
+        body.post { topBlur?.syncState() }
         body.addView(searchCard())
         val sb = searchBox
         if (sb != null) {
@@ -1295,6 +1303,7 @@ class BusActivity : BaseActivity() {
     private fun renderSearch(data: BusModels.SearchHit?, error: String?) {
         pull?.setRefreshing(false)
         body.removeAllViews()
+        body.post { topBlur?.syncState() }
         body.addView(searchCard())
         val sb = searchBox
         if (sb != null) {
@@ -1534,6 +1543,7 @@ class BusActivity : BaseActivity() {
         val keepY = if (silent && pageScroll != null) pageScroll!!.scrollY else -1
         if (!silent) {
             body.removeAllViews()
+        body.post { topBlur?.syncState() }
             body.addView(loadingCard())
         }
         Thread({
@@ -1551,6 +1561,7 @@ class BusActivity : BaseActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 pull?.setRefreshing(false)
                 body.removeAllViews()
+        body.post { topBlur?.syncState() }
                 if (error != null) {
                     body.addView(errorCard(error))
                     return@runOnUiThread
@@ -1706,6 +1717,7 @@ class BusActivity : BaseActivity() {
         fetching = true
         if (!silent) {
             body.removeAllViews()
+        body.post { topBlur?.syncState() }
             body.addView(loadingCard())
         }
         val lid = lineId
@@ -1726,11 +1738,13 @@ class BusActivity : BaseActivity() {
                 pull?.setRefreshing(false)
                 if (error != null) {
                     body.removeAllViews()
+        body.post { topBlur?.syncState() }
                     body.addView(errorCard(error))
                     return@runOnUiThread
                 }
                 if (data == null || data.stops.isEmpty()) {
                     body.removeAllViews()
+        body.post { topBlur?.syncState() }
                     body.addView(infoCard("这条线路没有站表数据", "可能是新开线路，或上游还没维护"))
                     return@runOnUiThread
                 }
@@ -1813,6 +1827,7 @@ class BusActivity : BaseActivity() {
         }
         structKey = key
         body.removeAllViews()
+        body.post { topBlur?.syncState() }
         // 主卡在滚动区最上面（不置顶），跟着页面一起滚
         heroHost?.let { h ->
             h.setPadding(0, 0, 0, 0)

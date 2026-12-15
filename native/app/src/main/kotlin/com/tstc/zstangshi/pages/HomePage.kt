@@ -64,6 +64,12 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
      */
     private fun refreshFromJw() {
         build()
+        // 会话尚未就绪（后台登录中 / 没开自动登录）时不自己并发登录，
+        // 免得和后台登录互相清 Cookie；只做本地重画
+        if (!com.tstc.zstangshi.jw.JwSession.isReady()) {
+            postDelayed({ setRefreshingOff() }, 600)
+            return
+        }
         if (store.user().isEmpty() || store.pass().isEmpty()) {
             setRefreshing(false)
             return

@@ -23,6 +23,7 @@ import com.tstc.zstangshi.data.Timetable
 import com.tstc.zstangshi.data.WeekMath
 import com.tstc.zstangshi.data.WeekOverlay
 import com.tstc.zstangshi.ui.Sheet
+import com.tstc.zstangshi.TimetableSettingsActivity
 import com.tstc.zstangshi.ui.TimetableGridView
 import java.util.regex.Pattern
 
@@ -47,6 +48,8 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
     private var weekSwipe: WeekSwipe? = null
     private var fabShown = false
     private var weekInitialized = false
+    private var lastTimetableId = ""
+    private var lastStartDate = ""
 
     private var timetable: Timetable? = null
     private lateinit var schedule: ScheduleSettings
@@ -112,6 +115,19 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         }
         header.addView(addBtn)
 
+        val manageBtn = TextView(host)
+        manageBtn.text = "⋯"
+        manageBtn.setTextSize(18f)
+        manageBtn.gravity = Gravity.CENTER
+        manageBtn.setIncludeFontPadding(false)
+        manageBtn.setTextColor(host.getColor(R.color.text_secondary))
+        manageBtn.contentDescription = "课表管理"
+        manageBtn.layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
+        manageBtn.setOnClickListener {
+            TimetableSettingsActivity.open(host, TimetableSettingsActivity.MODE_MANAGER)
+        }
+        header.addView(manageBtn)
+
         col.addView(header, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
@@ -150,7 +166,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         t1.setTextColor(host.getColor(R.color.text_primary))
         t1.gravity = Gravity.CENTER
         val t2 = TextView(host)
-        t2.text = "到「我的」里登录教务同步一次，之后没网也能看"
+        t2.text = "点右上角「⋯」新建一份课表，或到「我的」登录教务同步一次"
         t2.setTextSize(13f)
         t2.setTextColor(host.getColor(R.color.text_tertiary))
         t2.gravity = Gravity.CENTER
@@ -217,7 +233,9 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         val t = store.loadTimetable()
         timetable = t
         schedule = store.schedule()
-        if (t == null || t.courses.isEmpty()) {
+        // 只有「一份课表都没有」才是空态；新建的自定义课表本来就是 0 门课，
+        // 必须照常显示网格，用户才能点格子加课、翻周、点右上角继续管理。
+        if (t == null) {
             emptyBox.visibility = View.VISIBLE
             grid.visibility = View.GONE
             title.text = "课表"
@@ -226,6 +244,8 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
             weekLabel.visibility = View.GONE
             prevBtn.visibility = View.GONE
             nextBtn.visibility = View.GONE
+            lastTimetableId = ""
+            lastStartDate = ""
             hideFabNow()
             return
         }
@@ -236,15 +256,21 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         grid.visibility = View.VISIBLE
         grid.setSchedule(schedule)
 
+        // 切到另一份课表、或开学日期被改过时重新定位到「本周」；同一份课表内编辑课程仍保留正在看的那周
+        if (lastTimetableId != t.semester.id || lastStartDate != t.semester.startDate) {
+            lastTimetableId = t.semester.id
+            lastStartDate = t.semester.startDate
+            weekInitialized = false
+        }
         startDate = t.semester.startDate
         totalWeeks = if (t.semester.totalWeeks <= 0) 20 else t.semester.totalWeeks
         val maxSection = ScheduleSettings.maxSectionUsed(t)
         schedule.ensureCovers(maxSection)
         grid.setSchedule(schedule)
-        // 只在首次载入时定位到本周；之后切 tab / 编辑课程都保留用户正在看的那一周，
+        // 只在首次载入 / 换课表时定位到本周；之后切 tab / 编辑课程都保留用户正在看的那一周，
         // 否则「回到本周」按钮永远没机会出现（这也是底栏再点一次能回本周的配套行为）。
         if (!weekInitialized) {
-            week = WeekMath.currentWeek(startDate, totalWeeks)
+            week = if (Dates.valid(startDate)) WeekMath.currentWeek(startDate, totalWeeks) else 1
             weekInitialized = true
         }
         week = Math.max(1, Math.min(totalWeeks, week))
@@ -532,7 +558,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
 
         override fun onTouch(v: View, e: MotionEvent): Boolean {
             val t = page.timetable
-            if (t == null || t.courses.isEmpty()) return false
+            if (t == null) return false
             if (animating) return true // 翻页过程中吞掉事件，避免误触课程格
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {

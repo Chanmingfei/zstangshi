@@ -25,6 +25,7 @@ import android.widget.Toast
 import com.tstc.zstangshi.LoginActivity
 import com.tstc.zstangshi.MainActivity
 import com.tstc.zstangshi.R
+import com.tstc.zstangshi.TimetableSettingsActivity
 import com.tstc.zstangshi.WebViewActivity
 import com.tstc.zstangshi.data.AcademicCalendar
 import com.tstc.zstangshi.data.Dates
@@ -33,6 +34,7 @@ import com.tstc.zstangshi.data.Timetable
 import com.tstc.zstangshi.data.TimetableMerge
 import com.tstc.zstangshi.data.WeekMath
 import com.tstc.zstangshi.jw.JwClient
+import com.tstc.zstangshi.jw.JwSession
 import com.tstc.zstangshi.notif.Api36
 import com.tstc.zstangshi.notif.FocusController
 import com.tstc.zstangshi.notif.FocusPlan
@@ -41,7 +43,9 @@ import com.tstc.zstangshi.ui.ConfirmDialog
 import com.tstc.zstangshi.ui.OptionSheet
 import com.tstc.zstangshi.ui.SegmentedControl
 import com.tstc.zstangshi.ui.Sheet
+import com.tstc.zstangshi.ui.TimetableBackup
 import com.tstc.zstangshi.ui.UpdateSheet
+import com.tstc.zstangshi.ui.WheelSheet
 import com.tstc.zstangshi.widget.TodayWidget
 import java.util.Calendar
 
@@ -67,6 +71,8 @@ class MinePage(private val host: Activity, private val store: Store,
     private lateinit var accountTag: TextView
     private lateinit var syncHint: TextView
     private var awaitingLogin = false
+    /** 刚去课表设置 / 上课时间二级页改过东西，返回时重建本页。 */
+    private var awaitingSettings = false
 
     /** 用户点了「启用课程实况窗」但权限还没齐，等从授权弹窗 / 系统设置页回来再续上。 */
     private var focusPending = false
@@ -182,15 +188,41 @@ class MinePage(private val host: Activity, private val store: Store,
             }
         }))
 
-        // ── 课表设置（只保留「学期与教学周」：学年 / 学期 / 第一周周一都在那张表单里，
-        //    单独的开学日、节次数量入口没有存在价值，反而把页面堆乱） ──
+        // ── 课表设置：课表管理 / 开学日期 / 教学周数 / 上课时间，全部走二级页或滚轮选择，
+        //    和课表页右上角「⋯」打开的是同一个「课表管理」页，两处不再各做一套 ──
         val set = card()
         set.addView(sectionTitle("课表设置"))
 
         val t = store.loadTimetable()
-        val sem = if (t == null) "—" else t.semester.name
-        set.addView(item("学期与教学周", if (sem.isEmpty()) "点这里设置" else sem,
-                View.OnClickListener { openTermSheet() }))
+        val sem = if (t == null) "未创建" else
+            (if (t.semester.name.isEmpty()) "未命名课表" else t.semester.name)
+        set.addView(item("课表管理", sem, View.OnClickListener {
+            TimetableSettingsActivity.open(host, TimetableSettingsActivity.MODE_MANAGER)
+            awaitingSettings = true
+        }))
+        if (t != null) {
+            set.addView(item("开学日期", cnDate(t.semester.startDate), View.OnClickListener {
+                openStartDateSheet(t)
+            }))
+            set.addView(item("教学周数", "共 " + t.semester.totalWeeks + " 周", View.OnClickListener {
+                openWeeksSheet(t)
+            }))
+        }
+        val sch = store.schedule()
+        set.addView(item("上课时间", "共 " + sch.sectionCount() + " 节", View.OnClickListener {
+            TimetableSettingsActivity.open(host, TimetableSettingsActivity.MODE_SCHEDULE)
+            awaitingSettings = true
+        }))
+
+        // ── 课表备份：整体导出 / 导入全部课表与作息 ──
+        val backup = card()
+        backup.addView(sectionTitle("课表备份"))
+        backup.addView(item("导出全部课表", "生成 JSON 备份文件", View.OnClickListener {
+            TimetableBackup.startExport(host, store)
+        }))
+        backup.addView(item("导入课表", "从备份文件恢复", View.OnClickListener {
+            TimetableBackup.startImport(host)
+        }))
 
         // ── 外观（三联段控，跟底栏一套胶囊动效） ──
         val look = card()
@@ -606,8 +638,9 @@ class MinePage(private val host: Activity, private val store: Store,
 
         val last = store.lastSync()
         val t = store.loadTimetable()
-        // 自动校正开学日：没手动改过、且官方校历覆盖本学期时，用校历开学日覆盖旧的猜测值
-        if (t != null && !t.semester.startDateTouched) {
+        // 自动校正开学日：只针对教务学期（2026-2027-1 这种 id）、且用户没手动改过。
+        // 自建 / 复制的课表（custom_ 开头）开学日由用户在课表管理里定，校历不能覆盖它。
+        if (t != null && !t.semester.id.startsWith("custom_") && !t.semester.startDateTouched) {
             var term: AcademicCalendar.Term? = AcademicCalendar.termById(t.semester.id)
             if (term == null) term = AcademicCalendar.termFor(WeekMath.todayDateLabel())
             if (term != null && term.classStart.isNotEmpty() &&
@@ -619,11 +652,14 @@ class MinePage(private val host: Activity, private val store: Store,
         if (t != null && t.courses.isNotEmpty()) {
             accountMeta.text = "本地课表 " + t.courses.size + " 门 · " +
                     (if (last > 0) "上次同步 " + ago(last) else "从未同步")
+        } else if (t != null) {
+            accountMeta.text = "当前课表「" + (if (t.semester.name.isEmpty()) "未命名课表" else t.semester.name) +
+                    "」还没有课程，可在课表页点格子添加"
         } else {
             accountMeta.text = "本地还没有课表，登录教务同步一次"
         }
         syncHint.text = if (logged)
-            "同步会以教务为准覆盖本地改动（手工加的课保留）"
+            "同步时可选「覆盖导入」或「合并导入」，合并会保留本地手工课"
         else "密码只存在本机，用于自动登录教务"
     }
 
@@ -654,6 +690,11 @@ class MinePage(private val host: Activity, private val store: Store,
             build()
             return
         }
+        if (awaitingSettings) {
+            awaitingSettings = false
+            build()
+            return
+        }
         // 从授权弹窗 / 系统设置页回到本页：权限齐了就把实况窗开关自动打开
         if (focusPending) {
             focusPending = false
@@ -671,9 +712,11 @@ class MinePage(private val host: Activity, private val store: Store,
     // ---------- 同步 ----------
 
     private fun doSync(btn: View?) {
-        if (!isLoggedIn()) {
-            Toast.makeText(host, "先登录教务", Toast.LENGTH_SHORT).show()
-            showLogin()
+        if (!JwSession.isReady()) {
+            // 后台登录还在跑 / 没开自动登录 / 上次失败：统一走会话门禁弹登录页（或等待页），
+            // 成功回来后由 MainActivity.onResume 消费 pending 继续同步
+            awaitingLogin = true
+            JwSession.request(host, Runnable { doSync(btn) })
             return
         }
         if (btn != null) btn.isEnabled = false
@@ -697,37 +740,54 @@ class MinePage(private val host: Activity, private val store: Store,
                 }
                 return@work
             }
-            // 开学日期：教务接口不给，沿用本地已有的；第一次同步时用今天往前推到周一兜底
-            val timetable = tt.timetable ?: return@work
-            val old = store.startDate(tt.semesterId)
-            if (old.isEmpty()) {
-                timetable.semester.startDate = guessStart(timetable)
-            } else {
-                timetable.semester.startDate = old
-            }
-            // 同步口径：教务数据覆盖本地改动，但**手工添加的课 / 手动停课调课要留住**
-            // （切换账号是另一条路：LoginActivity 走 Auth，不带合并，整体覆盖）
-            val keptManual = TimetableMerge.keepManual(
-                    timetable, store.loadTimetable(timetable.semester.id))
-            val fromJw = timetable.courses.size - keptManual
-            store.saveTimetable(timetable)
-            TodayWidget.refreshAll(host)
-            // 课表变了：立刻重算实况窗（新课程马上生效）
-            try {
-                FocusController(host).reconcile()
-            } catch (t: Throwable) {
-            }
+            // 同步到「当前课表」而不是教务那个固定学期：用户可能正在用自建课表
+            val fresh = tt.timetable ?: return@work
+            val current = store.loadTimetable()
+            val oldStart = store.startDate(tt.semesterId)
+            val fallbackStart = if (oldStart.isEmpty()) guessStart(fresh) else oldStart
 
             host.runOnUiThread {
                 if (btn != null) btn.isEnabled = true
-                refreshAccount()
-                val msg = if (keptManual > 0) {
-                    "同步完成：教务 $fromJw 门，保留 $keptManual 门手工课"
-                } else {
-                    "同步完成：" + timetable.courses.size + " 门课"
-                }
-                Toast.makeText(host, msg, Toast.LENGTH_SHORT).show()
-                callback?.onChanged()
+                val targetName = current?.semester?.name ?: fresh.semester.name
+                val opts = arrayOf(
+                        "覆盖导入\n清空当前课表，只留教务课程",
+                        "合并导入\n保留本地课程，与教务课重合的合并、不重合的并列")
+                OptionSheet.show(host, "同步到：$targetName", opts, -1,
+                        OptionSheet.OnPick { mode ->
+                    Thread(sync@{
+                        val count: Int
+                        if (current == null) {
+                            if (fresh.semester.startDate.isEmpty()) {
+                                fresh.semester.startDate = fallbackStart
+                            }
+                            store.saveTimetable(fresh)
+                            count = fresh.courses.size
+                        } else {
+                            if (current.semester.startDate.isEmpty()) {
+                                current.semester.startDate = fallbackStart
+                            }
+                            count = if (mode == 0) {
+                                TimetableMerge.overwriteCourses(current, fresh)
+                            } else {
+                                TimetableMerge.mergeCourses(current, fresh)
+                            }
+                            store.saveTimetableKeepActive(current)
+                        }
+                        try {
+                            TodayWidget.refreshAll(host)
+                            FocusController(host).reconcile()
+                        } catch (t: Throwable) {
+                        }
+                        host.runOnUiThread {
+                            refreshAccount()
+                            Toast.makeText(host,
+                                    if (mode == 0) "已覆盖导入 $count 门课"
+                                    else "已合并导入，新增 $count 门课",
+                                    Toast.LENGTH_SHORT).show()
+                            callback?.onChanged()
+                        }
+                    }).start()
+                })
             }
         }).start()
     }
@@ -747,6 +807,50 @@ class MinePage(private val host: Activity, private val store: Store,
         }
         // 兜底：仍按今天所在周周一（极端情况下校历未覆盖）
         return WeekMath.normalizeToMonday(WeekMath.todayDateLabel())
+    }
+
+    private fun cnDate(ymd: String?): String {
+        if (!Dates.valid(ymd)) return "未设置"
+        val p = (ymd ?: "").split("-")
+        return try {
+            p[0].toInt().toString() + "年" + p[1].toInt() + "月" + p[2].toInt() + "日"
+        } catch (e: Exception) {
+            "未设置"
+        }
+    }
+
+    /** 开学日期：年 / 月 / 日三列滚轮，选完自动归到那一周的周一，并提示按它算是第几周。 */
+    private fun openStartDateSheet(t: Timetable) {
+        val cur = if (Dates.valid(t.semester.startDate)) t.semester.startDate else WeekMath.todayDateLabel()
+        val totalWeeks = Math.max(1, t.semester.totalWeeks)
+        WheelSheet.showDate(host, cur, { picked ->
+            val monday = WeekMath.normalizeToMonday(picked)
+            val w = WeekMath.currentWeek(monday, totalWeeks)
+            when {
+                w < 1 -> "按这个日期算，还没开学 · 第 1 周从 " + monday + " 开始"
+                w > totalWeeks -> "按这个日期算已过本学期（共 $totalWeeks 周）"
+                else -> "按这个日期算，现在是第 $w 周"
+            }
+        }) { picked ->
+            val monday = WeekMath.normalizeToMonday(picked)
+            store.updateStartDate(t.semester.id, monday)
+            Toast.makeText(host, "开学日期已改为 " + cnDate(monday), Toast.LENGTH_SHORT).show()
+            callback?.onChanged()
+            build()
+        }
+    }
+
+    /** 教学周数：单列滚轮 1..30。 */
+    private fun openWeeksSheet(t: Timetable) {
+        val cur = Math.max(1, Math.min(30, t.semester.totalWeeks))
+        val opts = (1..30).map { "${it}周" }
+        WheelSheet.pick(host, "教学周数", "调小后超出范围的课暂不显示，数据保留",
+                opts, cur - 1, "确定", 64) { idx ->
+            val weeks = idx + 1
+            store.setTotalWeeks(t.semester.id, weeks)
+            callback?.onChanged()
+            build()
+        }
     }
 
     fun onShown() {
@@ -841,7 +945,17 @@ class MinePage(private val host: Activity, private val store: Store,
         v.setTextColor(host.getColor(R.color.text_tertiary))
         row.addView(v)
 
-        if (click != null) row.setOnClickListener(click)
+        if (click != null) {
+            val arrow = TextView(host)
+            arrow.text = "›"
+            arrow.setTextSize(18f)
+            arrow.includeFontPadding = false
+            arrow.gravity = Gravity.CENTER_VERTICAL
+            arrow.setTextColor(host.getColor(R.color.text_tertiary))
+            arrow.setPadding(dp(6), 0, 0, 0)
+            row.addView(arrow)
+            row.setOnClickListener(click)
+        }
         return row
     }
 

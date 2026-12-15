@@ -42,9 +42,9 @@
 > 纯 Android framework 手写，不引 androidx、不引 Gradle、运行时零第三方依赖，
 > 一条 `bash native/build.sh` 直接出可安装包。
 >
-> **当前版本**：标准版 **v4.0.7**（66）· 鸿蒙专版 **v4.1.2-harmony**（67）·
-> 新增**启动自动检查更新**（可「忽略此版本」）与**课程实况窗** ——
-> 上课信息推到鸿蒙实况窗、ColorOS 流体云、小米焦点通知与 Android 16 实况通知。
+> **当前版本**：标准版 **v4.1.0**（73）· 鸿蒙专版 **v4.1.2-harmony**（67）·
+> 顶部**渐变毛玻璃**覆盖全部长页面（含状态栏），底栏升级为**液态玻璃水滴**；
+> 启动后台自动登录、多课表管理与课表设置、课表**时间指针**。
 
 ---
 
@@ -67,7 +67,7 @@
 | 你的设备 | 下载 | 认准这些标识 |
 | --- | --- | --- |
 | **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.2)**<br>`zstangshi-harmony-4.1.2.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.0.7)**<br>`zstangshi-v4.0.7.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.0)**<br>`zstangshi-v4.1.0.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
 
 最新版永远在 <https://github.com/Chanmingfei/zstangshi/releases/latest>。
 
@@ -85,13 +85,13 @@
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 功能 | 全部 | 全部 |
-| 版本 | 4.0.7（66） | 4.1.2-harmony（67） |
+| 版本 | 4.1.0（73） | 4.1.2-harmony（67） |
 | 桌面名 | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（故意相同，保留课表与登录态） |
 | 课程实况窗 | Android 实况通知协议 | **实况窗协议 + 常驻倒计时双档降级** |
 | 鸿蒙登录兼容 | 会闪退 | 已修复 |
 | 源码 | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
-| 体积 | 3.60 MiB | 1.69 MiB |
+| 体积 | 3.74 MiB | 1.69 MiB |
 
 ### 安装
 
@@ -109,13 +109,13 @@
 校验下载完整性（可选）：
 
 ```bash
-certutil -hashfile zstangshi-v4.0.7.apk SHA256   # Windows
-sha256sum zstangshi-v4.0.7.apk                   # macOS / Linux
+certutil -hashfile zstangshi-v4.1.0.apk SHA256   # Windows
+sha256sum zstangshi-v4.1.0.apk                   # macOS / Linux
 ```
 
 | 包 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.0.7.apk` | 3,771,518 B | `ad155743…46e59ddc6` |
+| `zstangshi-v4.1.0.apk` | 3,923,282 B | `ebd53715…f4b8efc13` |
 | `zstangshi-harmony-4.1.2.apk` | 1,768,581 B | `17fd08c6…3093bbcef` |
 
 ---
@@ -146,7 +146,10 @@ sha256sum zstangshi-v4.0.7.apk                   # macOS / Linux
 
 - 四色课程块，**单双周**、**冲突并排**、**点击编辑**。
 - 左右滑动翻周，顶部一键回到本周；节次与作息时间同屏对照。
-- 支持手动加课、停课、调课 —— 这些**不会被「同步课表」冲掉**。
+- 支持手动加课、停课、调课；教务同步弹窗可选「覆盖导入」（清空当前课表）或「合并导入」（保留本地课程，重合合并、不重合并列）。
+- 点课表页右上角「⋯」进入**课表管理**：保存多份本地课表、切换当前课表、新建/复制/重命名/删除、JSON 导入导出、自定义每节时长与课间（默认仍是学校预设作息）。
+- 课表当日列显示**当前时间指针**，随时间自动走动。
+- 所有长页面顶部统一为**渐变毛玻璃**（含状态栏），上滑时透出柔焦内容；底栏为**液态玻璃**，按压 / 切换时选中块呈水滴透镜，静止保持原样。
 
 ### 成绩与绩点
 
@@ -182,7 +185,8 @@ sha256sum zstangshi-v4.0.7.apk                   # macOS / Linux
 ### 教务与学工
 
 - 正方教务系统登录（RSA 加密密码），课表同步、成绩查询、学分绩点、自主选课、推荐课表。
-- 自动登录、记住密码可选；切账号整体覆盖，同步课表保留手工改动。
+- 记住密码可选；已登录设备启动后**直接进入主界面，自动登录在后台进行**，只有打开成绩/选课/同步等教务功能时才按需显示登录页（后台已完成则直接放行）。
+- 切账号整体覆盖；手动同步写入当前课表，由用户选择覆盖或合并导入。
 - 学工系统走应用内 WebView 打开原页面，不解析、不留存。
 
 ### 更新
@@ -247,16 +251,17 @@ sha256sum zstangshi-v4.0.7.apk                   # macOS / Linux
 **运行时依赖：0。** 除 Kotlin 标准库外没有任何第三方库。
 
 ```text
-60 个 Kotlin 文件 · 24,190 行
+72 个 Kotlin 文件 · 29,516 行
 
-jw/        3 文件  1,745 行   正方教务接口
-bus/       7 文件  4,517 行   实时公交（两套协议）
-data/     15 文件  2,928 行   课表 / 校历 / 作息 / 周次 / 存储
+jw/        4 文件  1,915 行   正方教务接口
+bus/       7 文件  4,543 行   实时公交（两套协议）
+data/     16 文件  3,275 行   课表 / 校历 / 作息 / 周次 / 存储
 notif/     5 文件    953 行   课程实况窗
-pages/     6 文件  3,446 行   主页面与编辑器
-ui/       13 文件  2,754 行   自绘控件
+pages/     6 文件  3,626 行   主页面与编辑器
+ui/       20 文件  5,524 行   自绘控件
 widget/    3 文件    337 行   桌面小组件
-根目录      8 文件  7,510 行   Activity 壳与生命周期
+update/    2 文件    607 行   检查更新 / 启动自动检查
+根目录      9 文件  8,736 行   Activity 壳与生命周期
 ```
 
 ### 为什么不用 androidx / Gradle
@@ -284,7 +289,7 @@ bash native/build.sh
 node scripts/check-java-api.js native/build/dex/classes.dex   # 扫 Java 9+ API 引用
 ```
 
-版本号只在 `native/version.properties` 一处维护（`versionCode=66` / `versionName=4.0.7`）。
+版本号只在 `native/version.properties` 一处维护（`versionCode=73` / `versionName=4.1.0`）。
 
 > **⚠️ 工程路径不能含中文** —— `aapt2` 会报 `failed to open directory`。两个版本都要放在纯 ASCII 路径下编译。
 

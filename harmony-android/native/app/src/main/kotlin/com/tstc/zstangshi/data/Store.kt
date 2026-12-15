@@ -36,11 +36,15 @@ class Store(c: Context) {
         }
     }
 
-    /** 当前学期（没记录就取最近更新过的那份）。 */
+    /**
+     * 当前课表：只要 active 指向的那份读得出来就返回它（哪怕还是空课表 ——
+     * 新建的自定义课表就是空的，不能因为没课就偷偷换回别的课表）；
+     * active 没记录 / 读不出来时才回退到「最近更新的一份」。
+     */
     fun loadTimetable(): Timetable? {
         val active = sp.getString(KEY_ACTIVE, "")
         val t = read(active)
-        if (t != null && t.courses.isNotEmpty()) return t
+        if (t != null) return t
         return loadLatest()
     }
 
@@ -98,6 +102,104 @@ class Store(c: Context) {
         sp.edit().putString(KEY_ACTIVE, semesterId).apply()
     }
 
+    /**
+     * 保存课表但不抢「当前课表」指针（同步到用户选中的那份时用）。
+     * @param markSync 是否同时记一次「上次同步时间」；改名 / 改开学日期这类本地编辑传 false。
+     */
+    @JvmOverloads
+    fun saveTimetableKeepActive(t: Timetable?, markSync: Boolean = true) {
+        if (t?.semester == null) return
+        try {
+            val e = sp.edit()
+                .putString(keyOf(t.semester.id), t.toJson().toString())
+                .putString(KEY_START + t.semester.id, t.semester.startDate)
+            if (markSync) e.putLong(KEY_LAST_SYNC, System.currentTimeMillis())
+            e.apply()
+        } catch (ignored: Exception) {
+        }
+    }
+
+    /** 所有本地课表（含教务同步来的和自建的），按 id 倒序。 */
+    fun timetableList(): MutableList<Timetable> {
+        val out = ArrayList<Timetable>()
+        for (id in semesters()) {
+            val t = read(id) ?: continue
+            out.add(t)
+        }
+        return out
+    }
+
+    /** 新建一份本地课表；id 用时间戳保证不和教务学期撞。 */
+    fun createTimetable(name: String, startDate: String, totalWeeks: Int): Timetable {
+        val t = Timetable()
+        t.semester.id = "custom_" + System.currentTimeMillis()
+        t.semester.name = name.ifEmpty { "我的课表" }
+        t.semester.startDate = startDate
+        t.semester.totalWeeks = Math.max(1, Math.min(30, totalWeeks))
+        t.semester.startDateTouched = startDate.isNotEmpty()
+        saveTimetable(t)
+        return t
+    }
+
+    fun duplicateTimetable(id: String?, newName: String): Timetable? {
+        val src = read(id) ?: return null
+        val t = Timetable.fromJson(src.toJson().toString())
+        t.semester.id = "custom_" + System.currentTimeMillis()
+        t.semester.name = newName.ifEmpty { src.semester.name + " 副本" }
+        // 复制出来的是独立的自定义课表：开学日期按原样保留，不再让校历覆盖
+        t.semester.startDateTouched = true
+        saveTimetable(t)
+        return t
+    }
+
+    fun renameTimetable(id: String?, name: String) {
+        val t = read(id) ?: return
+        t.semester.name = name
+        saveTimetableKeepActive(t, false)
+    }
+
+    /** 修改课表名称 / 第一周周一 / 教学周数（不改 active 指针与课程）。 */
+    fun updateTimetableInfo(id: String?, name: String, startDate: String, totalWeeks: Int): Boolean {
+        val t = read(id) ?: return false
+        if (name.isNotEmpty()) t.semester.name = name
+        t.semester.startDate = startDate
+        t.semester.totalWeeks = Math.max(1, Math.min(30, totalWeeks))
+        t.semester.startDateTouched = true
+        saveTimetableKeepActive(t, false)
+        return true
+    }
+
+    /** 删除一份本地课表（允许删到一份不剩：课表页回到空态，用户可重新新建或同步）。 */
+    fun deleteTimetable(id: String?): Boolean {
+        if (id.isNullOrEmpty()) return false
+        if (timetableList().none { it.semester.id == id }) return false
+        val rest = timetableList().filter { it.semester.id != id }
+        val e = sp.edit().remove(keyOf(id)).remove(KEY_START + id)
+        if (activeSemester() == id) {
+            val next = rest.firstOrNull()?.semester?.id ?: ""
+            if (next.isEmpty()) e.remove(KEY_ACTIVE) else e.putString(KEY_ACTIVE, next)
+        }
+        e.apply()
+        return true
+    }
+
+    /** 用户手动改开学日期（记为手动改过，校历自动校正不再覆盖）。 */
+    fun updateStartDate(id: String?, ymd: String?): Boolean {
+        val t = read(id) ?: return false
+        t.semester.startDate = ymd ?: ""
+        t.semester.startDateTouched = true
+        saveTimetableKeepActive(t, false)
+        return true
+    }
+
+    /** 只改当前课表的教学周数（不动名称、开学日期与课程）。 */
+    fun setTotalWeeks(id: String?, weeks: Int): Boolean {
+        val t = read(id) ?: return false
+        t.semester.totalWeeks = Math.max(1, Math.min(30, weeks))
+        saveTimetableKeepActive(t, false)
+        return true
+    }
+
     fun activeSemester(): String = sp.getString(KEY_ACTIVE, "") ?: ""
 
     fun setStartDate(semesterId: String?, ymd: String?) {
@@ -133,7 +235,30 @@ class Store(c: Context) {
         sp.edit().putString(KEY_FIRST_START, hm).apply()
     }
 
+    /** 完整作息配置（含每节时长/课间），没保存过时回落到旧的两个字段。 */
+    fun saveSchedule(s: ScheduleSettings?) {
+        if (s == null) return
+        try {
+            sp.edit().putString(KEY_SCHEDULE, s.toJson().toString())
+                .putString(KEY_FIRST_START, s.firstClassStart)
+                .putInt(KEY_SECTION_COUNT, s.sectionCount())
+                .apply()
+        } catch (ignored: Exception) {
+        }
+    }
+
+    fun scheduleJson(): String = sp.getString(KEY_SCHEDULE, "") ?: ""
+
     fun schedule(): ScheduleSettings {
+        val json = scheduleJson()
+        if (json.isNotEmpty()) {
+            try {
+                val s = ScheduleSettings.fromJson(json)
+                s.ensureCovers(ScheduleSettings.maxSectionUsed(loadTimetable()))
+                return s
+            } catch (ignored: Exception) {
+            }
+        }
         val s = ScheduleSettings.createDefault()
         s.firstClassStart = firstStart()
         s.setSectionCount(sectionCount())
@@ -283,6 +408,7 @@ class Store(c: Context) {
         private const val KEY_AUTO_LOGIN = "auto_login"
         private const val KEY_SECTION_COUNT = "section_count"
         private const val KEY_FIRST_START = "first_start"
+        private const val KEY_SCHEDULE = "schedule_json"
         private const val KEY_NIGHT = "night_mode"
         private const val KEY_THEME = "theme_mode"
         private const val KEY_LAST_SYNC = "last_sync"

@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -18,7 +20,9 @@ import com.tstc.zstangshi.data.WeekMath
 import com.tstc.zstangshi.data.WeekOverlay
 
 import java.util.ArrayList
+import java.util.Calendar
 import java.util.LinkedHashMap
+import java.util.Locale
 
 /**
  * 课表网格（自绘）。
@@ -49,6 +53,7 @@ open class TimetableGridView @JvmOverloads constructor(
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val nowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
     private val density: Float
 
@@ -68,6 +73,10 @@ open class TimetableGridView @JvmOverloads constructor(
     private val headH: Float
     private val slotW: Float
 
+    /** 当日时间指针每 30 秒自己走一格位置，不用 Activity 参与。 */
+    private val tickHandler = Handler(Looper.getMainLooper())
+    private val ticker = Tick(this)
+
     private class Block {
         var r = RectF()
         lateinit var course: Timetable.Course
@@ -82,6 +91,14 @@ open class TimetableGridView @JvmOverloads constructor(
         slotW = 46f * density
         text.setTextAlign(Paint.Align.CENTER)
         text.setTypeface(Typeface.DEFAULT)
+        nowPaint.strokeWidth = 2f * density
+        nowPaint.isAntiAlias = true
+        tickHandler.postDelayed(ticker, 30_000L)
+    }
+
+    override fun onDetachedFromWindow() {
+        tickHandler.removeCallbacks(ticker)
+        super.onDetachedFromWindow()
     }
 
     fun setOnCourseClickListener(l: OnCourseClickListener?) {
@@ -217,6 +234,50 @@ open class TimetableGridView @JvmOverloads constructor(
         if (tt != null) drawCourses(canvas, tt)
 
         // 空课：不画任何东西（旧版会画一个「+」，用户明确说过无课时不显示卡片）
+
+        drawNowLine(canvas)
+    }
+
+    /**
+     * 当日时间指针：只在「当前查看的这一周包含今天」时，画在今天那一列。
+     * 位置按真实时间在所处那一节课里插值，和 ZFHelper 的 current-time 指针同一口径。
+     */
+    private fun drawNowLine(canvas: Canvas) {
+        val dates = weekDates ?: return
+        val today = java.text.SimpleDateFormat("MM/dd", Locale.US).format(java.util.Date())
+        var dayIndex = -1
+        for (i in dates.indices) {
+            if (dates[i] == today) {
+                dayIndex = i + 1
+                break
+            }
+        }
+        if (dayIndex < 0) return
+
+        val now = Calendar.getInstance()
+        val minutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        val n = Math.max(1, schedule.sectionCount())
+        var section = 0
+        for (s in 1..n) {
+            if (minutes >= schedule.startMinutes(s) && minutes < schedule.endMinutes(s)) {
+                section = s
+                break
+            }
+        }
+        if (section == 0) return
+
+        val span = Math.max(1, schedule.endMinutes(section) - schedule.startMinutes(section))
+        val progress = (minutes - schedule.startMinutes(section)).toFloat() / span.toFloat()
+        val ch = cellH()
+        val y = gridTop() + (section - 1 + progress) * ch
+        val left = slotW + (dayIndex - 1) * cellW()
+        val right = left + cellW()
+
+        nowPaint.style = Paint.Style.STROKE
+        nowPaint.color = resources.getColor(R.color.brand, null)
+        canvas.drawLine(left, y, right, y, nowPaint)
+        nowPaint.style = Paint.Style.FILL
+        canvas.drawCircle(left + 1f * density, y, 3.5f * density, nowPaint)
     }
 
     private var weekDates: Array<String>? = null
@@ -384,6 +445,14 @@ open class TimetableGridView @JvmOverloads constructor(
         val section = ((y - gridTop()) / cellH()).toInt() + 1
         if (day < 1 || day > 7 || section < 1 || section > schedule.sectionCount()) return
         emptyListener?.onEmptyClick(day, section)
+    }
+
+    /** 静态类：避开 d8 对匿名 Runnable + JDK17 nest 属性的内部错误。 */
+    private class Tick(private val view: TimetableGridView) : Runnable {
+        override fun run() {
+            view.invalidate()
+            view.tickHandler.postDelayed(this, 30_000L)
+        }
     }
 
     companion object {

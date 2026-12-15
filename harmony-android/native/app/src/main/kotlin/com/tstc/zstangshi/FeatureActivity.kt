@@ -23,6 +23,7 @@ import com.tstc.zstangshi.data.Timetable
 import com.tstc.zstangshi.data.WeekMath
 import com.tstc.zstangshi.data.WeekOverlay
 import com.tstc.zstangshi.jw.JwApi
+import com.tstc.zstangshi.jw.JwSession
 import com.tstc.zstangshi.ui.PullRefreshLayout
 import com.tstc.zstangshi.ui.TimetableGridView
 
@@ -50,6 +51,8 @@ class FeatureActivity : BaseActivity() {
 
     /** 整页的圆角卡片进出场（见 ui/PageSlide）。 */
     private var slide: com.tstc.zstangshi.ui.PageSlide? = null
+    /** 顶部毛玻璃骨架：内容滑到顶栏下面时把这一刻糊开。 */
+    private var topBlur: com.tstc.zstangshi.ui.TopBlurScaffold? = null
     private lateinit var body: LinearLayout
     private var current: JwApi.Data? = null
     private var filterPicked: IntArray? = null
@@ -82,10 +85,8 @@ class FeatureActivity : BaseActivity() {
         val ti = intent.getStringExtra(EXTRA_TITLE)
         if (ti == null || ti.isEmpty()) pageTitle = "教务查询" else pageTitle = ti
 
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
+        val root = FrameLayout(this)
         root.setBackgroundColor(pageColor())
-        root.addView(header())
 
         val sc: ScrollView
         val scroller: View
@@ -124,11 +125,16 @@ class FeatureActivity : BaseActivity() {
             content.addView(fab, kbFabParams())
         }
         root.addView(
-            content, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            content, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
         setContentView(root)
+        // 内容铺满整屏、上滑时滑进顶栏和状态栏下面；顶栏透明压在毛玻璃带上（见 TopBlurScaffold）
+        val scaffold = com.tstc.zstangshi.ui.TopBlurScaffold(
+            this, root, sc, header(), dp(52f), pageColor()
+        )
+        topBlur = scaffold
         // 窗口现在是全屏的（见 PageSlide.fullBleed），系统栏间距要自己留
         applyInsets(root)
         // 整页圆角卡片进场：和返回时的系统预测性返回动画用同一个圆角半径
@@ -139,17 +145,18 @@ class FeatureActivity : BaseActivity() {
         initialLoad()
     }
 
-    /** 全屏窗口下的系统栏间距：内容自己让出来，页面底色仍然铺到屏幕四边。 */
+    /** 全屏窗口下的系统栏间距：状态栏让给滚动内容透视，顶栏浮在模糊带上。 */
     private fun applyInsets(root: View) {
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener { v, insets ->
                 val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
-                v.setPadding(0, bars.top, 0, bars.bottom)
+                v.setPadding(0, 0, 0, bars.bottom)
+                topBlur?.setInsets(bars.top)
                 insets
             }
         } else {
             val id = resources.getIdentifier("status_bar_height", "dimen", "android")
-            root.setPadding(0, if (id > 0) resources.getDimensionPixelSize(id) else 0, 0, 0)
+            topBlur?.setInsets(if (id > 0) resources.getDimensionPixelSize(id) else 0)
         }
     }
 
@@ -193,6 +200,13 @@ class FeatureActivity : BaseActivity() {
      * 之后同一会话内重进不再联网，想看新数据靠下拉刷新。
      */
     private fun initialLoad() {
+        // 进需要教务登录的页面先过统一会话门禁：后台已登好直接加载；
+        // 正在后台登录就打开等待页；没开自动登录 / 上次登录失败则打开登录页。
+        // 不再直接拿本地账号去登录——否则会和后台登录抢同一份 Cookie 会话。
+        if (!JwSession.isReady()) {
+            JwSession.request(this, Runnable { initialLoad() })
+            return
+        }
         if (T_RECOMMEND != type) {
             val cached = store.feature(type)
             if (cached.isNotEmpty()) {
@@ -228,6 +242,16 @@ class FeatureActivity : BaseActivity() {
         }
     }
 
+    /** 从登录页（等待后台登录 / 手动登录）返回时，接着执行用户原本要打开的功能。 */
+    override fun onResume() {
+        super.onResume()
+        JwSession.runPending()
+        // 用户在登录页直接返回：页面还没画任何内容，给回一个可重试的登录入口
+        if (!JwSession.isReady() && body.childCount == 0) {
+            showError("登录教务后才能使用这项功能", true)
+        }
+    }
+
     /**
      * 返回：Android 13 起返回手势走系统调度器，系统自己会把本页缩成圆角卡片退场，
      * 这里再叠一层滑动会两套动画打架 —— 所以只在没有预测性返回的老系统上补出场动画。
@@ -249,6 +273,10 @@ class FeatureActivity : BaseActivity() {
 
     /** force 只由下拉刷新 / 顶部「刷新」按钮传入，才会真的重新打教务接口。 */
     private fun load(force: Boolean) {
+        if (!JwSession.isReady()) {
+            JwSession.request(this, Runnable { load(force) })
+            return
+        }
         pull?.setRefreshing(true)
         // 下拉刷新时保留现有列表，别先清空再转圈
         if (!force || current == null) showState("正在从教务读取…")
@@ -287,6 +315,7 @@ class FeatureActivity : BaseActivity() {
 
     private fun showState(text: String) {
         body.removeAllViews()
+        body.post { topBlur?.syncState() }
         val v = TextView(this)
         v.text = text
         v.textSize = 13f
@@ -299,6 +328,7 @@ class FeatureActivity : BaseActivity() {
     private fun showError(msg: String, needLogin: Boolean) {
         finishRefresh()
         body.removeAllViews()
+        body.post { topBlur?.syncState() }
         val c = LinearLayout(this)
         c.orientation = LinearLayout.VERTICAL
         c.gravity = Gravity.CENTER_HORIZONTAL
@@ -327,10 +357,8 @@ class FeatureActivity : BaseActivity() {
         c.addView(btn, lp)
         btn.setOnClickListener {
             if (needLogin) {
-                startActivity(
-                    Intent(this, LoginActivity::class.java)
-                        .putExtra(LoginActivity.EXTRA_RETURN, true)
-                )
+                // 后台登录可能已经跑完：是就直接进功能，否则才弹登录页
+                JwSession.request(this, Runnable { load(true) })
             } else {
                 load(true)
             }
@@ -373,6 +401,7 @@ class FeatureActivity : BaseActivity() {
     private fun paint() {
         val cur = current ?: return
         body.removeAllViews()
+        body.post { topBlur?.syncState() }
         body.addView(if (T_GPA == type) bigCard(cur) else headCard(cur))
         body.addView(refreshHint())
         if (T_GRADES == type) body.addView(semesterFilter())
@@ -440,6 +469,7 @@ class FeatureActivity : BaseActivity() {
     /** 老版推荐课表的形态：年级 / 院系 / 专业 / 班级 四个下拉排两行，下面一个「查询」。 */
     private fun renderFilters(d: JwApi.Data) {
         body.removeAllViews()
+        body.post { topBlur?.syncState() }
         body.addView(headCard(d))
         if (filterPicked == null || filterPicked!!.size != d.filterLabels.size) {
             filterPicked = IntArray(d.filterLabels.size)
@@ -829,6 +859,7 @@ class FeatureActivity : BaseActivity() {
 
     private fun paintKb() {
         body.removeAllViews()
+        body.post { topBlur?.syncState() }
         kbGrid = null
 
         body.addView(

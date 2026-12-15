@@ -87,6 +87,14 @@
             android:theme="@style/AppTheme.SlidePage"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
 
+        <!-- 课表设置二级页：课表管理（按学年分组、滚轮新建、多选删除）与上课时间（滚轮选时长/起止时间） -->
+        <activity
+            android:name=".TimetableSettingsActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 实时公交：首页/站点/线路三个层级共用这一个 Activity，
              同样走 AppTheme.SlidePage，进出场与其它二级页一致 -->
         <activity

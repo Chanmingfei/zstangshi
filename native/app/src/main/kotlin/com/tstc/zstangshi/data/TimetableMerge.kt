@@ -50,6 +50,71 @@ object TimetableMerge {
         return kept
     }
 
+    /**
+     * 覆盖导入：把目标课表清空后换成教务课程（ semester 信息保留，用户选的课表不变）。
+     */
+    @JvmStatic
+    fun overwriteCourses(target: Timetable, fresh: Timetable): Int {
+        target.courses.clear()
+        target.adjusts.clear()
+        for (c in fresh.courses) target.courses.add(copyCourse(c))
+        for (a in fresh.adjusts) target.adjusts.add(a)
+        return target.courses.size
+    }
+
+    /**
+     * 合并导入：保留本地课程；教务课与本地课 key / 同名同时段重合时合并显示，
+     * 不重合的并列追加。返回实际新增的教务课数量。
+     */
+    @JvmStatic
+    fun mergeCourses(target: Timetable, fresh: Timetable): Int {
+        var added = 0
+        for (incoming in fresh.courses) {
+            val existing = target.courses.firstOrNull { sameCourse(it, incoming) }
+            if (existing == null) {
+                target.courses.add(copyCourse(incoming))
+                added++
+                continue
+            }
+            // 同一门课：把教务带来的时段并进去，重复的节次不铺两份
+            for (s in incoming.sessions) {
+                val dup = existing.sessions.any {
+                    it.dayOfWeek == s.dayOfWeek && it.startSection == s.startSection &&
+                        it.endSection == s.endSection
+                }
+                if (!dup) existing.sessions.add(s.copy())
+            }
+            if (existing.teacher.isEmpty()) existing.teacher = incoming.teacher
+            if (existing.credit == 0.0) existing.credit = incoming.credit
+        }
+        for (a in fresh.adjusts) {
+            if (target.adjusts.any { it.sameAs(a) }) continue
+            target.adjusts.add(a)
+        }
+        return added
+    }
+
+    private fun sameCourse(a: Timetable.Course, b: Timetable.Course): Boolean {
+        if (a.key.isNotEmpty() && a.key == b.key) return true
+        if (a.name != b.name) return false
+        for (sa in a.sessions) {
+            for (sb in b.sessions) {
+                if (sa.dayOfWeek == sb.dayOfWeek && sa.startSection == sb.startSection &&
+                    sa.endSection == sb.endSection
+                ) return true
+            }
+        }
+        return false
+    }
+
+    private fun copyCourse(c: Timetable.Course): Timetable.Course {
+        return try {
+            Timetable.Course.fromJson(c.toJson())
+        } catch (ignored: Exception) {
+            c
+        }
+    }
+
     /** 用户手工录入的课程（兼容早期数据只写了 key 没写 source 的情况）。 */
     @JvmStatic
     fun isManual(c: Timetable.Course): Boolean {

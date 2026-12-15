@@ -5,6 +5,8 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -12,12 +14,14 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.jw.Auth
+import com.tstc.zstangshi.jw.JwSession
 import com.tstc.zstangshi.ui.Checks
 import com.tstc.zstangshi.widget.TodayWidget
 
@@ -40,6 +44,12 @@ class LoginActivity : BaseActivity() {
 
     /** true = 从「我的」进来补登录，成功后原地返回，而不是再开一个 MainActivity。 */
     private var returnMode = false
+
+    /** true = 后台自动登录还在跑，本页只等结果；失败才交回表单让用户手动填。 */
+    private var autoWait = false
+    private val waitUi = Handler(Looper.getMainLooper())
+    private var waitTick: Runnable? = null
+
     private lateinit var idInput: EditText
     private lateinit var pwdInput: EditText
 
@@ -54,7 +64,145 @@ class LoginActivity : BaseActivity() {
         super.onCreate(b)
         store = Store(this)
         returnMode = intent != null && intent.getBooleanExtra(EXTRA_RETURN, false)
+        autoWait = intent != null && intent.getBooleanExtra(EXTRA_AUTO_WAIT, false)
 
+        // 后台自动登录还在跑：只显示原来那页「自动登录中」（校徽 + 圆点，没有表单也没有公交入口），
+        // 登好了直接退场，失败了才换成手动登录表单。
+        if (autoWait) {
+            setContentView(buildWaitingView())
+            startWaiting()
+            return
+        }
+
+        setContentView(buildFormView())
+        val msg = intent?.getStringExtra(EXTRA_MESSAGE)
+        if (!msg.isNullOrEmpty()) showError(msg)
+    }
+
+    /**
+     * 等待后台自动登录的页面：沿用冷启动加载页的版式（校徽呼吸 + 校名 + 标语 + 三颗呼吸圆点 +
+     * 「自动登录中」），去掉了以前那枚「直接进入实时公交」按钮和登录表单。
+     */
+    private fun buildWaitingView(): View {
+        val root = FrameLayout(this)
+        root.setBackgroundColor(pageColor())
+
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.gravity = Gravity.CENTER_HORIZONTAL
+        box.setPadding(dpInt(24), dpInt(24), dpInt(24), dpInt(24))
+
+        val logo = ImageView(this)
+        logo.setImageResource(R.drawable.login_badge)
+        logo.adjustViewBounds = true
+        logo.scaleType = ImageView.ScaleType.FIT_CENTER
+        box.addView(logo, LinearLayout.LayoutParams(dpInt(196), ViewGroup.LayoutParams.WRAP_CONTENT))
+        breathe(logo)
+
+        val name = TextView(this)
+        name.setText(R.string.app_name)
+        name.setTextSize(21.5f)
+        name.typeface = Typeface.DEFAULT_BOLD
+        name.setTextColor(getColor(R.color.text_primary))
+        name.gravity = Gravity.CENTER
+        name.letterSpacing = 0.04f
+        val nlp = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        nlp.topMargin = dpInt(14)
+        box.addView(name, nlp)
+
+        val slogan = TextView(this)
+        slogan.text = "唐山师范学院 · 教务数据随身看"
+        slogan.setTextSize(12.5f)
+        slogan.setTextColor(getColor(R.color.text_secondary))
+        slogan.gravity = Gravity.CENTER
+        val slp = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        slp.topMargin = dpInt(8)
+        box.addView(slogan, slp)
+
+        val dots = LinearLayout(this)
+        dots.orientation = LinearLayout.HORIZONTAL
+        dots.gravity = Gravity.CENTER
+        for (i in 0 until 3) {
+            val dot = View(this)
+            val c = GradientDrawable()
+            c.shape = GradientDrawable.OVAL
+            c.setColor(getColor(R.color.brand))
+            dot.background = c
+            dot.alpha = 0.24f
+            val dlp2 = LinearLayout.LayoutParams(dpInt(6), dpInt(6))
+            if (i > 0) dlp2.leftMargin = dpInt(8)
+            dots.addView(dot, dlp2)
+            pulse(dot, i * 160L)
+        }
+        val dlp = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        dlp.topMargin = dpInt(30)
+        box.addView(dots, dlp)
+
+        val status = TextView(this)
+        status.text = "自动登录中"
+        status.setTextSize(11.5f)
+        status.setTextColor(getColor(R.color.text_tertiary))
+        status.gravity = Gravity.CENTER
+        val stlp = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        stlp.topMargin = dpInt(14)
+        box.addView(status, stlp)
+
+        val boxLp = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        boxLp.gravity = Gravity.CENTER
+        root.addView(box, boxLp)
+        return root
+    }
+
+    /** 校徽呼吸：透明度和缩放缓慢起伏。 */
+    private fun breathe(v: View) {
+        val a = android.animation.ObjectAnimator.ofPropertyValuesHolder(
+            v,
+            android.animation.PropertyValuesHolder.ofFloat(View.ALPHA, 1f, 0.86f),
+            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 0.995f),
+            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 0.995f)
+        )
+        a.duration = 1300
+        a.repeatMode = android.animation.ValueAnimator.REVERSE
+        a.repeatCount = android.animation.ValueAnimator.INFINITE
+        a.interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+        a.start()
+    }
+
+    /** 三颗圆点错开呼吸。 */
+    private fun pulse(dot: View, delayMs: Long) {
+        val alpha = android.animation.PropertyValuesHolder.ofKeyframe(
+            View.ALPHA,
+            android.animation.Keyframe.ofFloat(0f, 0.24f),
+            android.animation.Keyframe.ofFloat(0.4f, 1f),
+            android.animation.Keyframe.ofFloat(1f, 0.24f)
+        )
+        val sx = android.animation.PropertyValuesHolder.ofKeyframe(
+            View.SCALE_X,
+            android.animation.Keyframe.ofFloat(0f, 0.86f),
+            android.animation.Keyframe.ofFloat(0.4f, 1f),
+            android.animation.Keyframe.ofFloat(1f, 0.86f)
+        )
+        val sy = android.animation.PropertyValuesHolder.ofKeyframe(
+            View.SCALE_Y,
+            android.animation.Keyframe.ofFloat(0f, 0.86f),
+            android.animation.Keyframe.ofFloat(0.4f, 1f),
+            android.animation.Keyframe.ofFloat(1f, 0.86f)
+        )
+        val a = android.animation.ObjectAnimator.ofPropertyValuesHolder(dot, alpha, sx, sy)
+        a.duration = 1200
+        a.startDelay = delayMs
+        a.repeatCount = android.animation.ValueAnimator.INFINITE
+        a.interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+        a.start()
+    }
+
+    /** 手动登录表单（也用于自动登录失败后兜底）。 */
+    private fun buildFormView(): View {
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(pageColor())
         scroll.isFillViewport = true
@@ -233,12 +381,6 @@ class LoginActivity : BaseActivity() {
         elp.topMargin = dpInt(12)
         card.addView(error, elp)
 
-        val msg = intent?.getStringExtra(EXTRA_MESSAGE)
-        if (!msg.isNullOrEmpty()) {
-            error.text = msg
-            error.visibility = View.VISIBLE
-        }
-
         // ── 登录按钮 ──
         submit = TextView(this)
         submit.text = "登 录"
@@ -396,7 +538,30 @@ class LoginActivity : BaseActivity() {
         note.setPadding(dpInt(8), dpInt(10), dpInt(8), 0)
         page.addView(note)
 
-        setContentView(scroll)
+        return scroll
+    }
+
+    /** 等后台自动登录结束：成功直接退场，让 MainActivity 去执行用户原本要点的功能；失败才换成表单。 */
+    private fun startWaiting() {
+        val tick = object : Runnable {
+            override fun run() {
+                if (!autoWait || isFinishing || isDestroyed) return
+                if (JwSession.backgroundSettled()) {
+                    autoWait = false
+                    if (JwSession.isReady()) {
+                        finish()
+                        return
+                    }
+                    setContentView(buildFormView())
+                    showError(if (JwSession.message.isNotEmpty())
+                        JwSession.message else "自动登录失败，请手动登录")
+                    return
+                }
+                waitUi.postDelayed(this, 500)
+            }
+        }
+        waitTick = tick
+        waitUi.postDelayed(tick, 500)
     }
 
     private fun fieldLabel(s: String): TextView {
@@ -462,7 +627,9 @@ class LoginActivity : BaseActivity() {
 
                 // 存盘失败不影响进主页
                 try {
+                    autoWait = false
                     persist(u, p)
+                    JwSession.markManualLogin()
                 } catch (t: Throwable) {
                 }
 
@@ -525,8 +692,18 @@ class LoginActivity : BaseActivity() {
     /** 本页内部统一用 Int 的 dp（BaseActivity.dp 收 Float，字面量调用不便）。 */
     private fun dpInt(v: Int): Int = Math.round(v * resources.displayMetrics.density)
 
+    override fun onDestroy() {
+        waitTick?.let { waitUi.removeCallbacks(it) }
+        // 从功能页 / 同步按钮弹进来的登录页：用户直接返回或没登成功就离开时，
+        // 把挂起的动作清掉，避免以后在别的入口登录成功时突然跳到旧功能
+        if (returnMode && !JwSession.isReady()) JwSession.clearPending()
+        super.onDestroy()
+    }
+
     companion object {
         const val EXTRA_MESSAGE = "message"
         const val EXTRA_RETURN = "return_to_caller"
+        /** 后台自动登录中：本页先等结果，失败再交给用户手动填。 */
+        const val EXTRA_AUTO_WAIT = "auto_wait"
     }
 }

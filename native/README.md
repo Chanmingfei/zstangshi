@@ -11,10 +11,10 @@
 
 <p>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/Version-4.0.7-006874?style=flat" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-4.1.0-006874?style=flat" alt="Version" />
   </a>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/versionCode-63-006874?style=flat" alt="versionCode" />
+    <img src="https://img.shields.io/badge/versionCode-73-006874?style=flat" alt="versionCode" />
   </a>
   <a href="https://developer.android.com">
     <img src="https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20target%2034-3DDC84?style=flat&logo=android&logoColor=white" alt="Android" />
@@ -39,7 +39,7 @@
 ---
 
 > 这里是**标准版（普通安卓）**的完整源码 —— 也是仓库的主线。
-> 64 个 Kotlin 文件、25,588 行，不引 androidx、不引 Gradle、运行时零第三方依赖。
+> 72 个 Kotlin 文件、29,516 行，不引 androidx、不引 Gradle、运行时零第三方依赖。
 >
 > 鸿蒙机型请走 [`../harmony-android/`](../harmony-android/)（代码已分叉，见文末对比）。
 
@@ -96,8 +96,8 @@ adb install -r android/build/app-debug.apk
 只在一处维护 —— `native/version.properties`：
 
 ```properties
-versionCode=63
-versionName=4.0.7
+versionCode=73
+versionName=4.1.0
 ```
 
 改了跑一遍 `build.sh`，`aapt2 link` 会把两个值同时写进 manifest 与包信息。
@@ -116,14 +116,14 @@ BT=C:/Android/sdk/build-tools/34.0.0
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | **4.0.7**（versionCode 66） |
+| 版本 | **4.1.0**（versionCode 73） |
 | 包名 | `com.tstc.zstangshi` |
 | 桌面名 | 掌上唐师 |
 | minSdk | 26（Android 8.0） |
 | targetSdk | 34（Android 14，编译 SDK 同为 34） |
 | 权限 | `INTERNET`、`ACCESS_NETWORK_STATE`、一对定位权限、`REQUEST_INSTALL_PACKAGES` —— 定位只用于实时公交取一次附近站点（拒绝也能手动搜线路）；安装包权限只用于装更新 |
-| 规模 | 64 个 Kotlin 文件 · 25,588 行 · 41 个资源文件 · 0 行 Java |
-| 体积 | 3,771,518 字节（约 3.60 MiB），含 kotlin-stdlib，未做 R8 裁剪 |
+| 规模 | 72 个 Kotlin 文件 · 29,516 行 · 44 个资源文件 · 0 行 Java |
+| 体积 | 3,923,282 字节（约 3.74 MiB），含 kotlin-stdlib，未做 R8 裁剪 |
 
 > API 36 的实况通知接口（`requestPromotedOngoing` 等）编译期不存在，
 > 全部走 `notif/Api36.kt` 反射调用 —— 这是编译 SDK 锁在 34 的代价，也是能在 Android 12~16 上跑同一份包的原因。
@@ -140,10 +140,11 @@ native/
 └── app/src/main/
     ├── AndroidManifest.xml
     ├── kotlin/com/tstc/zstangshi/
-    │   ├── SplashActivity       启动页：开了自动登录就在这儿登，否则去登录页
+    │   ├── SplashActivity       启动页：只做品牌展示，已保存密码直接进主界面（自动登录转后台）
     │   ├── LoginActivity        登录（教务 / 仅学工两种口径）
     │   ├── MainActivity         四页容器：PageDeck + 胶囊底栏 + 返回手势调度
     │   ├── FeatureActivity      二级功能页（成绩 / 绩点 / 推荐课表 / 选课…）
+│   ├── TimetableSettingsActivity  课表管理 / 上课时间设置（滚轮选择）
     │   ├── BusActivity          实时公交：首页 / 站点 / 线路三层共用这一个 Activity
     │   ├── CalendarActivity     校历
     │   ├── WebViewActivity      应用内浏览器（仓库链接、长尾教务功能）
@@ -162,15 +163,15 @@ native/
 代码分布：
 
 ```text
-jw/        3 文件  1,745 行   正方教务接口
+jw/        4 文件  1,915 行   正方教务接口
 bus/       7 文件  4,543 行   实时公交（两套协议）
-data/     15 文件  2,928 行   课表 / 校历 / 作息 / 周次 / 存储
+data/     16 文件  3,275 行   课表 / 校历 / 作息 / 周次 / 存储
 notif/     5 文件    953 行   课程实况窗
-pages/     6 文件  3,474 行   主页面与编辑器
-ui/       15 文件  3,485 行   自绘控件
+pages/     6 文件  3,626 行   主页面与编辑器
+ui/       20 文件  5,524 行   自绘控件
 update/    2 文件    607 行   检查更新 / 自动检查
 widget/    3 文件    337 行   桌面小组件
-根目录      8 文件  7,516 行   Activity 壳与生命周期
+根目录      9 文件  8,736 行   Activity 壳与生命周期
 ```
 
 ---
@@ -224,7 +225,8 @@ API 32 及以下没有这套机制，退回 `onBackPressed` + 自绘滑动。
 ### 其他
 
 - `PullRefreshLayout`：下拉刷新，`scrollY == 0` 时才拦截纵向手势。
-- `CapsuleDock`：悬浮胶囊底栏，选中块内缩小胶囊 + 回弹滑移。
+- `CapsuleDock`：悬浮液态玻璃胶囊底栏，胶囊整体折射/色散，按压或切换时选中块鼓起成水滴透镜。
+- `TopBlurOverlay` / `TopBlurScaffold`：长页面顶部渐变毛玻璃，快照页面滚动内容并实时模糊，状态栏一并纳入。
 - `TimetableGridView`：课表网格，按周次渲染、课程块自适应高度、长按进入编辑。
 - 深色模式：manifest 声明了 `configChanges="uiMode"`，系统不会重建 Activity，所以在
   `applyOverrideConfiguration` 这个切口里重新注入夜间位（见 `BaseActivity`），

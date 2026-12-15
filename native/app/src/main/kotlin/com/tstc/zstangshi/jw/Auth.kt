@@ -44,7 +44,14 @@ class Auth private constructor() {
 
         @JvmStatic
         fun loginAndMaybeSync(user: String, pass: String, store: Store, forceSync: Boolean): Outcome {
-            return loginAndMaybeSync(user, pass, store, forceSync, false)
+            return loginAndMaybeSync(user, pass, store, forceSync, false, false)
+        }
+
+        @JvmStatic
+        fun loginAndMaybeSync(
+            user: String, pass: String, store: Store, forceSync: Boolean, preserveManual: Boolean
+        ): Outcome {
+            return loginAndMaybeSync(user, pass, store, forceSync, preserveManual, false)
         }
 
         /**
@@ -58,7 +65,8 @@ class Auth private constructor() {
             pass: String,
             store: Store,
             forceSync: Boolean,
-            preserveManual: Boolean
+            preserveManual: Boolean,
+            keepActive: Boolean
         ): Outcome {
             val o = Outcome()
             val c = JwClient(store)
@@ -83,7 +91,12 @@ class Auth private constructor() {
                     // 教务覆盖本地，但手工课与手动调课要留住
                     TimetableMerge.keepManual(tt, store.loadTimetable(tt.semester.id))
                 }
-                store.saveTimetable(tt)
+                // 后台自动登录只刷新数据，不抢用户自己选中的课表
+                if (keepActive && store.activeSemester().isNotEmpty()) {
+                    store.saveTimetableKeepActive(tt)
+                } else {
+                    store.saveTimetable(tt)
+                }
                 o.synced = true
                 o.courses = tt.courses.size
             } else {

@@ -737,7 +737,7 @@ class FeatureActivity : BaseActivity() {
         c.addView(big)
 
         val label = TextView(this)
-        label.text = "平均学分绩点"
+        label.text = "平均学分绩点（GPA）"
         label.textSize = 12.5f
         label.gravity = Gravity.CENTER
         label.setTextColor(getColor(R.color.text_secondary))

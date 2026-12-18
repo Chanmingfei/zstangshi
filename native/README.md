@@ -11,10 +11,10 @@
 
 <p>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/Version-4.1.2-006874?style=flat" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-4.1.3-006874?style=flat" alt="Version" />
   </a>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/versionCode-75-006874?style=flat" alt="versionCode" />
+    <img src="https://img.shields.io/badge/versionCode-76-006874?style=flat" alt="versionCode" />
   </a>
   <a href="https://developer.android.com">
     <img src="https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20target%2034-3DDC84?style=flat&logo=android&logoColor=white" alt="Android" />
@@ -96,8 +96,8 @@ adb install -r android/build/app-debug.apk
 只在一处维护 —— `native/version.properties`：
 
 ```properties
-versionCode=75
-versionName=4.1.2
+versionCode=76
+versionName=4.1.3
 ```
 
 改了跑一遍 `build.sh`，`aapt2 link` 会把两个值同时写进 manifest 与包信息。
@@ -116,7 +116,7 @@ BT=C:/Android/sdk/build-tools/34.0.0
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | **4.1.2**（versionCode 75） |
+| 版本 | **4.1.3**（versionCode 76） |
 | 包名 | `com.tstc.zstangshi` |
 | 桌面名 | 掌上唐师 |
 | minSdk | 26（Android 8.0） |

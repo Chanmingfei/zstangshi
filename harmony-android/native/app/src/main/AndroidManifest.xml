@@ -36,6 +36,12 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="pinduoduo" />
         </intent>
+        <!-- 首页「兔喜取件码」：支付宝小程序 scheme（alipays://platformapi/startapp?...），
+             与乘车码同样拉起支付宝，这里补上 scheme 查询更稳妥 -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="alipays" />
+        </intent>
     </queries>
 
     <application

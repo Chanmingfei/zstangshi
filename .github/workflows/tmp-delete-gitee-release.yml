@@ -39,7 +39,7 @@ jobs:
           print("list:", st, len(rels) if isinstance(rels, list) else rels)
           for rel in (rels if isinstance(rels, list) else []):
               if rel.get("tag_name") in tags:
-                  st2, body = call("DELETE", base + "/" + rel["id"] + "?access_token=" + token)
+                  st2, body = call("DELETE", base + "/" + str(rel["id"]) + "?access_token=" + token)
                   print("delete", rel.get("tag_name"), rel.get("id"), "->", st2, body if st2 >= 400 else "ok")
           st3, rels2 = call("GET", base + "?access_token=" + token + "&per_page=100")
           left = [r.get("tag_name") for r in (rels2 or []) if r.get("tag_name") in tags]

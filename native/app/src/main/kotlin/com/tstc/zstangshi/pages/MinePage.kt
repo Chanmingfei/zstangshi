@@ -68,7 +68,6 @@ class MinePage(private val host: Activity, private val store: Store,
     private lateinit var accountMeta: TextView
     private lateinit var accountAvatar: TextView
     private lateinit var accountTag: TextView
-    private lateinit var syncHint: TextView
     private var awaitingLogin = false
     /** 刚去课表设置 / 上课时间二级页改过东西，返回时重建本页。 */
     private var awaitingSettings = false
@@ -166,12 +165,6 @@ class MinePage(private val host: Activity, private val store: Store,
         row.addView(syncBtn, slp)
         accountCard.addView(row)
 
-        syncHint = TextView(host)
-        syncHint.setTextSize(11f)
-        syncHint.setTextColor(host.getColor(R.color.text_tertiary))
-        syncHint.setPadding(0, dp(10), 0, 0)
-        accountCard.addView(syncHint)
-
         // 自动登录：冷启动跳过登录页。没有存密码就开不了，引导先登录一次
         accountCard.addView(switchItem("自动登录", store.autoLogin(), object : SwitchChange {
             override fun onChanged(sw: View, on: Boolean) {
@@ -216,10 +209,10 @@ class MinePage(private val host: Activity, private val store: Store,
         // ── 课表备份：整体导出 / 导入全部课表与作息 ──
         val backup = card()
         backup.addView(sectionTitle("课表备份"))
-        backup.addView(item("导出全部课表", "生成 JSON 备份文件", View.OnClickListener {
+        backup.addView(item("导出全部课表", "JSON", View.OnClickListener {
             TimetableBackup.startExport(host, store)
         }))
-        backup.addView(item("导入课表", "从备份文件恢复", View.OnClickListener {
+        backup.addView(item("导入课表", "", View.OnClickListener {
             TimetableBackup.startImport(host)
         }))
 
@@ -245,8 +238,8 @@ class MinePage(private val host: Activity, private val store: Store,
         // ── 桌面小组件（独立板块，和「关于」区分开） ──
         val widgetCard = card()
         widgetCard.addView(sectionTitle("桌面小组件"))
-        widgetCard.addView(item("添加今日课程", "一键放到桌面", View.OnClickListener { pinWidget() }))
-        widgetCard.addView(item("刷新小组件", "立即重画今日课程", View.OnClickListener {
+        widgetCard.addView(item("添加今日课程", "", View.OnClickListener { pinWidget() }))
+        widgetCard.addView(item("刷新小组件", "", View.OnClickListener {
             TodayWidget.refreshAll(host)
             Toast.makeText(host, "已刷新", Toast.LENGTH_SHORT).show()
         }))
@@ -257,7 +250,7 @@ class MinePage(private val host: Activity, private val store: Store,
         focus.addView(sectionTitle("课程焦点通知"))
         val fc = FocusController(host)
         if (!FocusController.liveSupported()) {
-            focus.addView(item("当前系统不支持", "需要 Android 16 及以上", null))
+            focus.addView(item("当前系统不支持", "需 Android 16+", null))
         } else {
             val notifyOk = fc.notifyPermissionOk()
             val promotedOk = notifyOk && fc.canPostPromoted()
@@ -329,7 +322,7 @@ class MinePage(private val host: Activity, private val store: Store,
             }
             focus.addView(leadRow)
 
-            focus.addView(item("预览效果", "课前 / 课中各看一次",
+            focus.addView(item("预览效果", "",
                     View.OnClickListener {
                         OptionSheet.show(host, "预览哪种形态",
                                 arrayOf("还没上课（课程名 + 地点）", "已上课（倒计时）"),
@@ -345,7 +338,7 @@ class MinePage(private val host: Activity, private val store: Store,
                     }))
 
             if (fc.hasHidden()) {
-                focus.addView(item("恢复已划掉的提醒", "点击恢复",
+                focus.addView(item("恢复已划掉的提醒", "",
                         View.OnClickListener {
                             fc.restoreAll()
                             Toast.makeText(host, "已恢复", Toast.LENGTH_SHORT).show()
@@ -534,7 +527,7 @@ class MinePage(private val host: Activity, private val store: Store,
         box.addView(startRow)
 
         val hint = TextView(host)
-        hint.text = "保存后按这个学期与第一周算周数，重启仍生效；非周一的日期会自动归到那一周的周一。"
+        hint.text = "非周一自动归到当周周一"
         hint.setTextSize(11.5f)
         hint.setTextColor(host.getColor(R.color.text_tertiary))
         hint.setLineSpacing(dp(2).toFloat(), 1f)
@@ -615,8 +608,8 @@ class MinePage(private val host: Activity, private val store: Store,
             (if (name.isEmpty()) (if (masked.isEmpty()) "已登录" else masked) else name)
         else "未登录"
         accountSub.text = if (logged)
-            (if (name.isEmpty()) "登录状态由教务会话维持" else masked)
-        else "登录教务后可同步课表与成绩"
+            (if (name.isEmpty()) "教务会话已登录" else masked)
+        else "登录后可同步课表与成绩"
         accountTag.text = if (logged) "已登录" else "访客"
         accountAvatar.text = if (name.isEmpty()) "唐" else name.substring(0, 1)
 
@@ -638,13 +631,10 @@ class MinePage(private val host: Activity, private val store: Store,
                     (if (last > 0) "上次同步 " + ago(last) else "从未同步")
         } else if (t != null) {
             accountMeta.text = "当前课表「" + (if (t.semester.name.isEmpty()) "未命名课表" else t.semester.name) +
-                    "」还没有课程，可在课表页点格子添加"
+                    "」暂无课程，可在课表页添加"
         } else {
-            accountMeta.text = "本地还没有课表，登录教务同步一次"
+            accountMeta.text = "还没有课表，登录教务同步"
         }
-        syncHint.text = if (logged)
-            "同步时可选「覆盖导入」或「合并导入」，合并会保留本地手工课"
-        else "密码只存在本机，用于自动登录教务"
     }
 
     /** 学号只露前 4 后 4，跟旧版一致。 */
@@ -829,7 +819,7 @@ class MinePage(private val host: Activity, private val store: Store,
     private fun openWeeksSheet(t: Timetable) {
         val cur = Math.max(1, Math.min(30, t.semester.totalWeeks))
         val opts = (1..30).map { "${it}周" }
-        WheelSheet.pick(host, "教学周数", "调小后超出范围的课暂不显示，数据保留",
+        WheelSheet.pick(host, "教学周数", "超出周次的课暂不显示",
                 opts, cur - 1, "确定", 64) { idx ->
             val weeks = idx + 1
             store.setTotalWeeks(t.semester.id, weeks)
@@ -948,10 +938,8 @@ class MinePage(private val host: Activity, private val store: Store,
      */
     private fun guidePromoted() {
         ConfirmDialog.show(host, "还要单独开「焦点通知」",
-                "普通通知权限和焦点通知（实况通知 / 超级岛）是两个不同的开关，后者只能在系统设置里打开。\n\n" +
-                        "接下来这页里找到「显示实时动态」「实况通知」或「焦点通知」" +
-                        "（有的机型叫「流体云」「灵犀通知」），把它打开。\n\n" +
-                        "开好回到本页，开关会自动生效。",
+                "焦点通知需在系统设置里单独打开。\n\n" +
+                        "在通知设置页打开「实况通知」「流体云」或「焦点通知」，返回即生效。",
                 "稍后", "去开启") {
             if (!Api36.openNotificationSettings(host, host.packageName)) {
                 ConfirmDialog.alert(host, "打不开系统设置",

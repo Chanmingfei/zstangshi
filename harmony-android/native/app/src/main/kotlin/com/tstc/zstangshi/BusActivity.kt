@@ -561,7 +561,7 @@ class BusActivity : BaseActivity() {
             body.addView(
                 infoCard(
                     "还没有定位",
-                    "点上方「重新定位」获取附近站点；也可以直接搜索线路"
+                    "点「重新定位」获取附近站点，或直接搜线路"
                 )
             )
         }
@@ -860,7 +860,7 @@ class BusActivity : BaseActivity() {
         nearList.addAll(list)
         fillNearCards()
 
-        val nf = footerHint("继续下滑，加载更远的站点")
+        val nf = footerHint("继续下滑加载更多")
         nearFooter = nf
         body.addView(nf)
         attachScrollPager()
@@ -954,7 +954,7 @@ class BusActivity : BaseActivity() {
                     nearMiss++
                     if (nearMiss >= 2 || nearRing >= 8) finishNear()
                     else {
-                        nearFooter?.text = "继续下滑，加载更远的站点"
+                        nearFooter?.text = "继续下滑加载更多"
                         // 这一圈空出来的位置继续往下探，用户不用再滑一次
                         pageScroll!!.post { loadMoreNear() }
                     }
@@ -963,7 +963,7 @@ class BusActivity : BaseActivity() {
                     // 新翻出来的这批也得算到站，从新增的那几行开始
                     primeShownEtaFrom(before)
                     if (nearRing >= 8) finishNear()
-                    else nearFooter?.text = "继续下滑，加载更远的站点"
+                    else nearFooter?.text = "继续下滑加载更多"
                 }
             }
         }, "bus-more").start()
@@ -971,7 +971,7 @@ class BusActivity : BaseActivity() {
 
     private fun finishNear() {
         nearDone = true
-        nearFooter?.text = "附近能查到的站点就这些了"
+        nearFooter?.text = "附近站点就这些了"
     }
 
     /**
@@ -1321,7 +1321,7 @@ class BusActivity : BaseActivity() {
             body.addView(
                 infoCard(
                     "没有找到相关站点或线路",
-                    "站名要写成连着的词（如「大学公寓」），线路写「60」或「60路」都行"
+                    "站名写全（如「大学公寓」），线路写「60」或「60路」"
                 )
             )
             return
@@ -1334,8 +1334,8 @@ class BusActivity : BaseActivity() {
                 // 上游只回前 3 个站，剩下没有可翻的列表 —— 如实说明，别让人以为站点就这些
                 body.addView(
                     footerHint(
-                        "共 " + data.stationCount + " 个站点命中，这里只列最接近的 "
-                                + data.stations.size + " 个 · 站名写全一些能找得更准"
+                        "共 " + data.stationCount + " 个站点，只列最近的 "
+                                + data.stations.size + " 个"
                     )
                 )
             }
@@ -1377,9 +1377,9 @@ class BusActivity : BaseActivity() {
         if (searchMoreLoading) {
             f.text = "正在加载更多线路…"
         } else if (searchShown < searchAll.size) {
-            f.text = "继续下滑，加载更多线路"
+            f.text = "继续下滑加载更多"
         } else if (!searchMoreDone) {
-            f.text = "继续下滑，加载更多线路"
+            f.text = "继续下滑加载更多"
         } else {
             f.text = "已显示全部 " + searchShown + " 条线路"
         }
@@ -1570,7 +1570,7 @@ class BusActivity : BaseActivity() {
                     body.addView(
                         infoCard(
                             "这个站点暂时没有实时数据",
-                            "可能已停用，或该线路还没接入实时调度"
+                            "可能已停用或未接入实时调度"
                         )
                     )
                     return@runOnUiThread
@@ -1745,7 +1745,7 @@ class BusActivity : BaseActivity() {
                 if (data == null || data.stops.isEmpty()) {
                     body.removeAllViews()
         body.post { topBlur?.syncState() }
-                    body.addView(infoCard("这条线路没有站表数据", "可能是新开线路，或上游还没维护"))
+                    body.addView(infoCard("这条线路没有站表数据", "可能是新开线路"))
                     return@runOnUiThread
                 }
                 detail = data
@@ -1869,7 +1869,7 @@ class BusActivity : BaseActivity() {
             if (s.physicalId.isEmpty()) {
                 ConfirmDialog.alert(
                     this, "这一站是附带小站",
-                    "上游只给了站名，没有独立的站点详情；候车站已经切到它了。"
+                    "已切换到该站候车"
                 )
             } else {
                 askOpenStop(s)
@@ -1893,7 +1893,7 @@ class BusActivity : BaseActivity() {
         ConfirmDialog.show(
             this,
             "跳转到「" + s.name + "」站点详情？",
-            "可以看到途经这一站的全部线路，以及每趟车还有几站到。",
+            "查看途经线路和到站时间",
             "留在本页", "跳转",
             { openStop(this, s.toStation(), cityId, lat, lng) }
         )
@@ -2369,7 +2369,7 @@ class BusActivity : BaseActivity() {
 
         if (d.vehicles.isEmpty()) {
             val empty = TextView(this)
-            empty.text = "当前线路上暂无在途运营车辆"
+            empty.text = "线路上暂无在途车辆"
             empty.textSize = 14f
             empty.setTextColor(getColor(R.color.text_secondary))
             empty.gravity = Gravity.CENTER
@@ -2539,7 +2539,7 @@ class BusActivity : BaseActivity() {
 
         if (v == null) {
             val gone = TextView(this)
-            gone.text = "这辆车已不在线上（可能已收班或已到达终点）。"
+            gone.text = "这辆车已不在线上（可能已收班或到站）。"
             gone.textSize = 13f
             gone.setTextColor(getColor(R.color.text_secondary))
             gone.gravity = Gravity.CENTER
@@ -3238,11 +3238,11 @@ class BusActivity : BaseActivity() {
         box.addView(sub)
 
         if (t.today.isNotEmpty()) {
-            box.addView(ttSection("今日发车预测", "还没发的班次，按现在算的", t.today, t.nextDep))
+            box.addView(ttSection("今日发车预测", "按当前时刻估算", t.today, t.nextDep))
         }
         if (t.history.isNotEmpty()) {
             // 分节标题跟着数据来源走：这两天上游常只回前天的班次
-            box.addView(ttSection(t.historyTitle, "这一天的真实发车记录", t.history, ""))
+            box.addView(ttSection(t.historyTitle, "实际发车记录", t.history, ""))
         }
         if (t.tip.isNotEmpty()) {
             val tip = TextView(this)
@@ -3703,8 +3703,8 @@ class BusActivity : BaseActivity() {
      */
     private fun pickSource() {
         val opts = arrayOf(
-            "车来了（默认）\n到站时间准，但少数城乡线路查不到",
-            "掌上公交\n线路更全（含城乡公交），个别线路时间偏差大"
+            "车来了（默认）\n到站准，少数城乡线路查不到",
+            "掌上公交\n线路更全，个别时间偏差大"
         )
         OptionSheet.show(this, "切换数据源", opts, BusClient.source(),
             object : OptionSheet.OnPick {
@@ -3919,7 +3919,7 @@ class BusActivity : BaseActivity() {
             ensureLocation(true)
         } else if (MODE_HOME == mode) {
             renderHomeContent()
-            body.addView(infoCard("没有定位权限", "「附近站点」需要位置权限；不授权也可以直接搜索线路"))
+            body.addView(infoCard("没有定位权限", "不授权也可直接搜线路"))
         }
     }
 

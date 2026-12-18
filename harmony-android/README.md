@@ -11,10 +11,10 @@
 
 <p>
   <a href="native/version.properties">
-    <img src="https://img.shields.io/badge/Version-4.1.2--harmony-CF0A2C?style=flat" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-4.1.8--harmony-CF0A2C?style=flat" alt="Version" />
   </a>
   <a href="native/version.properties">
-    <img src="https://img.shields.io/badge/versionCode-64-CF0A2C?style=flat" alt="versionCode" />
+    <img src="https://img.shields.io/badge/versionCode-73-CF0A2C?style=flat" alt="versionCode" />
   </a>
   <a href="https://developer.harmonyos.com">
     <img src="https://img.shields.io/badge/HarmonyOS-%E5%AE%9E%E5%86%B5%E7%AA%97-CF0A2C?style=flat&logo=harmonyos&logoColor=white" alt="HarmonyOS" />
@@ -65,8 +65,8 @@
 
 | 你的手机 | 下载 | 说明 |
 | --- | --- | --- |
-| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版](../releases/tag/harmony-v4.1.2)**<br>`zstangshi-harmony-4.1.2.apk` | 就是本目录这版，登录问题已修 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星等 | **[⬇ 标准版](../releases/tag/v4.1.0)**<br>`zstangshi-v4.1.0.apk` | 走 Android 16 实况通知协议 |
+| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版](../releases/tag/harmony-v4.1.8)**<br>`zstangshi-harmony-4.1.8.apk` | 就是本目录这版，登录问题已修 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星等 | **[⬇ 标准版](../releases/tag/v4.1.1)**<br>`zstangshi-v4.1.1.apk` | 走 Android 16 实况通知协议 |
 
 两版都内置**启动自动检查更新**：有新版会在进 App 后提示，可「忽略此版本」（只跳过这个版本号，更高的版本照样提醒）。
 换机、重装后不必再手动找包。
@@ -91,7 +91,7 @@
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 桌面图标下的名字 | 掌上唐师 | **掌上唐师·鸿蒙版** |
-| 关于 → 版本 | 4.1.0 | **4.1.2-harmony** |
+| 关于 → 版本 | 4.1.1 | **4.1.8-harmony** |
 | 关于 → 版本类型 | 无此行 | **鸿蒙专版 · HarmonyOS 适配** |
 
 看到「鸿蒙专版」就说明下对了。
@@ -279,8 +279,8 @@ bash native/build.sh
 
 ```properties
 # harmony-android/native/version.properties
-versionCode=64
-versionName=4.1.2-harmony
+versionCode=73
+versionName=4.1.8-harmony
 ```
 
 > **⚠️ 路径不能有中文** —— `aapt2` 会报 `failed to open directory`。放到纯 ASCII 路径下再编：
@@ -316,7 +316,7 @@ harmony-android/
 ├── native/
 │   ├── build.sh                    aapt2 + kotlinc + d8 + apksigner
 │   ├── typecheck.sh
-│   ├── version.properties          4.1.2-harmony (67)
+│   ├── version.properties          4.1.8-harmony (73)
 │   └── app/src/main/
 │       ├── AndroidManifest.xml     已声明 android:name=".harmony.ZstsApp"
 │       ├── res/                    字符串/颜色/图标/布局
@@ -352,10 +352,10 @@ harmony-android/
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 源码 | [`../native/`](../native/) | 本目录 |
-| 版本 | 4.1.0（73） | 4.1.2-harmony（67） |
+| 版本 | 4.1.1（74） | 4.1.8-harmony（73） |
 | 实况窗 | Android 实况通知协议 | 实时协议 + 常驻倒计时**双档降级** |
 | 鸿蒙登录兼容 | 会闪退 | 已修复 |
-| 体积 | 3.74 MiB | 1.66 MiB |
+| 体积 | 3.74 MiB | 1.75 MiB |
 
 ---
 

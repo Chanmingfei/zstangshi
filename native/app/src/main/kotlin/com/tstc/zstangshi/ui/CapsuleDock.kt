@@ -11,6 +11,9 @@ import android.graphics.LinearGradient
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.RuntimeShader
@@ -71,7 +74,9 @@ open class CapsuleDock @JvmOverloads constructor(
     private val innerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val innerClearPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val touchGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+    }
 
     private val snapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
         colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(1.5f) })
@@ -124,6 +129,7 @@ open class CapsuleDock @JvmOverloads constructor(
     /** 拖动时整条 dock 的轻微跟手偏移，松手弹回 0。 */
     private var panelShift = 0f
     private var panelShiftVel = 0f
+    private var panelShiftTarget = 0f
 
     private var listener: OnTabSelectedListener? = null
     private var reselect: OnTabSelectedListener? = null
@@ -132,6 +138,8 @@ open class CapsuleDock @JvmOverloads constructor(
     private var fingerDown = false
     private var downX = 0f
     private var downY = 0f
+    private var touchX = 0f
+    private var touchY = 0f
     private var pressedSlot = -1
     private var lastHoverTab = -1
     private var pressStartedAt = 0L
@@ -231,6 +239,7 @@ open class CapsuleDock @JvmOverloads constructor(
             scaleYVel = 0f
             panelShift = 0f
             panelShiftVel = 0f
+            panelShiftTarget = 0f
             snapDirty = true
             invalidate()
             return
@@ -286,7 +295,7 @@ open class CapsuleDock @JvmOverloads constructor(
             integrate(scaleY, scaleYVel, scaleTarget, 250f, 0.7f, h)
             scaleY = springTmp[0]
             scaleYVel = springTmp[1]
-            integrate(panelShift, panelShiftVel, 0f, 300f, 0.85f, h)
+            integrate(panelShift, panelShiftVel, panelShiftTarget, 300f, 0.85f, h)
             panelShift = springTmp[0]
             panelShiftVel = springTmp[1]
         }
@@ -307,6 +316,7 @@ open class CapsuleDock @JvmOverloads constructor(
             scaleYVel = 0f
             panelShift = 0f
             panelShiftVel = 0f
+            panelShiftTarget = 0f
             running = false
             lastFrameNs = 0L
             snapDirty = true
@@ -337,7 +347,10 @@ open class CapsuleDock @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 downX = e.x
                 downY = e.y
+                touchX = e.x
+                touchY = e.y
                 dragging = false
+                panelShiftTarget = 0f
                 fingerDown = true
                 lastHoverTab = selected
                 pressedSlot = Math.round(slotAt(e.x, left, cell, LABELS.size))
@@ -348,6 +361,8 @@ open class CapsuleDock @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                touchX = e.x
+                touchY = e.y
                 val dx = Math.abs(e.x - downX)
                 val dy = Math.abs(e.y - downY)
                 if (!dragging && dx > 12f * density && dx > dy * 1.5f) {
@@ -359,7 +374,7 @@ open class CapsuleDock @JvmOverloads constructor(
                     val next = slotAt(e.x, left, cell, LABELS.size)
                     posVel = ((next - pos) / 0.016f).coerceIn(-14f, 14f)
                     pos = next
-                    panelShift = (e.x - downX).coerceIn(-width * 0.25f, width * 0.25f) *
+                    panelShiftTarget = (e.x - downX).coerceIn(-width * 0.25f, width * 0.25f) *
                             0.02f * density
                     val hover = Math.round(pos)
                     if (hover != lastHoverTab) {
@@ -378,6 +393,7 @@ open class CapsuleDock @JvmOverloads constructor(
                 dragging = false
                 fingerDown = false
                 pressedSlot = -1
+                panelShiftTarget = 0f
                 parent?.requestDisallowInterceptTouchEvent(false)
                 val changed = target != selected
                 if (changed) {
@@ -400,6 +416,7 @@ open class CapsuleDock @JvmOverloads constructor(
                 fingerDown = false
                 pressedSlot = -1
                 pressTarget = 0f
+                panelShiftTarget = 0f
                 parent?.requestDisallowInterceptTouchEvent(false)
                 startLoop()
                 return true
@@ -728,6 +745,38 @@ open class CapsuleDock @JvmOverloads constructor(
         // 玻璃高光描边（45° 右上打光，PLUS 混合）
         drawHighlight(canvas, capsuleRect, r, 1f, night)
 
+        // 图标文字（次级灰）先画在水滴下面：水滴透镜采样层里带着一份正文色图标，
+        // 透镜结果不透明，正好盖住水滴范围内的灰图标；水滴外的灰图标保持原样。
+        // contentScale 等几何量在选中块计算前先求得（drawTabContent 定义见下）。
+        val cell0 = cellWidth()
+        val p0 = pad()
+        val press0 = min(1f, max(0f, press))
+        val iconSize = 20f * density
+        val gap = 2f * density
+        val contentScale = 1f + 0.2f * press0
+        val fm = textPaint.fontMetrics
+        val textH = fm.descent - fm.ascent
+        val top = cy - (iconSize + gap + textH) / 2f
+        val inkColor = if (night) 0xFFF2F5FA.toInt() else ink
+        textPaint.setColor(sub)
+        textPaint.setTypeface(Typeface.DEFAULT)
+        for (i in LABELS.indices) {
+            val icx = capsuleRect.left + p0 + cell0 * (i + 0.5f)
+            // 按压 / 切换时所有底栏元素一起随 press 放大（与旧版 drawContent 一致）
+            canvas.save()
+            canvas.scale(contentScale, contentScale, icx, cy)
+            val d = icons[i]
+            if (d != null) {
+                val left = Math.round(icx - iconSize / 2f)
+                val t = Math.round(top)
+                d.setBounds(left, t, Math.round(left + iconSize), Math.round(t + iconSize))
+                d.setTint(sub)
+                d.draw(canvas)
+            }
+            canvas.drawText(LABELS[i], icx, top + iconSize + gap - fm.ascent, textPaint)
+            canvas.restore()
+        }
+
         // ── 2. 选中块：水滴（静止 = 淡选中块；按下 / 滑动 = 透镜 + 色散 + 高光 + 投影 + 内阴影） ──
         val cell = cellWidth()
         val p = pad()
@@ -742,6 +791,28 @@ open class CapsuleDock @JvmOverloads constructor(
         pillRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
         val pr = halfH
 
+        // 水滴透镜采样时要把「图标文字层」一起采进去，这样水滴里的图标和文字
+        // 会跟着背景一起被折射、边缘带色散（HiSchedule 同款做法）。
+        fun drawTabContent(c: Canvas, color: Int, bold: Boolean) {
+            textPaint.setColor(color)
+            textPaint.setTypeface(if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
+            for (i in LABELS.indices) {
+                val icx = capsuleRect.left + p + cell * (i + 0.5f)
+                c.save()
+                c.scale(contentScale, contentScale, icx, cy)
+                val d = icons[i]
+                if (d != null) {
+                    val left = Math.round(icx - iconSize / 2f)
+                    val t = Math.round(top)
+                    d.setBounds(left, t, Math.round(left + iconSize), Math.round(t + iconSize))
+                    d.setTint(color)
+                    d.draw(c)
+                }
+                c.drawText(LABELS[i], icx, top + iconSize + gap - fm.ascent, textPaint)
+                c.restore()
+            }
+        }
+
         // 选中块：静止时与之前一致，只有一层淡选中色（10% 黑/白）；
         // 只有按压 / 切换（pressClamp > 0）时才叠透镜、高光、投影、内阴影、镜面反光。
         if (pressClamp > 0.01f && haveSnap) drawDropShadow(canvas, pressClamp)
@@ -751,8 +822,8 @@ open class CapsuleDock @JvmOverloads constructor(
         clipPath.addRoundRect(toRect(pillRect), pr, pr, Path.Direction.CW)
         canvas.clipPath(clipPath)
 
-        // 水滴里的背景：只在按压 / 滑动时走色散透镜（10dp/14dp × 按压进度），
-        // 并且把水滴内的模糊收清，折射 / 色散才像一颗真透镜
+        // 水滴里的画面：只在按压 / 滑动时走色散透镜（15dp/22dp × 按压进度），
+        // 只做向内弯折与色散，不再叠模糊（模糊会把水滴里的图标文字糊掉）
         var lensDrawn = false
         val ps = pillShader
         val pnode = pillNode
@@ -762,15 +833,27 @@ open class CapsuleDock @JvmOverloads constructor(
                 ps.setFloatUniform("offset",
                     -(pillRect.left + snapMargin), -(pillRect.top + snapMargin))
                 ps.setFloatUniform("cornerRadii", floatArrayOf(pr, pr, pr, pr))
-                ps.setFloatUniform("refractionHeight", 10f * density * pressClamp)
-                ps.setFloatUniform("refractionAmount", -14f * density * pressClamp)
+                ps.setFloatUniform("refractionHeight", 15f * density * pressClamp)
+                ps.setFloatUniform("refractionAmount", -22f * density * pressClamp)
                 ps.setFloatUniform("depthEffect", 0f)
-                ps.setFloatUniform("chromaticAberration", 1f)
-                val sigma = (2.5f + 13.5f * (1f - pressClamp)) * density
-                val be = pillBlur(sigma) ?: throw IllegalStateException("no blur")
+                ps.setFloatUniform("chromaticAberration", 1.15f)
                 val pe = RenderEffect.createRuntimeShaderEffect(ps, "content")
-                recordSnap(pnode, width, height)
-                pnode.setRenderEffect(RenderEffect.createChainEffect(pe, be))
+                // 采样层 = 页面快照 + 图标文字层（正文色、加粗、随按压缩放）：
+                // 水滴折射时把图标一起弯折并带色散，而不是在透镜上方再盖一层清晰的图标
+                val m = snapMargin
+                val nw = Math.round(width + m * 2f)
+                val nh = Math.round(height + m * 2f)
+                pnode.setPosition(0, 0, nw, nh)
+                val bmp = snap ?: throw IllegalStateException("no snap")
+                val pc = pnode.beginRecording(nw, nh)
+                pc.drawBitmap(bmp, null,
+                    android.graphics.RectF(0f, 0f, nw.toFloat(), nh.toFloat()), snapPaint)
+                pc.save()
+                pc.translate(m, m)
+                drawTabContent(pc, inkColor, true)
+                pc.restore()
+                pnode.endRecording()
+                pnode.setRenderEffect(pe)
                 canvas.save()
                 canvas.translate(-snapMargin, -snapMargin)
                 canvas.drawRenderNode(pnode)
@@ -795,18 +878,21 @@ open class CapsuleDock @JvmOverloads constructor(
             fillPaint.color = (surface and 0x00FFFFFF) or
                     ((0.03f * pressClamp * 255f).toInt().coerceIn(0, 255) shl 24)
             canvas.drawRoundRect(toRect(pillRect), pr, pr, fillPaint)
-            // 按压 / 滑动瞬间的斜向镜面反光：左上角一片柔白往下收，水滴更有体积
-            val sheenA = (if (night) 0.12f else 0.26f) * pressClamp
-            sheenPaint.shader = LinearGradient(
-                pillRect.left, pillRect.top,
-                pillRect.left + pillRect.width * 0.45f, pillRect.bottom,
+            // 柔白高亮（对应 HiSchedule 的 InteractiveHighlight：整块 +8% 白、
+            // 触点周围 +15% 白，ADD 叠加），被水滴裁剪，看起来像水珠里透出的柔光
+            touchGlowPaint.color = ((0.08f * pressClamp * 255f).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF
+            canvas.drawRoundRect(toRect(pillRect), pr, pr, touchGlowPaint)
+            val radius = min(pillRect.width, pillRect.height) * 1.5f
+            val txc = touchX.coerceIn(pillRect.left, pillRect.right)
+            val tyc = touchY.coerceIn(pillRect.top, pillRect.bottom)
+            touchGlowPaint.shader = RadialGradient(txc, tyc, radius,
                 intArrayOf(
-                    ((sheenA * 255f).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF,
-                    0x00FFFFFF,
-                    if (night) 0x10FFFFFF else 0x14FFFFFF),
-                floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP)
-            canvas.drawRoundRect(toRect(pillRect), pr, pr, sheenPaint)
-            sheenPaint.shader = null
+                    (((0.15f * pressClamp) * 255f).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF,
+                    (((0.075f * pressClamp) * 255f).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF,
+                    0x00FFFFFF),
+                floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(toRect(pillRect), pr, pr, touchGlowPaint)
+            touchGlowPaint.shader = null
         }
         canvas.restore()
 
@@ -823,42 +909,17 @@ open class CapsuleDock @JvmOverloads constructor(
             canvas.drawRoundRect(toRect(tmp), pr, pr, pillPaint)
         }
 
-        // ── 3. 图标文字：先全画成次级灰；再剪出水滴形状，在水滴里用正文色 + 加粗 + 放大重画 ──
-        val iconSize = 20f * density
-        val gap = 2f * density
-        val contentScale = 1f + 0.2f * pressClamp
-        val fm = textPaint.fontMetrics
-        val textH = fm.descent - fm.ascent
-        val block = iconSize + gap + textH
-        val top = cy - block / 2f
-
-        fun drawContent(color: Int, bold: Boolean) {
-            textPaint.setColor(color)
-            textPaint.setTypeface(if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
-            for (i in LABELS.indices) {
-                val icx = capsuleRect.left + p + cell * (i + 0.5f)
-                canvas.save()
-                canvas.scale(contentScale, contentScale, icx, cy)
-                val d = icons[i]
-                if (d != null) {
-                    val left = Math.round(icx - iconSize / 2f)
-                    val t = Math.round(top)
-                    d.setBounds(left, t, Math.round(left + iconSize), Math.round(t + iconSize))
-                    d.setTint(color)
-                    d.draw(canvas)
-                }
-                canvas.drawText(LABELS[i], icx, top + iconSize + gap - fm.ascent, textPaint)
-                canvas.restore()
-            }
+        // ── 3. 水滴内的图标：按压时水滴的采样层里已经带了一份折射后的图标（lensDrawn），
+        // 不再叠清晰的，否则会盖住边缘的弯折和色散；静止时透镜不启用，剪出水滴形状
+        // 重画一份正文色 + 加粗 + 放大。 ──
+        if (!lensDrawn) {
+            canvas.save()
+            clipPath.reset()
+            clipPath.addRoundRect(toRect(pillRect), pr, pr, Path.Direction.CW)
+            canvas.clipPath(clipPath)
+            drawTabContent(canvas, inkColor, true)
+            canvas.restore()
         }
-
-        drawContent(sub, false)
-        canvas.save()
-        clipPath.reset()
-        clipPath.addRoundRect(toRect(pillRect), pr, pr, Path.Direction.CW)
-        canvas.clipPath(clipPath)
-        drawContent(if (night) 0xFFF2F5FA.toInt() else ink, true)
-        canvas.restore()
 
         canvas.restoreToCount(save)
     }

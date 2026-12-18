@@ -166,7 +166,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         t1.setTextColor(host.getColor(R.color.text_primary))
         t1.gravity = Gravity.CENTER
         val t2 = TextView(host)
-        t2.text = "点右上角「⋯」新建一份课表，或到「我的」登录教务同步一次"
+        t2.text = "点右上角「⋯」新建，或去「我的」同步"
         t2.setTextSize(13f)
         t2.setTextColor(host.getColor(R.color.text_tertiary))
         t2.gravity = Gravity.CENTER
@@ -297,7 +297,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         box.addView(t)
 
         val hint = TextView(host)
-        hint.text = "当前第 " + week + " 周 · 共 " + totalWeeks + " 周"
+        hint.text = "当前第 " + week + " 周"
         hint.setTextSize(11.5f)
         hint.setTextColor(host.getColor(R.color.text_tertiary))
         hint.setPadding(0, 0, 0, dp(10))

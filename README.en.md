@@ -43,10 +43,9 @@
 > no AndroidX, no Gradle, zero third-party runtime dependencies.
 > One command builds an installable package: `bash native/build.sh`.
 >
-> **Current**: Standard **v4.1.0** (73) · HarmonyOS **v4.1.2-harmony** (67).
-> New in this release: a **gradient frosted-glass header on every long page** (including the status bar),
-> a **liquid-glass dock**, background auto-login, multi-timetable management and timetable settings,
-> plus a live **time pointer** in the timetable.
+> **Current**: Standard **v4.1.1** (74) · HarmonyOS **v4.1.8-harmony** (73).
+> New in this release: a unified grades page, a sharper liquid-glass dock droplet (no blur, deeper refraction),
+> and a fix for the login page popping up at launch while background auto-login runs.
 
 ---
 
@@ -68,8 +67,8 @@ Pick the package that matches your OS.
 
 | Your device | Download | How to verify |
 | --- | --- | --- |
-| **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.2)**<br>`zstangshi-harmony-4.1.2.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
-| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.0)**<br>`zstangshi-v4.1.0.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
+| **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.8)**<br>`zstangshi-harmony-4.1.8.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
+| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.1)**<br>`zstangshi-v4.1.1.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
 
 The latest builds are always at <https://github.com/Chanmingfei/zstangshi/releases/latest>.
 
@@ -84,13 +83,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 | | Standard | HarmonyOS |
 | --- | --- | --- |
 | Features | all | all |
-| Version | 4.1.0 (73) | 4.1.2-harmony (67) |
+| Version | 4.1.1 (74) | 4.1.8-harmony (73) |
 | Launcher name | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
 | Live Updates | Android 16 protocol | **protocol + persistent-countdown fallback** |
 | HarmonyOS login crash | present | fixed |
 | Source | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
-| Size | 3.74 MiB | 1.69 MiB |
+| Size | 3.74 MiB | 1.75 MiB |
 
 > **⚠️ The two builds share a package name but not a signature**, so they cannot overwrite each other.
 > Uninstall the old one first — that also clears the local timetable and login state.
@@ -102,14 +101,14 @@ because the HarmonyOS compatibility layer has a different capability surface.
 Verify the download (optional):
 
 ```bash
-sha256sum zstangshi-v4.1.0.apk          # macOS / Linux
-certutil -hashfile zstangshi-v4.1.0.apk SHA256   # Windows
+sha256sum zstangshi-v4.1.1.apk          # macOS / Linux
+certutil -hashfile zstangshi-v4.1.1.apk SHA256   # Windows
 ```
 
 | Package | Size | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.1.0.apk` | 3,923,282 B | `ebd53715…f4b8efc13` |
-| `zstangshi-harmony-4.1.2.apk` | 1,768,581 B | `17fd08c6…3093bbcef` |
+| `zstangshi-v4.1.1.apk` | 3,927,378 B | `df5f51ac…846ac9e2` |
+| `zstangshi-harmony-4.1.8.apk` | 1,834,327 B | `0d0fa288…d7447c7` |
 
 ---
 

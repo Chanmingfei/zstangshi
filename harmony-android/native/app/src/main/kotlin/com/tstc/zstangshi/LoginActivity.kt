@@ -442,7 +442,7 @@ class LoginActivity : BaseActivity() {
         altTitle.setTextColor(getColor(R.color.text_primary))
         altText.addView(altTitle)
         val altDesc = TextView(this)
-        altDesc.text = "奖助贷、请假、综合素质 · 免教务登录"
+        altDesc.text = "奖助贷 · 请假 · 综合素质"
         altDesc.setTextSize(11f)
         altDesc.setTextColor(getColor(R.color.text_tertiary))
         altDesc.setPadding(0, dpInt(2), 0, 0)
@@ -498,7 +498,7 @@ class LoginActivity : BaseActivity() {
         busTitle.setTextColor(getColor(R.color.text_primary))
         busText.addView(busTitle)
         val busDesc = TextView(this)
-        busDesc.text = "查附近站点与到站时间 · 免登录免账号"
+        busDesc.text = "附近站点与到站时间"
         busDesc.setTextSize(11f)
         busDesc.setTextColor(getColor(R.color.text_tertiary))
         busDesc.setPadding(0, dpInt(2), 0, 0)
@@ -531,7 +531,7 @@ class LoginActivity : BaseActivity() {
         page.addView(skip)
 
         val note = TextView(this)
-        note.text = "密码用教务系统的 RSA 公钥加密后提交，本地只留一份用于自动登录"
+        note.text = "RSA 加密传输，仅本机保存"
         note.setTextSize(11f)
         note.setTextColor(getColor(R.color.text_secondary))
         note.gravity = Gravity.CENTER

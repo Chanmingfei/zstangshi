@@ -427,8 +427,8 @@ class FeatureActivity : BaseActivity() {
             SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(cacheAt))
         else
             "刚刚"
-        val how = if (pull != null) "下拉可刷新" else "点右上角「刷新」更新"
-        t.text = how + " · 读取于 " + whenText + "（本页只加载一次）"
+        val pullTip = if (T_GPA == type || T_GRADES == type) " · 下拉刷新" else ""
+        t.text = "更新于 " + whenText + pullTip
         t.textSize = 11.5f
         t.setTextColor(getColor(R.color.text_tertiary))
         t.gravity = Gravity.CENTER
@@ -449,7 +449,7 @@ class FeatureActivity : BaseActivity() {
         if (semesterPicked >= semesterOptions.size) semesterPicked = 0
         return rowCard(
             JwApi.Row(
-                "学期筛选", "只看某一学期的成绩",
+                "学期", "",
                 semesterOptions[semesterPicked], ""
             )
         ) {
@@ -737,7 +737,7 @@ class FeatureActivity : BaseActivity() {
         c.addView(big)
 
         val label = TextView(this)
-        label.text = "平均学分绩点（GPA）"
+        label.text = "平均学分绩点"
         label.textSize = 12.5f
         label.gravity = Gravity.CENTER
         label.setTextColor(getColor(R.color.text_secondary))

@@ -286,7 +286,7 @@ class JwApi(store: Store) {
         if (d.rows.isEmpty()) return fail(d, "教务暂未返回成绩（可能还没出分）")
         d.ok = true
         d.headline = d.rows.size.toString() + " 门"
-        d.note = "数据来自教务「信息查询 → 学生成绩查询」；五级制/缓考等文字成绩保留原文"
+        d.note = "教务数据 · 文字成绩保留原文"
         return d
     }
 
@@ -332,15 +332,8 @@ class JwApi(store: Store) {
         val st = Pattern.compile(
             "统计时间\\s*([0-9-]{10}\\s+[0-9:]{8})\\s*之前有效"
         ).matcher(timeText)
-        d.note = if (st.find()) "统计截至 " + st.group(1) + " · 教务权威值，App 不做二次计算"
-        else "数据来自教务「信息查询 → 学生学业情况查询」"
-        d.rows.add(
-            Row(
-                "关于这个数字",
-                "公选课是否计入、重修取哪次成绩、五级制如何折算，均由教务口径决定", "", ""
-            )
-        )
-        d.rows.add(Row("提示", "此页面信息仅做学业修读情况参考", "", ""))
+        d.note = if (st.find()) "统计截至 " + st.group(1) else "教务数据"
+        d.rows.add(Row("说明", "公选课、重修、五级制折算以教务口径为准", "", ""))
         return d
     }
 
@@ -363,7 +356,7 @@ class JwApi(store: Store) {
             d.ok = true
             d.headline = "当前不在选课时间窗"
             d.note = if (notice.isEmpty())
-                "教务自主选课未开放；开放后这里会显示课池、余量与上课时间"
+                "选课未开放"
             else
                 notice
             return d
@@ -379,8 +372,8 @@ class JwApi(store: Store) {
         disp["jspage"] = "0"
         if (disp["xkkz_id"].orEmpty().isEmpty()) {
             d.ok = true
-            d.headline = "选课已开放，但读不到选课上下文"
-            d.note = "教务页面没给出 xkkz_id，暂只能在教务网页里选课"
+            d.headline = "暂无法读取选课"
+            d.note = "请到教务网页选课"
             return d
         }
         val display = client.post(SELECTION_DISPLAY, disp)
@@ -412,7 +405,7 @@ class JwApi(store: Store) {
         }
         d.ok = true
         d.headline = "课池 " + d.rows.size + " 门"
-        d.note = "课程池与余量以教务自主选课数据为准；本页只读，抢课请到教务网页完成"
+        d.note = "仅供查看，选课请到教务网页"
         return d
     }
 
@@ -473,7 +466,7 @@ class JwApi(store: Store) {
         // 不再预热全量班级清单；专业 / 班级按所选年级 / 院系按需向服务端拉取（loadScope）。
         d.ok = true
         d.headline = "筛选条件"
-        d.note = "先选年级 / 院系，专业 / 班级会自动按范围加载；选完点「查询」；课表来自教务「推荐课表打印」"
+        d.note = "选好条件后点查询"
         android.util.Log.d("ZSTS-JW", "推荐课表字典就绪：年级=" + dict0[0].size
                 + " 院系=" + dict1[0].size)
         return d
@@ -523,9 +516,9 @@ class JwApi(store: Store) {
         d.headline = "匹配 " + matched + " 个班级"
         if (d.note.isEmpty()) {
             d.note = if (matched > cap)
-                "仅列出前 " + cap + " 个，请把条件选细一点"
+                "仅显示前 " + cap + " 个"
             else
-                "点一个班级查看推荐课表"
+                "点班级查看课表"
         }
         return d
     }

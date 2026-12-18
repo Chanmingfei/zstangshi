@@ -132,7 +132,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         body.addView(head)
 
         if (t == null || t.courses.isEmpty()) {
-            body.addView(emptyCard("还没有课表", "到「我的」里登录教务同步一次"))
+            body.addView(emptyCard("还没有课表", "去「我的」同步课表"))
             addShortcuts()
             return
         }
@@ -228,8 +228,8 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
     }
 
     /**
-     * 首页宫格。8 个位置铺满两行：课表 / 校历是本地页，成绩 / 绩点 / 选课 / 推荐课表
-     * 走 [com.tstc.zstangshi.FeatureActivity] 的原生教务查询，
+     * 首页宫格。8 个位置铺满两行：课表 / 成绩直接切到底栏对应 tab，
+     * 校历是本地页，绩点 / 选课 / 推荐课表走 [com.tstc.zstangshi.FeatureActivity]，
      * 「实时公交」是独立的原生二级页，只有「更多功能」打开原教务站点网页。
      *
      * 原来第 8 格是「学工系统」，和下面那张 [affairsCard] 横条入口重复，
@@ -243,8 +243,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
 
         val row1 = gridRow()
         row1.addView(cell(R.drawable.ic_nav_timetable, "我的课表", Runnable { tab(1) }))
-        row1.addView(cell(R.drawable.ic_nav_grades, "成绩",
-                Runnable { feature(FeatureActivity.T_GRADES, "成绩") }))
+        row1.addView(cell(R.drawable.ic_nav_grades, "成绩", Runnable { tab(2) }))
         row1.addView(cell(R.drawable.ic_quick_gpa, "学分绩点",
                 Runnable { feature(FeatureActivity.T_GPA, "学分绩点") }))
         row1.addView(cell(R.drawable.ic_nav_calendar, "校历", Runnable { openCalendar() }))
@@ -292,13 +291,13 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         tlp.leftMargin = dp(12)
         val t = TextView(host)
-        t.text = "登录学工系统"
+        t.text = "学工系统"
         t.setTextSize(14f)
         t.typeface = Typeface.DEFAULT_BOLD
         t.setTextColor(host.getColor(R.color.text_primary))
         text.addView(t)
         val d = TextView(host)
-        d.text = "奖助贷、请假、综合素质 · 外部网页"
+        d.text = "奖助贷 · 请假 · 综合素质"
         d.setTextSize(11f)
         d.setTextColor(host.getColor(R.color.text_tertiary))
         d.setPadding(0, dp(2), 0, 0)

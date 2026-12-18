@@ -550,7 +550,7 @@ class TimetableSettingsActivity : BaseActivity() {
     private fun openWeeksFor(t: Timetable) {
         val cur = Math.max(1, Math.min(30, t.semester.totalWeeks))
         val opts = (1..30).map { "${it}周" }
-        WheelSheet.pick(this, "教学周数", "调小后超出范围的课暂不显示，数据保留",
+        WheelSheet.pick(this, "教学周数", "超出周次的课暂不显示",
             opts, cur - 1, "确定", 64) { idx ->
             store.setTotalWeeks(t.semester.id, idx + 1)
             changed = true
@@ -614,7 +614,7 @@ class TimetableSettingsActivity : BaseActivity() {
         val msg = when {
             allGone && courseCount > 0 -> "所有课表都会删除，共 $courseCount 门课程，删完就没有课表了。"
             allGone -> "所有课表都会删除，删完就没有课表了。"
-            else -> "删除后这些课表里的课程与手动调整都会一起消失，且无法恢复。"
+            else -> "删除后无法恢复。"
         }
         ConfirmDialog.show(this, title, msg, "取消", "删除", Runnable {
             for (t in targets) store.deleteTimetable(t.semester.id)
@@ -847,7 +847,7 @@ class TimetableSettingsActivity : BaseActivity() {
 
     private fun confirmResetSchedule() {
         ConfirmDialog.show(this, "恢复学校默认作息",
-            "当前自定义的节次与起止时间都会被学校默认作息覆盖。", "取消", "恢复", Runnable {
+            "将覆盖当前自定义作息。", "取消", "恢复", Runnable {
                 val def = ScheduleSettings.createDefault()
                 sched = def
                 classMinutes = def.classMinutes

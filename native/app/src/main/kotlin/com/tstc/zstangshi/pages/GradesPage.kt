@@ -3,6 +3,8 @@ package com.tstc.zstangshi.pages
 import android.app.Activity
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -24,11 +26,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 底栏「成绩」页：点开直接展示教务成绩。
+ * 底栏「成绩」页：全 App 唯一的成绩页。
  *
- * 数据用 FeatureActivity 同一份本地快照（store.feature("grades")），有快照就秒开、
- * 不联网；没有快照才后台取一次并落盘。顶栏「刷新」与顶部下拉刷新都能强制更新，
- * 「更多」进完整页（那里有学期筛选和下拉刷新）。不再先摆本地课表统计概览。
+ * 数据用本地快照（store.feature("grades")），有快照就秒开、不联网；没有快照才后台取一次
+ * 并落盘。顶栏「刷新」与下拉刷新都能强制更新；学期筛选纯本地过滤。
+ * 切 tab 时只有快照或读取状态变化才重建，避免每次点底栏都同步重画整页。
  */
 class GradesPage(private val host: Activity, private val store: Store) : PullRefreshLayout(host) {
 
@@ -37,8 +39,16 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
     @Volatile
     private var loading = false
     private var currentData: JwApi.Data? = null
+    /** 上次 build 时的快照指纹：没变化时切回本页直接跳过重建。 */
+    private var builtKey = ""
     private var semesterPicked = 0
     private var semesterOptions: Array<String> = arrayOf("全部学期")
+    /** 是否已被真实展示过：预热创建（不可见）时不联网、不弹登录页。 */
+    private var active = false
+    private var waitingLogin = false
+    private var quietFail = false
+    private val ui = Handler(Looper.getMainLooper())
+    private val loginPoll = Runnable { pollLogin() }
 
     init {
         setBackgroundColor(if (store.darkNow()) 0xFF0F1520.toInt() else host.getColor(R.color.bg_page))
@@ -57,27 +67,77 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         build()
     }
 
-    /** 只重画，不联网；MainActivity 切回这个 tab 时调用，保证和完整页刷新后的缓存一致。 */
+    /** 只重画，不联网；MainActivity 切回这个 tab 时调用。快照没变就不重建。 */
     fun reload() {
+        if (snapshotKey(store.feature(FeatureActivity.T_GRADES)) == builtKey) return
         build()
     }
 
+    /**
+     * 切到本页时调用。userTap=false 表示冷启动恢复到本页（不是用户点击），
+     * 此时若后台登录还在跑就静默等待，不弹登录页。
+     */
+    fun onShown(userTap: Boolean = true) {
+        active = true
+        reload()
+        val cached = store.feature(FeatureActivity.T_GRADES)
+        val needLoad = cached.isEmpty() ||
+                store.featureAt(FeatureActivity.T_GRADES) < store.loginAt()
+        if (!loading && needLoad && (userTap || JwSession.isLoggingIn())) {
+            load(false)
+        }
+    }
+
+    /** 后台自动登录进行中：静默轮询等待，不弹登录页；登录结束再继续读取。 */
+    private fun pollLogin() {
+        if (!active) return
+        if (JwSession.isReady()) {
+            waitingLogin = false
+            loading = false
+            load(false)
+        } else if (JwSession.isLoggingIn()) {
+            ui.postDelayed(loginPoll, 350L)
+        } else {
+            // 后台自动登录失败：留在本页显示失败与「重新读取」，不自动弹登录页
+            waitingLogin = false
+            loading = false
+            quietFail = true
+            build()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        ui.removeCallbacks(loginPoll)
+        super.onDetachedFromWindow()
+    }
+
+    private fun snapshotKey(cached: String): String {
+        return cached.length.toString() + ":" + store.featureAt(FeatureActivity.T_GRADES) +
+                ":" + (if (loading) "1" else "0")
+    }
+
     private fun build() {
+        val cached = store.feature(FeatureActivity.T_GRADES)
+        builtKey = snapshotKey(cached)
         body.removeAllViews()
         body.addView(bar(), lp())
 
-        val cached = store.feature(FeatureActivity.T_GRADES)
         val d: JwApi.Data? = if (cached.isEmpty()) null else JwApi.Data.fromJson(cached)
         if (d == null || !d.ok) {
             currentData = null
-            state(if (loading) "正在从教务读取成绩…" else "还没有教务成绩", false)
-            if (!loading) load(false)
+            val text = when {
+                loading -> "正在读取成绩…"
+                quietFail -> "成绩读取失败"
+                else -> "暂无成绩"
+            }
+            state(text, quietFail)
+            if (!loading && !quietFail) load(false)
             return
         }
         currentData = d
         body.addView(overview(d), lp())
-        // 学期筛选（与完整成绩页一致：纯客户端按行 tag 过滤，不重新联网）
-        body.addView(semesterFilter(), lp())
+        // 学期筛选：纯本地按行 tag 过滤，多学期才出现
+        semesterFilter()?.let { body.addView(it, lp()) }
         for (r in d.rows) {
             if (semesterPicked > 0 && semesterOptions[semesterPicked] != r.tag) continue
             body.addView(courseCard(r), lp())
@@ -93,7 +153,7 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
      * 学期筛选：把行里出现的学期去重、排序（"YYYY-YYYY · N" 字典序即时间序），
      * 选了只在本地过滤，不重新联网。多学期才显示，单学期没必要筛。
      */
-    private fun semesterFilter(): LinearLayout {
+    private fun semesterFilter(): LinearLayout? {
         val uniq = ArrayList<String>()
         val data = currentData
         if (data != null) {
@@ -105,20 +165,17 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         uniq.add(0, "全部学期")
         semesterOptions = uniq.toTypedArray()
         if (semesterPicked >= semesterOptions.size) semesterPicked = 0
-        val multi = uniq.size > 2 // 去掉「全部学期」后仍多于 1 个
-        val click: View.OnClickListener? = if (multi) View.OnClickListener { _ ->
-            OptionSheet.show(host, "选择学期", semesterOptions, semesterPicked,
-                    object : OptionSheet.OnPick {
-                        override fun onPick(index: Int) {
-                            semesterPicked = index
-                            build()
-                        }
-                    })
-        } else null
-        return rowCard(JwApi.Row("学期筛选",
-                if (multi) "只看某一学期的成绩" else "当前仅一个学期",
-                semesterOptions[semesterPicked], ""),
-                click)
+        if (uniq.size <= 2) return null // 只有一个学期，不需要筛选
+        return rowCard(JwApi.Row("学期", "", semesterOptions[semesterPicked], ""),
+                View.OnClickListener { _ ->
+                    OptionSheet.show(host, "选择学期", semesterOptions, semesterPicked,
+                            object : OptionSheet.OnPick {
+                                override fun onPick(index: Int) {
+                                    semesterPicked = index
+                                    build()
+                                }
+                            })
+                })
     }
 
     /** 仿 FeatureActivity.rowCard：左标题+副标题，右当前值，可点击展开选项。 */
@@ -181,23 +238,12 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         h.setPadding(dp(2), dp(2), dp(2), dp(8))
 
         val title = TextView(host)
-        title.text = "教务成绩"
+        title.text = "成绩"
         title.setTextSize(19f)
         title.typeface = Typeface.DEFAULT_BOLD
         title.setTextColor(host.getColor(R.color.text_primary))
         h.addView(title, LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-        val more = TextView(host)
-        more.text = "更多 ›"
-        more.setTextSize(13f)
-        more.setTextColor(host.getColor(R.color.brand))
-        more.setPadding(dp(12), dp(8), dp(6), dp(8))
-        more.setOnClickListener {
-            FeatureActivity.open(host,
-                    FeatureActivity.T_GRADES, "成绩")
-        }
-        h.addView(more)
 
         // 刷新中在右上角放一个转圈，别只把「刷新」换成文字
         if (loading) {
@@ -251,7 +297,7 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
             SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(d.at))
         else "刚刚"
         val t = TextView(host)
-        t.text = "读取于 " + when0 + " · 点「刷新」更新，不自动重复加载"
+        t.text = "读取于 " + when0 + " · 下拉刷新"
         t.setTextSize(11f)
         t.setTextColor(host.getColor(R.color.text_tertiary))
         t.setPadding(0, dp(8), 0, 0)
@@ -350,12 +396,28 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
 
     /** 只有「首次没快照」或用户点刷新才会走这里。 */
     private fun load(force: Boolean) {
+        // 预热创建但还没展示：不联网、不弹登录页
+        if (!active) return
         if (loading) return
         // 会话没好就统一弹登录页 / 等待页（后台登录完成即放行），不再自己拿本地账号并发登录
         if (!JwSession.isReady()) {
+            // 后台自动登录还在跑：不弹登录页，显示读取中并等它结束
+            if (JwSession.isLoggingIn() && !force) {
+                if (!waitingLogin) {
+                    waitingLogin = true
+                    loading = true
+                    quietFail = false
+                    host.runOnUiThread { build() }
+                }
+                ui.removeCallbacks(loginPoll)
+                ui.postDelayed(loginPoll, 350L)
+                return
+            }
+            quietFail = false
             JwSession.request(host, Runnable { load(force) })
             return
         }
+        quietFail = false
         loading = true
         host.runOnUiThread { build() }
         Thread({

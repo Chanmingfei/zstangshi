@@ -50,6 +50,8 @@ class MainActivity : BaseActivity() {
     private var minePage: MinePage? = null
 
     private var index = 0
+    /** onResume 前的首次 show 不算用户点击（恢复上次 tab），成绩页不因此弹登录页。 */
+    private var launched = false
     private var dockBand = 0
     private var topInset = 0
     private var topBlur: TopBlurOverlay? = null
@@ -154,6 +156,7 @@ class MainActivity : BaseActivity() {
 
         if (b != null) index = b.getInt(STATE_TAB, 0)
         show(index)
+        launched = true
 
         // 启动时自动检查一次更新：延后 2.6s、后台低优先级线程，没网或连不上都静默；
         // 有新版本才弹提醒（可「忽略此版本」）。同一个进程只跑一次。
@@ -161,6 +164,18 @@ class MainActivity : BaseActivity() {
 
         // 兜底：从小组件 / 最近任务恢复直接进主界面时，也在后台自动登录
         JwSession.ensureBackground(applicationContext, store)
+
+        // 成绩页列表长、首次构建偏重：首帧稳定后预热并挂到页面带，避免第一次点「成绩」卡一下。
+        // 不切到该页，只是提前完成视图树构建与测量；滑到那里时直接复用。
+        if (index != 2) {
+            content.postDelayed(Runnable {
+                if (gradesPage == null && !isFinishing && !isDestroyed) {
+                    val g = pageAt(2)
+                    applyScrollPadding(g)
+                    content.put(2, g)
+                }
+            }, 650L)
+        }
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -394,7 +409,7 @@ class MainActivity : BaseActivity() {
 
         (page as? HomePage)?.reload()
         (page as? TimetablePage)?.onShown()
-        (page as? GradesPage)?.reload()
+        (page as? GradesPage)?.onShown(launched)
         (page as? MinePage)?.onShown()
 
         dock.refreshBackdrop()

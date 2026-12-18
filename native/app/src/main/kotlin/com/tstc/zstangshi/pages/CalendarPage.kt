@@ -78,11 +78,11 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
         sub.setTextColor(host.getColor(R.color.text_tertiary))
         sub.setPadding(0, dp(5), 0, 0)
         if (!Dates.valid(startDate)) {
-            sub.text = "还没设置开学日期，去「我的」补上才能算周次"
+            sub.text = "先到「我的」设置开学日期"
         } else {
             val w = WeekMath.currentWeek(startDate, totalWeeks)
-            sub.text = "第 1 周从 " + startDate + " 开始 · 共 " + totalWeeks + " 周" +
-                    (if (w >= 1 && w <= totalWeeks) " · 现在第 " + w + " 周" else "")
+            sub.text = "第 1 周始于 " + startDate + " · " + totalWeeks + " 周" +
+                    (if (w >= 1 && w <= totalWeeks) " · 当前第 " + w + " 周" else "")
         }
         card.addView(sub)
         addView(card, lp(dp(10)))
@@ -206,15 +206,15 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
 
     private fun updateDayInfo() {
         if (!Dates.valid(selected) || !Dates.valid(startDate)) {
-            dayInfo.text = "选一天看看是第几周"
+            dayInfo.text = "选择日期查看教学周"
             return
         }
         val week = Dates.weekOf(startDate, selected)
         val wd = "一二三四五六日"[Math.max(0, Math.min(6, Dates.dayOfWeek(selected) - 1))].toString()
         if (week < 1) {
-            dayInfo.text = selected + " · 周" + wd + "\n开学前，第 1 周从 " + startDate + " 开始"
+            dayInfo.text = selected + " · 周" + wd + " · 未开学"
         } else if (week > totalWeeks) {
-            dayInfo.text = selected + " · 周" + wd + "\n本学期（共 " + totalWeeks + " 周）已经结束"
+            dayInfo.text = selected + " · 周" + wd + " · 学期已结束"
         } else {
             dayInfo.text = selected + " · 周" + wd + " · 第 " + week + " 周"
         }

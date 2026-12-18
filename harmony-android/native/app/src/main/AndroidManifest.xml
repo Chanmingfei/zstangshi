@@ -30,6 +30,12 @@
     <queries>
         <package android:name="com.eg.android.AlipayGphone" />
         <package android:name="com.unionpay" />
+        <!-- 首页「拼多多取件码」：需要看见拼多多，并用私有 scheme 直达取件页 -->
+        <package android:name="com.xunmeng.pinduoduo" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="pinduoduo" />
+        </intent>
     </queries>
 
     <application

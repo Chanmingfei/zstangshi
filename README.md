@@ -42,9 +42,9 @@
 > 纯 Android framework 手写，不引 androidx、不引 Gradle、运行时零第三方依赖，
 > 一条 `bash native/build.sh` 直接出可安装包。
 >
-> **当前版本**：标准版 **v4.1.1**（74）· 鸿蒙专版 **v4.1.8-harmony**（73）·
-> 成绩页统一、底栏液态玻璃水滴去模糊并加大弯折色散、启动不再误弹登录页；
-> 顶部渐变毛玻璃、后台自动登录、多课表管理与课表设置延续。
+> **当前版本**：标准版 **v4.1.2**（75）· 鸿蒙专版 **v4.1.9-harmony**（74）·
+> 首页改版：学工系统与拼多多取件码左右双卡，取件码一键直达取件页（主题色官方图标）；
+> 成绩页统一、后台自动登录修复、液态玻璃水滴优化与顶部毛玻璃延续。
 
 ---
 
@@ -66,8 +66,8 @@
 
 | 你的设备 | 下载 | 认准这些标识 |
 | --- | --- | --- |
-| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.8)**<br>`zstangshi-harmony-4.1.8.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.1)**<br>`zstangshi-v4.1.1.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
+| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.9)**<br>`zstangshi-harmony-4.1.9.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.2)**<br>`zstangshi-v4.1.2.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
 
 最新版永远在 <https://github.com/Chanmingfei/zstangshi/releases/latest>。
 
@@ -85,13 +85,13 @@
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 功能 | 全部 | 全部 |
-| 版本 | 4.1.1（74） | 4.1.8-harmony（73） |
+| 版本 | 4.1.2（75） | 4.1.9-harmony（74） |
 | 桌面名 | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（故意相同，保留课表与登录态） |
 | 课程实况窗 | Android 实况通知协议 | **实况窗协议 + 常驻倒计时双档降级** |
 | 鸿蒙登录兼容 | 会闪退 | 已修复 |
 | 源码 | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
-| 体积 | 3.74 MiB | 1.75 MiB |
+| 体积 | 3.76 MiB | 1.77 MiB |
 
 ### 安装
 
@@ -109,14 +109,14 @@
 校验下载完整性（可选）：
 
 ```bash
-certutil -hashfile zstangshi-v4.1.1.apk SHA256   # Windows
-sha256sum zstangshi-v4.1.1.apk                   # macOS / Linux
+certutil -hashfile zstangshi-v4.1.2.apk SHA256   # Windows
+sha256sum zstangshi-v4.1.2.apk                   # macOS / Linux
 ```
 
 | 包 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.1.1.apk` | 3,927,378 B | `df5f51ac…846ac9e2` |
-| `zstangshi-harmony-4.1.8.apk` | 1,834,327 B | `0d0fa288…d7447c7` |
+| `zstangshi-v4.1.2.apk` | 3,943,939 B | `6a7d9c1b…f95f247d` |
+| `zstangshi-harmony-4.1.9.apk` | 1,850,887 B | `3876b133…d6f61688` |
 
 ---
 
@@ -139,7 +139,7 @@ sha256sum zstangshi-v4.1.1.apk                   # macOS / Linux
 - **问候与教学周**：按时间给问候语，右上角直接标「第 12 周」，不用自己数。
 - **今日课程**：时间轴列出今天的课，正在上的课高亮并带下课倒计时；没课的日子给一句休息提示。
 - **8 格功能宫格**：课表、成绩、学分绩点、校历、选课、推荐课表、实时公交、更多功能（直达教务）。
-- **学工系统入口**：奖助贷、请假、综合素质，一条链接进原页面。
+- **学工系统与拼多多取件码双入口**：学工系统（请假·问卷填写）与拼多多取件码左右并排等宽卡片，取件码一键直达拼多多取件页；官方图标改主题蓝色。
 - 底部四 tab：首页 / 课表 / 成绩 / 我的。
 
 ### 课表
@@ -289,7 +289,7 @@ bash native/build.sh
 node scripts/check-java-api.js native/build/dex/classes.dex   # 扫 Java 9+ API 引用
 ```
 
-版本号只在 `native/version.properties` 一处维护（`versionCode=74` / `versionName=4.1.1`）。
+版本号只在 `native/version.properties` 一处维护（`versionCode=75` / `versionName=4.1.2`）。
 
 > **⚠️ 工程路径不能含中文** —— `aapt2` 会报 `failed to open directory`。两个版本都要放在纯 ASCII 路径下编译。
 

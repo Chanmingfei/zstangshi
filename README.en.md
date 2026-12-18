@@ -43,9 +43,9 @@
 > no AndroidX, no Gradle, zero third-party runtime dependencies.
 > One command builds an installable package: `bash native/build.sh`.
 >
-> **Current**: Standard **v4.1.1** (74) · HarmonyOS **v4.1.8-harmony** (73).
-> New in this release: a unified grades page, a sharper liquid-glass dock droplet (no blur, deeper refraction),
-> and a fix for the login page popping up at launch while background auto-login runs.
+> **Current**: Standard **v4.1.2** (75) · HarmonyOS **v4.1.9-harmony** (74).
+> New in this release: a redesigned home row pairing the student-affairs card with a Pinduoduo pickup-code shortcut
+> (themed official icon), one tap straight to the pickup page.
 
 ---
 
@@ -67,8 +67,8 @@ Pick the package that matches your OS.
 
 | Your device | Download | How to verify |
 | --- | --- | --- |
-| **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.8)**<br>`zstangshi-harmony-4.1.8.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
-| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.1)**<br>`zstangshi-v4.1.1.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
+| **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.9)**<br>`zstangshi-harmony-4.1.9.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
+| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.2)**<br>`zstangshi-v4.1.2.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
 
 The latest builds are always at <https://github.com/Chanmingfei/zstangshi/releases/latest>.
 
@@ -83,13 +83,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 | | Standard | HarmonyOS |
 | --- | --- | --- |
 | Features | all | all |
-| Version | 4.1.1 (74) | 4.1.8-harmony (73) |
+| Version | 4.1.2 (75) | 4.1.9-harmony (74) |
 | Launcher name | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
 | Live Updates | Android 16 protocol | **protocol + persistent-countdown fallback** |
 | HarmonyOS login crash | present | fixed |
 | Source | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
-| Size | 3.74 MiB | 1.75 MiB |
+| Size | 3.76 MiB | 1.77 MiB |
 
 > **⚠️ The two builds share a package name but not a signature**, so they cannot overwrite each other.
 > Uninstall the old one first — that also clears the local timetable and login state.
@@ -101,14 +101,14 @@ because the HarmonyOS compatibility layer has a different capability surface.
 Verify the download (optional):
 
 ```bash
-sha256sum zstangshi-v4.1.1.apk          # macOS / Linux
-certutil -hashfile zstangshi-v4.1.1.apk SHA256   # Windows
+sha256sum zstangshi-v4.1.2.apk          # macOS / Linux
+certutil -hashfile zstangshi-v4.1.2.apk SHA256   # Windows
 ```
 
 | Package | Size | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.1.1.apk` | 3,927,378 B | `df5f51ac…846ac9e2` |
-| `zstangshi-harmony-4.1.8.apk` | 1,834,327 B | `0d0fa288…d7447c7` |
+| `zstangshi-v4.1.2.apk` | 3,943,939 B | `6a7d9c1b…f95f247d` |
+| `zstangshi-harmony-4.1.9.apk` | 1,850,887 B | `3876b133…d6f61688` |
 
 ---
 
@@ -130,7 +130,7 @@ No splash ads, no feed, no permissions beyond what the features need.
 ### Home
 - Greeting, today's teaching week, and a timeline of today's classes — the ongoing one highlighted with a countdown.
 - Eight quick actions: timetable, grades, GPA, academic calendar, course selection, recommended schedule, live bus, more.
-- One-tap entrance to the academic system (the "more" tile) and to the student-affairs system (aid, leave requests, activity records).
+- One-tap entrance to the academic system (the "more" tile) and a half-width student-affairs card (leave requests · surveys) paired with a Pinduoduo pickup-code shortcut that jumps straight into the app's pickup page, using the official icon recoloured to the theme blue.
 - Bottom tabs: Home / Timetable / Grades / Profile; the grid's timetable/grades tiles switch tabs directly.
 
 ### Timetable

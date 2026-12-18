@@ -192,7 +192,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
     private fun addShortcuts() {
         body.addView(gridTitle("常用功能"))
         body.addView(quickGrid())
-        body.addView(affairsCard())
+        body.addView(affairsRow())
         body.addView(campusArt())
     }
 
@@ -266,55 +266,106 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         FeatureActivity.open(host, type, title)
     }
 
-    /** 首页的学工入口：已经能进应用了，就不再是「仅登录」侧门。 */
-    private fun affairsCard(): LinearLayout {
-        val c = LinearLayout(host)
-        c.orientation = LinearLayout.HORIZONTAL
-        c.gravity = Gravity.CENTER_VERTICAL
-        c.background = host.getDrawable(R.drawable.card_bg)
-        c.setPadding(dp(14), dp(13), dp(14), dp(13))
-        c.isClickable = true
-        c.setOnClickListener { browse(XUEGONG, "学工系统") }
+    /**
+     * 首页并排的两个入口卡：学工系统 + 拼多多取件码，左右等宽等高。
+     * 学工原来独占整行，现在缩成左半张；取件码用拼多多私有 scheme 直达取件页
+     * （参考 gcp-schedule 的快捷方式预设），图标随主题色染色、不抢眼。
+     */
+    private fun affairsRow(): LinearLayout {
+        val row = LinearLayout(host)
+        row.orientation = LinearLayout.HORIZONTAL
 
-        val ic = TextView(host)
-        ic.text = "↗"
-        ic.setTextSize(18f)
-        ic.typeface = Typeface.DEFAULT_BOLD
-        ic.gravity = Gravity.CENTER
-        ic.setTextColor(host.getColor(R.color.brand))
-        ic.background = roundRect(host.getColor(R.color.brand_soft), dp(10))
-        c.addView(ic, LinearLayout.LayoutParams(dp(36), dp(36)))
+        val xg = entryCard(0, "学工系统", "请假·问卷填写",
+                Runnable { browse(XUEGONG, "学工系统") })
+        val xlp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        xlp.rightMargin = dp(10)
+        row.addView(xg, xlp)
 
-        val text = LinearLayout(host)
-        text.orientation = LinearLayout.VERTICAL
-        val tlp = LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        tlp.leftMargin = dp(12)
-        val t = TextView(host)
-        t.text = "学工系统"
-        t.setTextSize(14f)
-        t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
-        text.addView(t)
-        val d = TextView(host)
-        d.text = "奖助贷 · 请假 · 综合素质"
-        d.setTextSize(11f)
-        d.setTextColor(host.getColor(R.color.text_tertiary))
-        d.setPadding(0, dp(2), 0, 0)
-        text.addView(d)
-        c.addView(text, tlp)
-
-        val arrow = TextView(host)
-        arrow.text = "›"
-        arrow.setTextSize(22f)
-        arrow.setTextColor(host.getColor(R.color.text_tertiary))
-        c.addView(arrow)
+        val pdd = entryCard(R.drawable.ic_quick_pickup, "拼多多取件码", "直达取件页",
+                Runnable { openPickupCode() })
+        row.addView(pdd, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val lp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.topMargin = dp(12)
-        c.layoutParams = lp
+        row.layoutParams = lp
+        return row
+    }
+
+    /** 一张入口卡：左图标（0 = 用「↗」箭头）+ 右标题 / 小字说明。 */
+    private fun entryCard(iconRes: Int, title: String, sub: String, onClick: Runnable): LinearLayout {
+        val c = LinearLayout(host)
+        c.orientation = LinearLayout.HORIZONTAL
+        c.gravity = Gravity.CENTER_VERTICAL
+        c.background = host.getDrawable(R.drawable.card_bg)
+        c.setPadding(dp(10), dp(13), dp(8), dp(13))
+        c.isClickable = true
+        c.setOnClickListener { onClick.run() }
+
+        val ic = TextView(host)
+        ic.gravity = Gravity.CENTER
+        ic.background = roundRect(host.getColor(R.color.brand_soft), dp(10))
+        if (iconRes != 0) {
+            ic.setTextSize(0f)
+            val d: Drawable = requireNotNull(host.getDrawable(iconRes)).mutate()
+            d.setTint(host.getColor(R.color.brand))
+            ic.setCompoundDrawablesWithIntrinsicBounds(null, d, null, null)
+            ic.setPadding(dp(4), dp(4), dp(4), dp(4))
+        } else {
+            ic.text = "↗"
+            ic.setTextSize(17f)
+            ic.typeface = Typeface.DEFAULT_BOLD
+            ic.setTextColor(host.getColor(R.color.brand))
+        }
+        c.addView(ic, LinearLayout.LayoutParams(dp(32), dp(32)))
+
+        val text = LinearLayout(host)
+        text.orientation = LinearLayout.VERTICAL
+        val tlp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        tlp.leftMargin = dp(9)
+        val t = TextView(host)
+        t.text = title
+        t.setTextSize(13f)
+        t.typeface = Typeface.DEFAULT_BOLD
+        t.setTextColor(host.getColor(R.color.text_primary))
+        t.isSingleLine = true
+        t.ellipsize = android.text.TextUtils.TruncateAt.END
+        text.addView(t)
+        val d = TextView(host)
+        d.text = sub
+        d.setTextSize(10.5f)
+        d.setTextColor(host.getColor(R.color.text_tertiary))
+        d.setPadding(0, dp(2), 0, 0)
+        d.isSingleLine = true
+        d.ellipsize = android.text.TextUtils.TruncateAt.END
+        text.addView(d)
+        c.addView(text, tlp)
         return c
+    }
+
+    /**
+     * 拼多多取件码：ACTION_VIEW + 私有 scheme 直达 App 内取件页。
+     * 先限定包名，拉不起再去掉包名兜底；仍失败（没装拼多多）给一句提示。
+     */
+    private fun openPickupCode() {
+        val uri = android.net.Uri.parse(PDD_PICKUP)
+        try {
+            host.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
+                    .setPackage(PDD_PACKAGE))
+            return
+        } catch (e: android.content.ActivityNotFoundException) {
+            // 落到无包名重试
+        } catch (e: SecurityException) {
+            android.widget.Toast.makeText(host, "无法打开拼多多", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            host.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri))
+        } catch (e: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(host, "未安装拼多多", android.widget.Toast.LENGTH_SHORT).show()
+        } catch (e: SecurityException) {
+            android.widget.Toast.makeText(host, "无法打开拼多多", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 
     // 教务与学工原站点。「更多功能」是教务首页，学工系统只提供 http。
@@ -540,6 +591,9 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         // 教务在校园网下 443 常常不通，这里直接用登录时探测过的 http（WebView 另有协议兜底）。
         private const val JWXT = "http://jwxt.tstc.edu.cn/xtgl/index_initMenu.html"
         private const val XUEGONG = "http://sws.tstc.edu.cn/XGTSTC/Phone/#/login"
+        // 拼多多取件码：私有 scheme 直达 App 内的取件页（参考 gcp-schedule 实测可用的地址）
+        private const val PDD_PICKUP = "pinduoduo://com.xunmeng.pinduoduo/mdkd/package"
+        private const val PDD_PACKAGE = "com.xunmeng.pinduoduo"
 
         private fun shortDate(ymd: String): String {
             val p = ymd.split("-")

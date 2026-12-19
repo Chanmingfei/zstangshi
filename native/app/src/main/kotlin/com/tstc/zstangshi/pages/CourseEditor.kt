@@ -287,7 +287,7 @@ class CourseEditor private constructor() {
                 }
                 refreshWeeks(cells, picked, host, weekHint)
             }), q2)
-            val quickLp = match(0)
+            val quickLp = match(dp * 12)
             quickLp.rightMargin = dp * 6
             body.addView(quick, quickLp)
 

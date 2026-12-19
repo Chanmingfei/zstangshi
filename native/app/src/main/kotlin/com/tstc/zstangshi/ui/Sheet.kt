@@ -48,8 +48,9 @@ object Sheet {
         fun dismiss() {
             if (closing) return
             closing = true
+            val h = if (card.height > 0) card.height else height
             card.animate()
-                .translationY(height.toFloat())
+                .translationY(h.toFloat())
                 .setDuration(200)
                 .setInterpolator(DecelerateInterpolator(1.4f))
                 .withEndAction {
@@ -65,17 +66,40 @@ object Sheet {
         fun isShowing(): Boolean {
             return dialog.isShowing
         }
+
+        /**
+         * 弹层里有输入框时用：让弹层随软键盘上推，输入框和下方按钮不会被键盘盖住。
+         * API 30+ 半透明弹窗的 adjustResize 不可靠（和 WebViewActivity 一样），
+         * 改为窗口不自己缩放，按下发下来的 IME inset 在根布局底部留白。
+         */
+        fun adjustResize() {
+            try {
+                val win = dialog.window
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    win?.setSoftInputMode(
+                        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                    )
+                    win?.decorView?.requestApplyInsets()
+                } else {
+                    win?.setSoftInputMode(
+                        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    )
+                }
+            } catch (ignored: Throwable) {
+            }
+        }
     }
 
     /**
      * @param content 已经填好内容的卡片（宽度会撑满，高度按内容）
-     * @param height  卡片高度（px）。传 0 表示按内容自适应
+     * @param height  卡片高度（px）。传 0 用默认上限高度；传负数表示完全按内容自适应（不留底部空白）
      */
     @JvmStatic
     fun show(host: Activity, content: View, height: Int): Handle {
         val d = host.resources.displayMetrics.density
         val dp = Math.round(d)
         val screenH = host.resources.displayMetrics.heightPixels
+        val wrap = height < 0
         val cardH = if (height > 0) height else Math.min(screenH * 3 / 4, dp * 420)
 
         val dlg = Dialog(host, android.R.style.Theme_Translucent_NoTitleBar)
@@ -121,13 +145,29 @@ object Sheet {
 
         card.addView(
             content,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+            if (wrap) LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ) else LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         )
 
-        val clp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cardH)
+        val clp = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            if (wrap) ViewGroup.LayoutParams.WRAP_CONTENT else cardH
+        )
         clp.gravity = Gravity.BOTTOM
         root.addView(card, clp)
 
+        // 有输入框的弹层：跟 WebViewActivity 同一套手动让出输入法高度
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            root.setOnApplyWindowInsetsListener { v, insets ->
+                try {
+                    val ime = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+                    v.setPadding(0, 0, 0, ime)
+                } catch (ignored: Throwable) {
+                }
+                insets
+            }
+        }
         dlg.setContentView(root)
         // 卡片先自己拿住焦点：不这样的话，弹层里第一个 EditText 会抢焦点，
         // ScrollView 跟着滚一屏，用户看到的就不是「刚打开时那个位置」了
@@ -144,6 +184,12 @@ object Sheet {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
             win.setGravity(Gravity.BOTTOM)
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                try {
+                    win.setDecorFitsSystemWindows(false)
+                } catch (ignored: Throwable) {
+                }
+            }
             syncSystemBars(host, win)
         }
 
@@ -174,7 +220,8 @@ object Sheet {
                 MotionEvent.ACTION_MOVE -> {
                     val dy = Math.max(0f, e.rawY - downY[0])
                     card.translationY = dy
-                    scrim.alpha = Math.max(0f, 0.38f * (1 - dy / cardH))
+                    val baseH = if (card.height > 0) card.height.toFloat() else cardH.toFloat()
+                    scrim.alpha = Math.max(0f, 0.38f * (1 - dy / baseH))
                     true
                 }
                 MotionEvent.ACTION_UP -> {

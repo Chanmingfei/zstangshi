@@ -14,6 +14,22 @@ package com.tstc.zstangshi.data
  */
 object TimetableMerge {
 
+    /** 课表在功能页被导入 / 改过后置脏；主界面 onResume 消费它刷新各页。 */
+    @Volatile
+    private var dirty = false
+
+    @JvmStatic
+    fun markDirty() {
+        dirty = true
+    }
+
+    @JvmStatic
+    fun consumeDirty(): Boolean {
+        val d = dirty
+        dirty = false
+        return d
+    }
+
     /**
      * 把 [local] 里的手工课程与手动调整并进 [fresh]（教务新抓的课表），原地修改 [fresh]。
      *

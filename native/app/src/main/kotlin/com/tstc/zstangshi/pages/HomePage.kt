@@ -310,7 +310,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         c.background = host.getDrawable(R.drawable.card_bg)
         c.setPadding(dp(14), dp(13), dp(14), dp(13))
         c.isClickable = true
-        c.setOnClickListener { browse(XUEGONG, "学工系统") }
+        c.setOnClickListener { com.tstc.zstangshi.WebViewActivity.openXuegong(host, XUEGONG, "学工系统") }
 
         val ic = TextView(host)
         ic.text = "↗"

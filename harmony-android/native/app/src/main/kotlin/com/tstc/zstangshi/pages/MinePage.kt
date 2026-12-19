@@ -45,6 +45,7 @@ import com.tstc.zstangshi.ui.SegmentedControl
 import com.tstc.zstangshi.ui.Sheet
 import com.tstc.zstangshi.ui.TimetableBackup
 import com.tstc.zstangshi.ui.UpdateSheet
+import com.tstc.zstangshi.ui.XuegongSheet
 import com.tstc.zstangshi.ui.WheelSheet
 import com.tstc.zstangshi.widget.TodayWidget
 import java.util.Calendar
@@ -215,6 +216,34 @@ class MinePage(private val host: Activity, private val store: Store,
         }))
         backup.addView(item("导入课表", "", View.OnClickListener {
             TimetableBackup.startImport(host)
+        }))
+
+        // ── 学工系统设置：学工是独立账号，记住密码后进学工页自动填充并登录 ──
+        val xg = card()
+        xg.addView(sectionTitle("学工系统设置"))
+        xg.addView(switchItem("记住密码", store.xuegongAutoLogin(), object : SwitchChange {
+            override fun onChanged(sw: View, on: Boolean) {
+                if (on) {
+                    if (store.xuegongUser().isEmpty() || store.xuegongPass().isEmpty()) {
+                        paintSwitch(sw, false)
+                        showXuegongDialog()
+                        return
+                    }
+                    store.setXuegongRemember(true)
+                    store.setXuegongDenied(false)
+                    Toast.makeText(host, "已开启，打开学工系统将自动登录", Toast.LENGTH_SHORT).show()
+                } else {
+                    store.setXuegongRemember(false)
+                    store.setXuegongDenied(true)
+                    store.clearXuegongPass()
+                    Toast.makeText(host, "已关闭，不再自动填写学工密码", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }))
+        val xgUser = store.xuegongUser()
+        val xgVal = if (xgUser.isEmpty()) "未设置" else maskNo(xgUser)
+        xg.addView(item("更新学工账号密码", xgVal, View.OnClickListener {
+            showXuegongDialog()
         }))
 
         // ── 外观（三联段控，跟底栏一套胶囊动效） ──
@@ -664,6 +693,21 @@ class MinePage(private val host: Activity, private val store: Store,
     }
 
     // ---------- 登录 ----------
+
+    /** 学工账号密码弹层：首次开启记住密码 / 手动更新账号密码都走这里。 */
+    private fun showXuegongDialog() {
+        XuegongSheet.show(
+            host, "学工系统账号密码", "保存后下次打开学工系统会自动填充并登录。",
+            store.xuegongUser(), store.xuegongPass(), "保存", "取消",
+            object : XuegongSheet.OnSave {
+                override fun onSave(user: String, pass: String) {
+                    store.saveXuegong(user, pass)
+                    Toast.makeText(host, "已保存，下次打开学工系统自动登录", Toast.LENGTH_SHORT).show()
+                    build()
+                }
+            }, null
+        )
+    }
 
     private fun showLogin() {
         // 不再在这里弹系统输入框：登录页是独立页面（品牌图 + 记住密码 + 自动登录），

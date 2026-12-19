@@ -371,6 +371,48 @@ class Store(c: Context) {
         sp.edit().putBoolean(KEY_AUTO_LOGIN, on).apply()
     }
 
+    // ---------- 学工系统（记住账号密码，进学工页自动填充并登录） ----------
+
+    fun xuegongUser(): String = sp.getString(KEY_XG_USER, "") ?: ""
+
+    fun xuegongPass(): String = sp.getString(KEY_XG_PASS, "") ?: ""
+
+    /** 「记住密码」开关：打开且账号密码齐全时才会自动填充 / 登录。 */
+    fun xuegongRemember(): Boolean = sp.getBoolean(KEY_XG_REMEMBER, false)
+
+    /**
+     * 用户是否在首次弹窗里点过「拒绝且不再询问」。
+     * 置位后进学工页不再弹首次设置框，直到用户在「我的 → 学工系统设置」里手动开启 / 更新。
+     */
+    fun xuegongDenied(): Boolean = sp.getBoolean(KEY_XG_DENIED, false)
+
+    /** 保存学工账号密码：同时打开记住密码，并清掉「不再询问」。 */
+    fun saveXuegong(user: String?, pass: String?) {
+        sp.edit()
+            .putString(KEY_XG_USER, user ?: "")
+            .putString(KEY_XG_PASS, pass ?: "")
+            .putBoolean(KEY_XG_REMEMBER, true)
+            .putBoolean(KEY_XG_DENIED, false)
+            .apply()
+    }
+
+    fun setXuegongRemember(on: Boolean) {
+        sp.edit().putBoolean(KEY_XG_REMEMBER, on).apply()
+    }
+
+    fun setXuegongDenied(on: Boolean) {
+        sp.edit().putBoolean(KEY_XG_DENIED, on).apply()
+    }
+
+    /** 关闭记住密码时把已存的学工密码一起清掉，不留在本地。 */
+    fun clearXuegongPass() {
+        sp.edit().remove(KEY_XG_PASS).apply()
+    }
+
+    fun xuegongAutoLogin(): Boolean {
+        return xuegongRemember() && xuegongUser().isNotEmpty() && xuegongPass().isNotEmpty()
+    }
+
     /** 清课表（保留登录与设置）。 */
     fun clearTimetable() {
         val e = sp.edit()
@@ -406,6 +448,10 @@ class Store(c: Context) {
         private const val KEY_ORIGIN = "origin_scheme"
         private const val KEY_REMEMBER = "remember_pwd"
         private const val KEY_AUTO_LOGIN = "auto_login"
+        private const val KEY_XG_USER = "xg_user"
+        private const val KEY_XG_PASS = "xg_pass"
+        private const val KEY_XG_REMEMBER = "xg_remember"
+        private const val KEY_XG_DENIED = "xg_denied"
         private const val KEY_SECTION_COUNT = "section_count"
         private const val KEY_FIRST_START = "first_start"
         private const val KEY_SCHEDULE = "schedule_json"

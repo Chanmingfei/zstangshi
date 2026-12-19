@@ -208,6 +208,8 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         minePage?.onReturned()
+        // 功能页（推荐课表）导入过课表：回来就把首页 / 课表 / 成绩重读一遍
+        if (com.tstc.zstangshi.data.TimetableMerge.consumeDirty()) onTimetableChanged()
         // 无论从哪个入口回到主界面，只要还没开始登录就补一次后台自动登录
         JwSession.ensureBackground(applicationContext, store)
         // 后台自动登录完成后，用户原本想进的教务功能在这里接着打开

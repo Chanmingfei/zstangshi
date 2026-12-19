@@ -15,11 +15,13 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
+import com.tstc.zstangshi.data.AcademicCalendar
 import com.tstc.zstangshi.data.Dates
 import com.tstc.zstangshi.data.JwglxtFetcher
 import com.tstc.zstangshi.data.ScheduleSettings
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.data.Timetable
+import com.tstc.zstangshi.data.TimetableMerge
 import com.tstc.zstangshi.data.WeekMath
 import com.tstc.zstangshi.data.WeekOverlay
 import com.tstc.zstangshi.jw.JwApi
@@ -56,6 +58,13 @@ class FeatureActivity : BaseActivity() {
     private lateinit var body: LinearLayout
     private var current: JwApi.Data? = null
     private var filterPicked: IntArray? = null
+    private var xnmPicked = 0
+    private var xqmPicked = 0
+    /** 当前筛选页数据；换了一份筛选上下文才重置学年 / 学期选中项。 */
+    private var termCtx: JwApi.Data? = null
+    /** 本次查看推荐课表所用的学年码 / 学期码（导入新课时用来定学期）。 */
+    private var kbXnm = ""
+    private var kbXqm = ""
     private var semesterPicked = 0
     private var semesterOptions = arrayOf("全部学期")
     private var kbData: JwApi.Data? = null
@@ -75,6 +84,21 @@ class FeatureActivity : BaseActivity() {
 
     /** 本地快照的读取时间，用于界面上如实标注「数据截止」。 */
     private var cacheAt = 0L
+
+    /** 推荐课表班级列表：首屏只画前 ROW_PAGE 条，滑到底再追加下一批。 */
+    private var pageScroll: ScrollView? = null
+    private var shownRows = 0
+    private var moreFooter: TextView? = null
+
+    /** 正在按条件查询推荐课表：期间筛选页残留的后台级联回调不许把页面重画回筛选页。 */
+    private var queryLoading = false
+
+    /** 推荐课表页内层级：筛选菜单 → 班级列表 → 单个课表，系统返回逐级退，到筛选菜单才退页面。 */
+    private var recLevel = REC_FILTER
+    private var filterData: JwApi.Data? = null
+    private var listData: JwApi.Data? = null
+    private var kbFromList = false
+    private var kbListScrollY = 0
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
@@ -101,6 +125,16 @@ class FeatureActivity : BaseActivity() {
             val s = ScrollView(this)
             s.isFillViewport = true
             s.clipToPadding = false
+            pageScroll = s
+            if (T_RECOMMEND == type) {
+                // 推荐课表班级很多：和公交站点一样，滑到接近底部就追加下一批
+                s.setOnScrollChangeListener { v, _, sy, _, _ ->
+                    if (current?.kbJson?.isEmpty() != true) return@setOnScrollChangeListener
+                    val child = (v as ViewGroup).getChildAt(0)
+                        ?: return@setOnScrollChangeListener
+                    if (sy + v.height >= child.height - dp(260f)) appendMoreRows()
+                }
+            }
             sc = s
             scroller = s
         }
@@ -142,6 +176,11 @@ class FeatureActivity : BaseActivity() {
         slide = sld
         sld.enter()
         sld.attachBack()
+        if (T_RECOMMEND == type) {
+            // 推荐课表内部层级：在课表页/班级列表按返回，先退回上一级菜单，不直接退出到首页
+            sld.backInterceptor = { recCanBack() }
+            sld.backAction = { recBack() }
+        }
         initialLoad()
     }
 
@@ -257,12 +296,58 @@ class FeatureActivity : BaseActivity() {
      * 这里再叠一层滑动会两套动画打架 —— 所以只在没有预测性返回的老系统上补出场动画。
      */
     override fun onBackPressed() {
+        // 推荐课表内部层级优先（老系统物理返回键 / 没装预测性返回的机型走这里）
+        if (recBack()) return
         val s = slide
         if (s != null && !com.tstc.zstangshi.ui.BackGestures.supported()) {
             s.finish()
             return
         }
         super.onBackPressed()
+    }
+
+    /** 推荐课表内部是否还有上一级可退（筛选菜单是页面最顶层，再退才退出页面）。 */
+    private fun recCanBack(): Boolean {
+        return T_RECOMMEND == type && recLevel != REC_FILTER
+    }
+
+    /** 推荐课表内退一级：课表 →（从列表点进来的）班级列表 → 筛选菜单。成功消化返回 true。 */
+    private fun recBack(): Boolean {
+        if (!recCanBack()) return false
+        if (recLevel == REC_KB && kbFromList && listData != null) {
+            val back = listData!!
+            recLevel = REC_LIST
+            kbFromList = false
+            kbData = null
+            kbTimetable = null
+            kbSwipe = null
+            kbGrid = null
+            hideKbFab()
+            current = back
+            paint()
+            pageScroll?.post { pageScroll?.scrollTo(0, kbListScrollY) }
+            return true
+        }
+        recBackToFilters()
+        return true
+    }
+
+    /** 回到推荐课表的筛选菜单：用缓存的筛选上下文直接重画，不重新联网。 */
+    private fun recBackToFilters() {
+        recLevel = REC_FILTER
+        kbFromList = false
+        kbData = null
+        kbTimetable = null
+        kbSwipe = null
+        kbGrid = null
+        hideKbFab()
+        val f = filterData
+        if (f != null) {
+            current = f
+            renderFilters(f)
+        } else {
+            load()
+        }
     }
 
     // ---------- 取数 ----------
@@ -314,6 +399,7 @@ class FeatureActivity : BaseActivity() {
     }
 
     private fun showState(text: String) {
+        hideKbFab()
         body.removeAllViews()
         body.post { topBlur?.syncState() }
         val v = TextView(this)
@@ -374,6 +460,7 @@ class FeatureActivity : BaseActivity() {
     // ---------- 渲染 ----------
 
     private fun render(d: JwApi.Data) {
+        queryLoading = false
         if (!d.ok) {
             showError(d.message, false)
             return
@@ -386,13 +473,24 @@ class FeatureActivity : BaseActivity() {
                         + " 行，课程=" + parsed.courseCount
                         + "，周次解析失败=" + parsed.failedWeekExpr
             )
+            kbFromList = false
             renderKb(d, if (parsed.ok()) parsed.timetable else null)
             return
         }
         current = d
+        if (T_RECOMMEND == type) {
+            shownRows = Math.min(d.rows.size, ROW_PAGE)
+            pageScroll?.scrollTo(0, 0)
+        }
         if (T_RECOMMEND == type && d.filterLabels.isNotEmpty()) {
+            filterData = d
+            recLevel = REC_FILTER
             renderFilters(d)
             return
+        }
+        if (T_RECOMMEND == type && d.filterLabels.isEmpty()) {
+            listData = d
+            recLevel = REC_LIST
         }
         paint()
     }
@@ -400,12 +498,16 @@ class FeatureActivity : BaseActivity() {
     /** 按当前筛选状态重画（学期筛选、级联选择都会走这里，不重新联网）。 */
     private fun paint() {
         val cur = current ?: return
+        if (T_RECOMMEND == type) hideKbFab()
+        moreFooter = null
         body.removeAllViews()
         body.post { topBlur?.syncState() }
         body.addView(if (T_GPA == type) bigCard(cur) else headCard(cur))
         body.addView(refreshHint())
         if (T_GRADES == type) body.addView(semesterFilter())
-        for (i in cur.rows.indices) {
+        val limit = if (T_RECOMMEND == type)
+            Math.min(cur.rows.size, shownRows) else cur.rows.size
+        for (i in 0 until limit) {
             val r = cur.rows[i]
             if (T_GRADES == type && semesterPicked > 0
                 && semesterOptions[semesterPicked] != r.tag
@@ -418,6 +520,36 @@ class FeatureActivity : BaseActivity() {
             }
             body.addView(rowCard(r, click))
         }
+        if (T_RECOMMEND == type) addMoreRowsFooter(cur)
+    }
+
+    /** 推荐课表列表底部提示：还有没画出来的班级时显示「继续下滑加载更多」。 */
+    private fun addMoreRowsFooter(cur: JwApi.Data) {
+        if (shownRows >= cur.rows.size) return
+        val t = TextView(this)
+        t.text = "继续下滑加载更多"
+        t.textSize = 12f
+        t.setTextColor(getColor(R.color.text_tertiary))
+        t.gravity = Gravity.CENTER
+        t.setPadding(0, dp(10f), 0, dp(6f))
+        body.addView(t)
+        moreFooter = t
+    }
+
+    /** 滑到底部：把下一批班级卡片接在列表末尾（不重画整页，滚动位置不动）。 */
+    private fun appendMoreRows() {
+        val cur = current ?: return
+        if (T_RECOMMEND != type || cur.kbJson.isNotEmpty() || cur.filterLabels.isNotEmpty()) return
+        if (shownRows >= cur.rows.size) return
+        moreFooter?.let { body.removeView(it) }
+        moreFooter = null
+        val end = Math.min(cur.rows.size, shownRows + ROW_PAGE)
+        for (i in shownRows until end) {
+            val pos = i
+            body.addView(rowCard(cur.rows[i], View.OnClickListener { loadKb(pos) }))
+        }
+        shownRows = end
+        addMoreRowsFooter(cur)
     }
 
     /** 让「数据什么时候取的、怎么刷新」一眼可见，不假装是实时数据。 */
@@ -468,11 +600,60 @@ class FeatureActivity : BaseActivity() {
 
     /** 老版推荐课表的形态：年级 / 院系 / 专业 / 班级 四个下拉排两行，下面一个「查询」。 */
     private fun renderFilters(d: JwApi.Data) {
+        hideKbFab()
         body.removeAllViews()
         body.post { topBlur?.syncState() }
         body.addView(headCard(d))
         if (filterPicked == null || filterPicked!!.size != d.filterLabels.size) {
             filterPicked = IntArray(d.filterLabels.size)
+        }
+
+        // 学年 / 学期：与教务推荐课表首页一致，先选学期再看年级 / 院系 / 专业 / 班级
+        if (termCtx !== d) {
+            val first = termCtx == null
+            termCtx = d
+            if (first) {
+                xnmPicked = Math.max(0, Math.min(d.xnmIndex, Math.max(0, d.xnmNames.size - 1)))
+                xqmPicked = Math.max(0, Math.min(d.xqmIndex, Math.max(0, d.xqmNames.size - 1)))
+            } else {
+                // 从单个课表「重新筛选」回来时保留用户选的学年学期，并同步给接口
+                if (xnmPicked !in d.xnmNames.indices)
+                    xnmPicked = Math.max(0, Math.min(d.xnmIndex, Math.max(0, d.xnmNames.size - 1)))
+                if (xqmPicked !in d.xqmNames.indices)
+                    xqmPicked = Math.max(0, Math.min(d.xqmIndex, Math.max(0, d.xqmNames.size - 1)))
+                val xnm = if (xnmPicked in d.xnmIds.indices) d.xnmIds[xnmPicked] else ""
+                val xqm = if (xqmPicked in d.xqmIds.indices) d.xqmIds[xqmPicked] else ""
+                api.setRecommendTerm(xnm, xqm)
+            }
+        }
+        if (d.xnmNames.isNotEmpty() || d.xqmNames.isNotEmpty()) {
+            val termLine = LinearLayout(this)
+            termLine.orientation = LinearLayout.HORIZONTAL
+            if (xnmPicked !in d.xnmNames.indices) xnmPicked = 0
+            if (xqmPicked !in d.xqmNames.indices) xqmPicked = 0
+            val yearBox = dropBox(
+                "学年",
+                if (d.xnmNames.isNotEmpty()) d.xnmNames[xnmPicked] else ""
+            )
+            yearBox.setOnClickListener { openTermSheet(true) }
+            val ylp = LinearLayout.LayoutParams(0, dp(44f), 1f)
+            ylp.rightMargin = dp(5f)
+            termLine.addView(yearBox, ylp)
+
+            val termBox = dropBox(
+                "学期",
+                if (d.xqmNames.isNotEmpty()) d.xqmNames[xqmPicked] else ""
+            )
+            termBox.setOnClickListener { openTermSheet(false) }
+            val tlp = LinearLayout.LayoutParams(0, dp(44f), 1f)
+            tlp.leftMargin = dp(5f)
+            termLine.addView(termBox, tlp)
+
+            val termLp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            termLp.bottomMargin = dp(10f)
+            body.addView(termLine, termLp)
         }
 
         val grid = LinearLayout(this)
@@ -521,8 +702,16 @@ class FeatureActivity : BaseActivity() {
     private fun selectBox(d: JwApi.Data, gi: Int): TextView {
         val names = d.filterNames[gi]
         val sel = if (filterPicked!![gi] < names.size) filterPicked!![gi] else 0
+        val tv = dropBox(d.filterLabels[gi], if (sel == 0) "全部" else names[sel])
+        val group = gi
+        tv.setOnClickListener { openCascade(group) }
+        return tv
+    }
+
+    /** 统一样式的筛选下拉框（学年 / 学期与四级筛选共用）。 */
+    private fun dropBox(label: String, value: String): TextView {
         val tv = TextView(this)
-        tv.text = d.filterLabels[gi] + "：" + (if (sel == 0) "全部" else names[sel]) + "  ▾"
+        tv.text = label + "：" + value + "  ▾"
         tv.textSize = 12.5f
         tv.setTextColor(getColor(R.color.text_primary))
         tv.gravity = Gravity.CENTER_VERTICAL
@@ -534,9 +723,38 @@ class FeatureActivity : BaseActivity() {
         g.setStroke(1, getColor(R.color.border_subtle))
         g.cornerRadius = dp(9f).toFloat()
         tv.background = g
-        val group = gi
-        tv.setOnClickListener { openCascade(group) }
         return tv
+    }
+
+    /** 打开学年 / 学期选择弹层；切换后同步给接口，并把依赖它的专业 / 班级清空重选。 */
+    private fun openTermSheet(isYear: Boolean) {
+        val d = current ?: return
+        val names = if (isYear) d.xnmNames else d.xqmNames
+        if (names.isEmpty()) return
+        com.tstc.zstangshi.ui.OptionSheet.show(
+            this, if (isYear) "选择学年" else "选择学期",
+            names, if (isYear) xnmPicked else xqmPicked,
+            object : com.tstc.zstangshi.ui.OptionSheet.OnPick {
+                override fun onPick(index: Int) {
+                    if (isYear) xnmPicked = index else xqmPicked = index
+                    val xnm = if (xnmPicked in d.xnmIds.indices) d.xnmIds[xnmPicked] else ""
+                    val xqm = if (xqmPicked in d.xqmIds.indices) d.xqmIds[xqmPicked] else ""
+                    api.setRecommendTerm(xnm, xqm)
+                    // 年级 / 院系保留；专业 / 班级候选随学期变化，已选项作废重选
+                    if (filterPicked != null && filterPicked!!.size >= 4) {
+                        filterPicked!![2] = 0
+                        filterPicked!![3] = 0
+                    }
+                    if (d.filterIds.size >= 4) {
+                        d.filterIds.set(2, arrayOf(""))
+                        d.filterNames.set(2, arrayOf("全部"))
+                        d.filterIds.set(3, arrayOf(""))
+                        d.filterNames.set(3, arrayOf("全部"))
+                    }
+                    renderFilters(d)
+                }
+            }
+        )
     }
 
     /** 级联选项的后台任务串行化，避免两个线程同时改 activeIds。 */
@@ -639,7 +857,8 @@ class FeatureActivity : BaseActivity() {
             if (group < 2) r2 = api.recommendOptions(picked, 2)
             if (group < 3) r3 = api.recommendOptions(picked, 3)
             runOnUiThread {
-                if (current !== snapshot || isFinishing) return@runOnUiThread
+                // 已经点了「查询课表」正在等结果时，后台级联选项回来了也不能重画回筛选页
+                if (current !== snapshot || queryLoading || isFinishing) return@runOnUiThread
                 val a1 = r1
                 val a2 = r2
                 val a3 = r3
@@ -676,10 +895,19 @@ class FeatureActivity : BaseActivity() {
             ).show()
             return
         }
+        queryLoading = true
         showState("正在按条件查询课表…")
         val picked = filterPicked!!.clone()
+        val cur = current
+        val xnm = if (cur != null && xnmPicked in cur.xnmIds.indices) cur.xnmIds[xnmPicked] else ""
+        val xqm = if (cur != null && xqmPicked in cur.xqmIds.indices) cur.xqmIds[xqmPicked] else ""
+        kbXnm = xnm
+        kbXqm = xqm
         Thread {
-            val d = api.recommendQuery(picked)
+            val d = if (xnm.isNotEmpty() && xqm.isNotEmpty())
+                api.recommendQuery(picked, xnm, xqm)
+            else
+                api.recommendQuery(picked)
             runOnUiThread { render(d) }
         }.start()
     }
@@ -824,6 +1052,8 @@ class FeatureActivity : BaseActivity() {
     // ---------- 推荐课表：点班级 → 查课表 → 画周课表网格 ----------
 
     private fun loadKb(pos: Int) {
+        kbFromList = recLevel == REC_LIST
+        kbListScrollY = pageScroll?.scrollY ?: 0
         showState("正在载入该班课表…")
         Thread {
             val d = api.recommendKb(pos)
@@ -838,6 +1068,7 @@ class FeatureActivity : BaseActivity() {
     }
 
     private fun renderKb(d: JwApi.Data, t: Timetable?) {
+        recLevel = REC_KB
         kbData = d
         kbTimetable = t
         kbWeek = 1
@@ -880,6 +1111,21 @@ class FeatureActivity : BaseActivity() {
             addKbFallbackRows(data.kbJson)
             return
         }
+        if (t.courses.isNotEmpty()) {
+            val imp = TextView(this)
+            imp.text = "导入到我的课表"
+            imp.textSize = 14f
+            imp.typeface = Typeface.DEFAULT_BOLD
+            imp.gravity = Gravity.CENTER
+            imp.setTextColor(getColor(R.color.brand))
+            imp.background = getDrawable(R.drawable.btn_outline)
+            imp.setOnClickListener { pickImportMode(t) }
+            val ilp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)
+            )
+            ilp.bottomMargin = dp(10f)
+            body.addView(imp, ilp)
+        }
         // 周次切换模块 + 网格都是持久视图：翻周走 applyKbWeek() 只换数据，
         // 这样跟手翻页动画（滑出 → 离屏换数据 → 滑入）才不会被打断
         body.addView(kbWeekBar())
@@ -912,6 +1158,78 @@ class FeatureActivity : BaseActivity() {
      * → 今天所在周周一。之前直接退今天所在周，currentWeek 恒等于 1，
      * 「回到本周」和周首日期就全错了。
      */
+    /** 推荐课表 → 我的课表：先选覆盖 / 合并，再导入到当前课表（没有本地课表就按推荐学期新建一份）。 */
+    private fun pickImportMode(fresh: Timetable) {
+        val cur = store.loadTimetable()
+        val target = when {
+            cur == null -> "新建课表"
+            cur.semester.name.isEmpty() -> "未命名课表"
+            else -> cur.semester.name
+        }
+        com.tstc.zstangshi.ui.OptionSheet.show(
+            this, "导入到：$target",
+            arrayOf(
+                "覆盖导入\n清空当前课表，只留推荐课表",
+                "合并导入\n保留本地课程，与推荐课表重合的合并、不重合的并列"
+            ), -1,
+            object : com.tstc.zstangshi.ui.OptionSheet.OnPick {
+                override fun onPick(mode: Int) {
+                    doImport(fresh, mode)
+                }
+            }
+        )
+    }
+
+    private fun doImport(fresh: Timetable, mode: Int) {
+        val cur = store.loadTimetable()
+        val count: Int
+        if (cur == null) {
+            val target = Timetable()
+            var id = fresh.semester.id
+            if (id.isEmpty() && kbXnm.isNotEmpty() && kbXqm.isNotEmpty()) {
+                id = JwglxtFetcher.buildSemesterId(kbXnm, kbXqm)
+            }
+            if (id.isEmpty()) {
+                target.semester.id = "custom_" + System.currentTimeMillis()
+                target.semester.name = "推荐课表"
+            } else {
+                target.semester.id = id
+                target.semester.name = if (fresh.semester.name.isNotEmpty())
+                    fresh.semester.name else termNameForId(id)
+            }
+            target.semester.totalWeeks = if (fresh.semester.totalWeeks > 0) fresh.semester.totalWeeks else 20
+            val term = AcademicCalendar.termById(target.semester.id)
+                ?: AcademicCalendar.termFor(WeekMath.todayDateLabel())
+            if (term != null && Dates.valid(term.classStart)) {
+                target.semester.startDate = WeekMath.normalizeToMonday(term.classStart)
+            }
+            count = if (mode == 0) TimetableMerge.overwriteCourses(target, fresh)
+                    else TimetableMerge.mergeCourses(target, fresh)
+            store.saveTimetable(target)
+        } else {
+            count = if (mode == 0) TimetableMerge.overwriteCourses(cur, fresh)
+                    else TimetableMerge.mergeCourses(cur, fresh)
+            store.saveTimetableKeepActive(cur)
+        }
+        try {
+            com.tstc.zstangshi.widget.TodayWidget.refreshAll(this)
+            com.tstc.zstangshi.notif.FocusController(this).reconcile()
+        } catch (t: Throwable) {
+        }
+        TimetableMerge.markDirty()
+        android.widget.Toast.makeText(
+            this,
+            if (mode == 0) "已覆盖导入 $count 门课" else "已合并导入，新增 $count 门课",
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun termNameForId(id: String): String {
+        val i = id.lastIndexOf('-')
+        if (i <= 0) return id
+        return id.substring(0, i) + " 学年第" + id.substring(i + 1) + "学期"
+    }
+
     private fun kbStartDate(): String {
         val t = kbTimetable!!
         if (Dates.valid(t.semester.startDate)) return t.semester.startDate
@@ -950,6 +1268,15 @@ class FeatureActivity : BaseActivity() {
                 WeekMath.currentWeek(kbStartDate(), kbTotalWeeks)
             )
         )
+    }
+
+    /** 离开单个推荐课表（回筛选页 / 查列表 / 出错 / 重新加载）时立刻收起「回到本周」。 */
+    private fun hideKbFab() {
+        val fab = kbFab ?: return
+        kbFabShown = false
+        fab.animate().cancel()
+        fab.alpha = 0f
+        fab.visibility = View.GONE
     }
 
     /** 与个人课表一致：翻离本周才浮出「回到本周」，回本周自动淡出。 */
@@ -1399,6 +1726,10 @@ class FeatureActivity : BaseActivity() {
     }
 
     companion object {
+        private const val ROW_PAGE = 30
+        private const val REC_FILTER = 0
+        private const val REC_LIST = 1
+        private const val REC_KB = 2
         const val EXTRA_TYPE = "type"
         const val EXTRA_TITLE = "title"
         const val T_GRADES = "grades"

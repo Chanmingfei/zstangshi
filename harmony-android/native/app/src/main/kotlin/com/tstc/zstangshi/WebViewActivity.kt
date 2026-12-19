@@ -19,9 +19,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.ui.BackGestures
 import com.tstc.zstangshi.ui.HeaderBar
 import com.tstc.zstangshi.ui.PageSlide
+import com.tstc.zstangshi.ui.XuegongSheet
+import org.json.JSONObject
 
 /**
  * 内置浏览器（教务 / 学工那些没有原生接口的页面）。
@@ -36,6 +39,11 @@ class WebViewActivity : BaseActivity() {
     private var web: WebView? = null
     private var bar: ProgressBar? = null
 
+    /** 学工系统入口：记住密码 / 首次弹窗 / 自动填充登录只对它生效 */
+    private var xuegong = false
+    private var xgStore: Store? = null
+    private var xgPrompted = false
+
     /** 整页的圆角卡片进出场（见 ui/PageSlide）。 */
     private var slide: PageSlide? = null
 
@@ -47,6 +55,8 @@ class WebViewActivity : BaseActivity() {
             finish()
             return
         }
+        xuegong = intent?.getBooleanExtra(EXTRA_XUEGONG, false) == true
+        if (xuegong) xgStore = Store(this)
 
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
@@ -108,6 +118,100 @@ class WebViewActivity : BaseActivity() {
         backRoot = root
         syncBack()
         web!!.loadUrl(url)
+    }
+
+    // ---------- 学工系统：首次设置 / 自动填充并登录 ----------
+
+    /** 页面加载完成：有账号密码就直接填充并登录；首次进入且没拒绝过就弹设置框。 */
+    private fun onXuegongFinished() {
+        val store = xgStore ?: return
+        if (store.xuegongAutoLogin()) {
+            injectXuegongAuto()
+        }
+        if (!xgPrompted) {
+            xgPrompted = true
+            if (!store.xuegongAutoLogin() && !store.xuegongDenied()) {
+                showXuegongPrompt()
+            }
+        }
+    }
+
+    private fun showXuegongPrompt() {
+        val store = xgStore ?: return
+        if (isFinishing) return
+        XuegongSheet.show(
+            this,
+            "学工系统自动登录",
+            "填写学工系统账号密码并保存，下次打开学工系统会自动填充并登录。",
+            store.xuegongUser(),
+            store.xuegongPass(),
+            "保存并登录",
+            "拒绝且不再询问",
+            object : XuegongSheet.OnSave {
+                override fun onSave(user: String, pass: String) {
+                    store.saveXuegong(user, pass)
+                    android.widget.Toast.makeText(
+                        this@WebViewActivity,
+                        "已保存，下次打开学工系统自动登录",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    injectXuegongAuto()
+                }
+            },
+            object : XuegongSheet.OnAction {
+                override fun run() {
+                    store.setXuegongRemember(false)
+                    store.setXuegongDenied(true)
+                    android.widget.Toast.makeText(
+                        this@WebViewActivity,
+                        "已拒绝，不再提示",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
+    }
+
+    /**
+     * 学工前端是 Vue SPA：登录页是 input[placeholder=请输入账号/请输入密码] + button.submit-btn。
+     * 这里注入一个轮询，等登录表单渲染出来后用原生 setter 写值并派发 input 让 v-model 收到，
+     * 再点登录按钮；同一次登录页只自动提交一次，登录成功后表单消失，若之后再退出回到登录页会重新自动登录。
+     */
+    private fun injectXuegongAuto() {
+        val store = xgStore ?: return
+        val user = store.xuegongUser()
+        val pass = store.xuegongPass()
+        val w = web ?: return
+        if (user.isEmpty() || pass.isEmpty()) return
+        val u = JSONObject.quote(user)
+        val p = JSONObject.quote(pass)
+        val js = "(function(){" +
+                "var U=" + u + ",P=" + p + ";" +
+                "if(window.__zstsXgAuto){" +
+                "if(window.__zstsXgAuto.user!==U||window.__zstsXgAuto.pass!==P){" +
+                "window.__zstsXgAuto.user=U;window.__zstsXgAuto.pass=P;window.__zstsXgAuto.had=false;}" +
+                "return;}" +
+                "var S=window.__zstsXgAuto={user:U,pass:P,had:false};" +
+                "function setVal(el,v){" +
+                "try{var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');" +
+                "d.set.call(el,v);}catch(e){el.value=v;}" +
+                "el.dispatchEvent(new Event('input',{bubbles:true}));" +
+                "el.dispatchEvent(new Event('change',{bubbles:true}));}" +
+                "function tick(){" +
+                "if(!S.user||!S.pass)return;" +
+                "var u=document.querySelector('input[placeholder=\"请输入账号\"]');" +
+                "var p=document.querySelector('input[placeholder=\"请输入密码\"]');" +
+                "if(!u||!p){S.had=false;return;}" +
+                "if(S.had)return;S.had=true;" +
+                "setVal(u,S.user);setVal(p,S.pass);" +
+                "setTimeout(function(){" +
+                "var b=document.querySelector('button.submit-btn');" +
+                "if(!b){var bs=document.querySelectorAll('button');" +
+                "for(var i=0;i<bs.length;i++){if((bs[i].textContent||'').indexOf('登')>=0){b=bs[i];break;}}}" +
+                "if(b){try{b.click();}catch(e){}}},400);}" +
+                "setInterval(tick,500);tick();" +
+                "})();"
+        w.evaluateJavascript(js, null)
     }
 
     // ---------- 预测性返回 ----------
@@ -239,6 +343,11 @@ class WebViewActivity : BaseActivity() {
             host.syncBack()
         }
 
+        override fun onPageFinished(v: WebView, url: String?) {
+            super.onPageFinished(v, url)
+            host.onXuegongFinished()
+        }
+
         override fun shouldOverrideUrlLoading(v: WebView, u: String?): Boolean {
             return false
         }
@@ -262,12 +371,23 @@ class WebViewActivity : BaseActivity() {
     companion object {
         const val EXTRA_URL = "url"
         const val EXTRA_TITLE = "title"
+        const val EXTRA_XUEGONG = "xuegong"
 
         @JvmStatic
         fun open(host: Activity, url: String, title: String) {
             val i = Intent(host, WebViewActivity::class.java)
             i.putExtra(EXTRA_URL, url)
             i.putExtra(EXTRA_TITLE, title)
+            host.startActivity(i)
+        }
+
+        /** 学工系统入口：在普通内置浏览器基础上启用记住密码 / 自动填充登录。 */
+        @JvmStatic
+        fun openXuegong(host: Activity, url: String, title: String) {
+            val i = Intent(host, WebViewActivity::class.java)
+            i.putExtra(EXTRA_URL, url)
+            i.putExtra(EXTRA_TITLE, title)
+            i.putExtra(EXTRA_XUEGONG, true)
             host.startActivity(i)
         }
     }

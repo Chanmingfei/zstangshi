@@ -80,6 +80,25 @@ class JwApi(store: Store) {
         @JvmField
         val filterNames: MutableList<Array<String>> = ArrayList()
 
+        /** 推荐课表的学年 / 学期下拉（教务页面原样字典；xnmIndex / xqmIndex 为页面默认选中）。 */
+        @JvmField
+        var xnmIds: Array<String> = emptyArray()
+
+        @JvmField
+        var xnmNames: Array<String> = emptyArray()
+
+        @JvmField
+        var xqmIds: Array<String> = emptyArray()
+
+        @JvmField
+        var xqmNames: Array<String> = emptyArray()
+
+        @JvmField
+        var xnmIndex: Int = 0
+
+        @JvmField
+        var xqmIndex: Int = 0
+
         /** 推荐课表的班级原始行，点某一行时按 index 回查课表。 */
         @JvmField
         val classes: MutableList<JSONObject> = ArrayList()
@@ -434,6 +453,29 @@ class JwApi(store: Store) {
         recXqm = JwClient.selectedOption(page, "xqm")
         if (recXnm.isEmpty() || recXqm.isEmpty()) return fail(d, "推荐课表页找不到学年/学期")
 
+        // 学年 / 学期选项也照教务原页的下拉给出来（值保持教务原值，
+        // 查询时原样作为 xnm / xqm 提交；学期文本 1/2/3 显示成「第1学期」）
+        val xn = rawSelectOptions(page, "xnm")
+        val xq = rawSelectOptions(page, "xqm")
+        if (xn[0].isNotEmpty()) {
+            d.xnmIds = xn[0]
+            d.xnmNames = xn[1]
+            d.xnmIndex = indexOf(xn[0], recXnm)
+        } else {
+            d.xnmIds = arrayOf(recXnm)
+            d.xnmNames = arrayOf(recXnm)
+            d.xnmIndex = 0
+        }
+        if (xq[0].isNotEmpty()) {
+            d.xqmIds = xq[0]
+            d.xqmNames = Array(xq[1].size) { i -> termName(xq[1][i]) }
+            d.xqmIndex = indexOf(xq[0], recXqm)
+        } else {
+            d.xqmIds = arrayOf(recXqm)
+            d.xqmNames = arrayOf(termName(recXqm))
+            d.xqmIndex = 0
+        }
+
         // 四个下拉全部用页面自带的全量字典（年级 / 院系 / 专业 / 班级），与老版一致：
         // 年级 / 院系：用页面全量字典（短码，与清单行一致，可直接用）。
         // 专业 / 班级：不取页面字典——页面 zyh_id 是短码、和清单行 zyh_id(UUID) 对不上，
@@ -472,6 +514,23 @@ class JwApi(store: Store) {
         return d
     }
 
+    /** 切换推荐课表的学年 / 学期：同步给后续的等级联选项与查询，并清掉旧学期的范围缓存。 */
+    fun setRecommendTerm(xnm: String, xqm: String) {
+        if (xnm.isEmpty() || xqm.isEmpty()) return
+        synchronized(cascadeLock) {
+            if (xnm == recXnm && xqm == recXqm) return
+            recXnm = xnm
+            recXqm = xqm
+            SCOPE_CACHE.clear()
+        }
+    }
+
+    /** 按选中的四级字典码向服务端查班级（zyh_id 用页面短码，由教务做码值映射）。 */
+    fun recommendQuery(picked: IntArray, xnm: String, xqm: String): Data {
+        setRecommendTerm(xnm, xqm)
+        return recommendQuery(picked)
+    }
+
     /** 按选中的四级字典码向服务端查班级（zyh_id 用页面短码，由教务做码值映射）。 */
     fun recommendQuery(picked: IntArray): Data {
         val d = Data()
@@ -493,14 +552,16 @@ class JwApi(store: Store) {
         if (rows.isEmpty()) {
             return fail(d, "没有符合条件的班级，换个筛选条件试试")
         }
-        val cap = 80 // 一个班一张卡片，过多时只列前 80 个
+        // 全部返回：界面滚动到底时分批追加；同一班级只留一条，避免接口翻页重叠时出现重复卡片
         var matched = 0
+        val seenClass = HashSet<String>()
         for (row in rows) {
             val name = pick(row, "bjmc", "bj", "bh_id")
             if (name.isEmpty()) continue
+            val clsKey = pick(row, "bh_id", "bh", "bjmc", "bj")
+            if (!seenClass.add(clsKey)) continue
             matched++
             classRows.add(row)
-            if (d.rows.size >= cap) continue
             d.classes.add(row)
             val sub = pick(row, "njmc", "njdm_id") + " · " +
                     pick(row, "zymc", "zyh_id") + " · " + pick(row, "jgmc")
@@ -515,10 +576,7 @@ class JwApi(store: Store) {
         d.ok = true
         d.headline = "匹配 " + matched + " 个班级"
         if (d.note.isEmpty()) {
-            d.note = if (matched > cap)
-                "仅显示前 " + cap + " 个"
-            else
-                "点班级查看课表"
+            d.note = "点班级查看课表"
         }
         return d
     }
@@ -710,67 +768,51 @@ class JwApi(store: Store) {
     }
 
     /**
-     * 教务每页固定 10 条：先取第 1 页问总行数，再把剩余页按 4 并发一次拉完。
-     * 老版是串行翻最多 50 页；这里并发后等待时间约为原来的 1/4，且按页码顺序回填，
-     * 下拉顺序稳定。单页失败只丢那一页，不影响整体。
+     * 拉全符合条件的班级清单。
+     *
+     * 实测（2026-12-19 真机 curl 抓包）：这个接口不认 page / rows / limit，只认
+     * `queryModel.showCount` 控制每页条数，且 page 参数完全无效（传 page=2 仍回第 1 页）。
+     * 所以必须一次把 showCount 开大（1000）拿全（2026-2027-1 全校 467 个班 ≈ 514 KB 也能一次返回），
+     * 再按行 id 去重兜底。
      */
     private fun fetchAllClasses(
         cl: JwClient, xnm: String, xqm: String,
         filter: Map<String, String>
     ): MutableList<JSONObject> {
         val out = ArrayList<JSONObject>()
-        val first = cl.post(RECOMMEND_LIST, pagedBody(xnm, xqm, 1, filter)) ?: return out
-        var total = 0
-        var per = 0
+        val seen = HashSet<String>()
+        val resp = cl.post(RECOMMEND_LIST, pagedBody(xnm, xqm, filter)) ?: return out
         try {
-            val root = JSONObject(first)
-            total = root.optInt("totalResult", 0)
-            val arr = firstArray(root)
-            per = arr.length()
-            for (i in 0 until per) {
-                val o = arr.optJSONObject(i)
-                if (o != null) out.add(o)
+            val root = JSONObject(resp)
+            val total = root.optInt("totalResult", 0)
+            addUniqueRows(firstArray(root), out, seen)
+            android.util.Log.d("ZSTS-JW", "推荐课表清单 " + out.size + "/" + total)
+            if (total > out.size) {
+                android.util.Log.w("ZSTS-JW", "推荐课表清单未取全 " + out.size + "/" + total)
             }
         } catch (e: Exception) {
-            return out
+            android.util.Log.w("ZSTS-JW", "推荐课表清单解析失败：" + e)
         }
-        if (per == 0 || out.size >= total) return out
-        val pages = Math.min(60, (total + per - 1) / per)
-        val pool = Executors.newFixedThreadPool(4)
-        val futures = ArrayList<Future<JSONArray?>>()
-        for (p in 2..pages) {
-            val page = p
-            futures.add(pool.submit(object : Callable<JSONArray?> {
-                override fun call(): JSONArray? {
-                    val s = cl.post(RECOMMEND_LIST, pagedBody(xnm, xqm, page, filter))
-                    if (s == null) return null
-                    return try {
-                        firstArray(JSONObject(s))
-                    } catch (e: Exception) {
-                        null
-                    }
-                }
-            }))
-        }
-        for (f in futures) {
-            try {
-                val a = f.get() ?: continue
-                for (i in 0 until a.length()) {
-                    val o = a.optJSONObject(i)
-                    if (o != null) out.add(o)
-                }
-            } catch (ignored: Exception) {
-            }
-        }
-        pool.shutdown()
         return out
     }
 
+    /** 追加一页行，按 id（缺失时用学期 + 班级 + 课表模板）去重。 */
+    private fun addUniqueRows(a: JSONArray, out: MutableList<JSONObject>, seen: MutableSet<String>) {
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            var key = pick(o, "id")
+            if (key.isEmpty()) {
+                key = pick(o, "xnm") + "|" + pick(o, "xqm") + "|" + pick(o, "bh_id") + "|" + pick(o, "tjkbzdm") + "|" + pick(o, "tjkbzxsdm")
+            }
+            if (seen.add(key)) out.add(o)
+        }
+    }
+
     private fun pagedBody(
-        xnm: String, xqm: String, page: Int,
+        xnm: String, xqm: String,
         filter: Map<String, String>
     ): MutableMap<String, String> {
-        val f = listBody(xnm, xqm, page)
+        val f = listBody(xnm, xqm)
         f.putAll(filter)
         return f
     }
@@ -890,6 +932,42 @@ class JwApi(store: Store) {
             return arrayOf(ids.toTypedArray(), names.toTypedArray())
         }
 
+        /** 取教务 select 的原始选项（不额外塞「全部」）：[0]=values，[1]=显示文本。 */
+        private fun rawSelectOptions(html: String?, id: String): Array<Array<String>> {
+            val ids = ArrayList<String>()
+            val names = ArrayList<String>()
+            val sel = Pattern.compile(
+                "<select[^>]*(?:id|name)=[\"']" + Pattern.quote(id) + "[\"'][^>]*>([\\s\\S]*?)</select>",
+                Pattern.CASE_INSENSITIVE
+            ).matcher(html ?: "")
+            if (sel.find()) {
+                val opt = Pattern.compile(
+                    "<option[^>]*value=[\"']([^\"']*)[\"'][^>]*>([\\s\\S]*?)</option>",
+                    Pattern.CASE_INSENSITIVE
+                ).matcher(sel.group(1))
+                while (opt.find()) {
+                    val v = opt.group(1).trim()
+                    if (v.isEmpty()) continue
+                    val n = opt.group(2).replace(Regex("<[^>]+>"), "").trim()
+                    ids.add(v)
+                    names.add(if (n.isEmpty()) v else n)
+                }
+            }
+            return arrayOf(ids.toTypedArray(), names.toTypedArray())
+        }
+
+        private fun termName(raw: String): String {
+            val t = raw.trim()
+            return if (t.isNotEmpty() && t.all { it in '0'..'9' }) "第" + t + "学期" else t
+        }
+
+        private fun indexOf(arr: Array<String>, value: String): Int {
+            for (i in arr.indices) {
+                if (arr[i] == value) return i
+            }
+            return 0
+        }
+
         private fun selectOptions(html: String?, id: String): Array<Array<String>> {
             val ids = ArrayList<String>()
             val names = ArrayList<String>()
@@ -946,7 +1024,7 @@ class JwApi(store: Store) {
             m[key] = if (old == null) text else old + " · " + text
         }
 
-        private fun listBody(xnm: String, xqm: String, page: Int): MutableMap<String, String> {
+        private fun listBody(xnm: String, xqm: String): MutableMap<String, String> {
             val f = LinkedHashMap<String, String>()
             val emptyKeys = arrayOf(
                 "xqh_id", "njdm_id", "xb_id", "jg_id", "zyh_id", "zyfx_id",
@@ -957,8 +1035,9 @@ class JwApi(store: Store) {
             f["sfcxxqh"] = "0"
             f["xnm"] = xnm
             f["xqm"] = xqm
-            f["page"] = page.toString()
-            f["rows"] = "10"
+            // 实测：该接口只认 queryModel.showCount 作为每页条数，page / rows / limit 全被忽略，
+            // 不传 showCount 时固定只回 10 条，所以这里直接要 1000 条拿全
+            f["queryModel.showCount"] = "1000"
             return f
         }
 

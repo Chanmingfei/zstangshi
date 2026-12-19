@@ -42,9 +42,9 @@
 > 纯 Android framework 手写，不引 androidx、不引 Gradle、运行时零第三方依赖，
 > 一条 `bash native/build.sh` 直接出可安装包。
 >
-> **当前版本**：标准版 **v4.1.3**（76）· 鸿蒙专版 **v4.1.10-harmony**（75）·
-> 首页入口整理：兔喜取件码 + 拼多多取件码两张等宽卡（一键直达取件页），学工系统恢复通栏长条；
-> 学分绩点补上「（GPA）」；成绩页统一、后台自动登录修复、液态玻璃水滴优化与顶部毛玻璃延续。
+> **当前版本**：标准版 **v4.1.8**（77）· 鸿蒙专版 **v4.1.15-harmony**（76）·
+> 推荐课表新增学年学期筛选、单个推荐课表可导入我的课表（覆盖 / 合并）并一次取全班级清单；
+> 学工系统支持记住密码、自动填充并登录；个人课表周次快捷按钮间距优化。
 
 ---
 
@@ -66,8 +66,8 @@
 
 | 你的设备 | 下载 | 认准这些标识 |
 | --- | --- | --- |
-| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.10)**<br>`zstangshi-harmony-4.1.10.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.3)**<br>`zstangshi-v4.1.3.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
+| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.15)**<br>`zstangshi-harmony-4.1.15.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.8)**<br>`zstangshi-v4.1.8.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
 
 最新版永远在 <https://github.com/Chanmingfei/zstangshi/releases/latest>。
 
@@ -85,13 +85,13 @@
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 功能 | 全部 | 全部 |
-| 版本 | 4.1.3（76） | 4.1.10-harmony（75） |
+| 版本 | 4.1.8（77） | 4.1.15-harmony（76） |
 | 桌面名 | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（故意相同，保留课表与登录态） |
 | 课程实况窗 | Android 实况通知协议 | **实况窗协议 + 常驻倒计时双档降级** |
 | 鸿蒙登录兼容 | 会闪退 | 已修复 |
 | 源码 | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
-| 体积 | 3.77 MiB | 1.77 MiB |
+| 体积 | 3.80 MiB | 1.78 MiB |
 
 ### 安装
 
@@ -109,14 +109,14 @@
 校验下载完整性（可选）：
 
 ```bash
-certutil -hashfile zstangshi-v4.1.3.apk SHA256   # Windows
-sha256sum zstangshi-v4.1.3.apk                   # macOS / Linux
+certutil -hashfile zstangshi-v4.1.8.apk SHA256   # Windows
+sha256sum zstangshi-v4.1.8.apk                   # macOS / Linux
 ```
 
 | 包 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.1.3.apk` | 3,952,304 B | `cdec9033…69231574` |
-| `zstangshi-harmony-4.1.10.apk` | 1,859,253 B | `d62ce795…ba96ca03` |
+| `zstangshi-v4.1.8.apk` | 3,980,976 B | `a59f7364…fa119524` |
+| `zstangshi-harmony-4.1.15.apk` | 1,867,445 B | `82ded12f…17607d7b` |
 
 ---
 
@@ -185,9 +185,10 @@ sha256sum zstangshi-v4.1.3.apk                   # macOS / Linux
 ### 教务与学工
 
 - 正方教务系统登录（RSA 加密密码），课表同步、成绩查询、学分绩点、自主选课、推荐课表。
+- **推荐课表**：筛选页顶部可选学年 / 学期（选项取自教务推荐课表页）；单个推荐课表可「导入到我的课表」（覆盖 / 合并导入）；班级清单一次取全并上下滚动续加载；系统返回按「筛选 → 班级列表 → 单张课表」逐级退回。
 - 记住密码可选；已登录设备启动后**直接进入主界面，自动登录在后台进行**，只有打开成绩/选课/同步等教务功能时才按需显示登录页（后台已完成则直接放行）。
 - 切账号整体覆盖；手动同步写入当前课表，由用户选择覆盖或合并导入。
-- 学工系统走应用内 WebView 打开原页面，不解析、不留存。
+- 学工系统走应用内 WebView 打开原页面；支持**记住密码**（首次进入弹窗填写，可选「拒绝且不再询问」），保存后下次打开自动填充并登录；「我的 → 学工系统设置」可更新账号密码或关闭记住密码。
 
 ### 更新
 
@@ -289,7 +290,7 @@ bash native/build.sh
 node scripts/check-java-api.js native/build/dex/classes.dex   # 扫 Java 9+ API 引用
 ```
 
-版本号只在 `native/version.properties` 一处维护（`versionCode=76` / `versionName=4.1.3`）。
+版本号只在 `native/version.properties` 一处维护（`versionCode=77` / `versionName=4.1.8`）。
 
 > **⚠️ 工程路径不能含中文** —— `aapt2` 会报 `failed to open directory`。两个版本都要放在纯 ASCII 路径下编译。
 

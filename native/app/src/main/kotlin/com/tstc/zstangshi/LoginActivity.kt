@@ -411,7 +411,7 @@ class LoginActivity : BaseActivity() {
         alt.setPadding(dpInt(14), dpInt(14), dpInt(14), dpInt(14))
         alt.isClickable = true
         alt.setOnClickListener {
-            WebViewActivity.open(
+            WebViewActivity.openXuegong(
                 this,
                 "http://sws.tstc.edu.cn/XGTSTC/Phone/#/login", "学工系统"
             )

@@ -10,7 +10,7 @@
 **`harmony-android/native/` —— 构建入口与版本真源都在这层**
 
 <p>
-  <img src="https://img.shields.io/badge/Version-4.1.10--harmony-CF0A2C?style=flat" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-4.1.15--harmony-CF0A2C?style=flat" alt="Version" />
   <img src="https://img.shields.io/badge/versionCode-75-CF0A2C?style=flat" alt="versionCode" />
   <img src="https://img.shields.io/badge/Kotlin%20files-64-7F52FF?style=flat&logo=kotlin&logoColor=white" alt="Kotlin" />
   <img src="https://img.shields.io/badge/Runtime%20deps-0-3DA639?style=flat" alt="Runtime dependencies" />
@@ -53,7 +53,7 @@ bash native/typecheck.sh     # 只做类型检查
 
 ```properties
 versionCode=75
-versionName=4.1.10-harmony
+versionName=4.1.15-harmony
 ```
 
 `build.sh` 里 `aapt2 link` 会把它同时写进 manifest 与包信息，不要在别处再改一份。
@@ -74,7 +74,7 @@ node ../scripts/check-java-api.js build/dex/classes.dex
 native/
 ├── build.sh                  aapt2 + kotlinc + d8 + apksigner
 ├── typecheck.sh              只做类型检查
-├── version.properties        4.1.10-harmony (75)
+├── version.properties        4.1.15-harmony (76)
 └── app/src/main/
     ├── AndroidManifest.xml   android:name=".harmony.ZstsApp"
     ├── res/                  字符串 / 颜色 / 图标 / 布局（41 个文件）

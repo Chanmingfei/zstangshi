@@ -50,8 +50,9 @@
 | 首页 | 课表 | 成绩 | 我的 |
 | :---: | :---: | :---: | :---: |
 | <img src="../docs/shots/01-home.png" width="200" alt="首页" /> | <img src="../docs/shots/02-timetable.png" width="200" alt="课表" /> | <img src="../docs/shots/03-grades.png" width="200" alt="成绩" /> | <img src="../docs/shots/04-mine.png" width="200" alt="我的" /> |
+| <img src="../docs/shots/10-recommend-filter.png" width="200" alt="推荐课表筛选" /> | <img src="../docs/shots/12-recommend-list.png" width="200" alt="推荐课表班级" /> | <img src="../docs/shots/13-recommend-kb.png" width="200" alt="导入推荐课表" /> | <img src="../docs/shots/09-xuegong-settings.png" width="200" alt="学工设置" /> |
 
-> 截图取自演示账号，姓名、学号、成绩均为示例数据。
+> 第一行取自演示账号（姓名、学号、成绩为示例数据）；第二行推荐课表 / 学工设置取自真实界面，仅展示功能。
 
 ---
 

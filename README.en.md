@@ -55,9 +55,10 @@
 | :---: | :---: | :---: | :---: |
 | <img src="docs/shots/01-home.png" width="220" alt="Home" /><br/>Home | <img src="docs/shots/02-timetable.png" width="220" alt="Timetable" /><br/>Timetable | <img src="docs/shots/03-grades.png" width="220" alt="Grades" /><br/>Grades | <img src="docs/shots/04-mine.png" width="220" alt="Profile" /><br/>Profile |
 | <img src="docs/shots/05-bus.png" width="220" alt="Live bus" /><br/>Live bus | <img src="docs/shots/06-bus-line.png" width="220" alt="Line detail" /><br/>Line detail | <img src="docs/shots/07-focus.png" width="220" alt="Live update settings" /><br/>Live update settings | <img src="docs/shots/08-live.png" width="220" alt="Live update" /><br/>Live update (ColorOS) |
+| <img src="docs/shots/10-recommend-filter.png" width="220" alt="Recommend filter" /><br/>Recommend · filter | <img src="docs/shots/12-recommend-list.png" width="220" alt="Recommend classes" /><br/>Recommend · classes | <img src="docs/shots/13-recommend-kb.png" width="220" alt="Import timetable" /><br/>Import to my timetable | <img src="docs/shots/09-xuegong-settings.png" width="220" alt="Xuegong settings" /><br/>Xuegong remember password |
 
-> Captured from a **demo account** (示例同学 · 2026\*\*\*\*0001); all names, IDs and grades are sample data.
-> Bus screenshots were taken at 21:24, after the last departure, hence “不在运营时间”.
+> Home / Timetable / Grades / Profile / live-update settings are from a **demo account** (示例同学 · 2026\*\*\*\*0001); names, IDs and grades are sample data.
+> Recommend-timetable and bus screenshots are from the real UI, showing features and public data only — no personal grades.
 
 ---
 

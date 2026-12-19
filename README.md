@@ -53,9 +53,10 @@
 | :---: | :---: | :---: | :---: |
 | <img src="docs/shots/01-home.png" width="220" alt="首页" /><br/>首页 | <img src="docs/shots/02-timetable.png" width="220" alt="课表" /><br/>课表 | <img src="docs/shots/03-grades.png" width="220" alt="成绩" /><br/>成绩 | <img src="docs/shots/04-mine.png" width="220" alt="我的" /><br/>我的 |
 | <img src="docs/shots/05-bus.png" width="220" alt="实时公交" /><br/>实时公交 | <img src="docs/shots/06-bus-line.png" width="220" alt="线路详情" /><br/>线路详情 | <img src="docs/shots/07-focus.png" width="220" alt="课程实况窗设置" /><br/>课程实况窗设置 | <img src="docs/shots/08-live.png" width="220" alt="实况窗效果" /><br/>实况窗（ColorOS 流体云） |
+| <img src="docs/shots/10-recommend-filter.png" width="220" alt="推荐课表筛选" /><br/>推荐课表 · 筛选 | <img src="docs/shots/12-recommend-list.png" width="220" alt="推荐课表班级" /><br/>推荐课表 · 班级 | <img src="docs/shots/13-recommend-kb.png" width="220" alt="导入推荐课表" /><br/>导入到我的课表 | <img src="docs/shots/09-xuegong-settings.png" width="220" alt="学工系统设置" /><br/>学工记住密码 |
 
-> 截图取自**演示账号**（示例同学 · 2026\*\*\*\*0001），姓名、学号、成绩均为示例数据。
-> 公交截图拍于 21:24，末班已过，因此显示「不在运营时间」。
+> 首页 / 课表 / 成绩 / 我的 / 实况窗设置截图取自**演示账号**（示例同学 · 2026\*\*\*\*0001），姓名、学号、成绩均为示例数据；
+> 推荐课表与公交截图取自真实界面，仅展示功能与公开数据，不含个人成绩信息。
 
 ---
 

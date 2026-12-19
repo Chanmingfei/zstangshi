@@ -11,10 +11,10 @@
 
 <p>
   <a href="native/version.properties">
-    <img src="https://img.shields.io/badge/Version-4.1.15--harmony-CF0A2C?style=flat" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-4.1.16--harmony-CF0A2C?style=flat" alt="Version" />
   </a>
   <a href="native/version.properties">
-    <img src="https://img.shields.io/badge/versionCode-76-CF0A2C?style=flat" alt="versionCode" />
+    <img src="https://img.shields.io/badge/versionCode-77-CF0A2C?style=flat" alt="versionCode" />
   </a>
   <a href="https://developer.harmonyos.com">
     <img src="https://img.shields.io/badge/HarmonyOS-%E5%AE%9E%E5%86%B5%E7%AA%97-CF0A2C?style=flat&logo=harmonyos&logoColor=white" alt="HarmonyOS" />
@@ -65,8 +65,8 @@
 
 | 你的手机 | 下载 | 说明 |
 | --- | --- | --- |
-| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版](../releases/tag/harmony-v4.1.15)**<br>`zstangshi-harmony-4.1.15.apk` | 就是本目录这版，登录问题已修 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星等 | **[⬇ 标准版](../releases/tag/v4.1.8)**<br>`zstangshi-v4.1.8.apk` | 走 Android 16 实况通知协议 |
+| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版](../releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | 就是本目录这版，登录问题已修 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星等 | **[⬇ 标准版](../releases/tag/v4.1.9)**<br>`zstangshi-v4.1.9.apk` | 走 Android 16 实况通知协议 |
 
 两版都内置**启动自动检查更新**：有新版会在进 App 后提示，可「忽略此版本」（只跳过这个版本号，更高的版本照样提醒）。
 换机、重装后不必再手动找包。
@@ -91,7 +91,7 @@
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 桌面图标下的名字 | 掌上唐师 | **掌上唐师·鸿蒙版** |
-| 关于 → 版本 | 4.1.8 | **4.1.15-harmony** |
+| 关于 → 版本 | 4.1.9 | **4.1.16-harmony** |
 | 关于 → 版本类型 | 无此行 | **鸿蒙专版 · HarmonyOS 适配** |
 
 看到「鸿蒙专版」就说明下对了。
@@ -279,8 +279,8 @@ bash native/build.sh
 
 ```properties
 # harmony-android/native/version.properties
-versionCode=76
-versionName=4.1.15-harmony
+versionCode=77
+versionName=4.1.16-harmony
 ```
 
 > **⚠️ 路径不能有中文** —— `aapt2` 会报 `failed to open directory`。放到纯 ASCII 路径下再编：
@@ -316,7 +316,7 @@ harmony-android/
 ├── native/
 │   ├── build.sh                    aapt2 + kotlinc + d8 + apksigner
 │   ├── typecheck.sh
-│   ├── version.properties          4.1.15-harmony (76)
+│   ├── version.properties          4.1.16-harmony (77)
 │   └── app/src/main/
 │       ├── AndroidManifest.xml     已声明 android:name=".harmony.ZstsApp"
 │       ├── res/                    字符串/颜色/图标/布局
@@ -337,7 +337,7 @@ harmony-android/
 └── README.md
 ```
 
-★ = 鸿蒙专版的改动。规模：77 个 Kotlin 文件 · 31,190 行 · 48 个资源文件 · APK 1,867,445 字节（约 1.78 MiB）。
+★ = 鸿蒙专版的改动。规模：77 个 Kotlin 文件 · 31,190 行 · 48 个资源文件 · APK 2,514,613 字节（约 2.40 MiB）。
 
 ---
 
@@ -352,10 +352,10 @@ harmony-android/
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 源码 | [`../native/`](../native/) | 本目录 |
-| 版本 | 4.1.8（77） | 4.1.15-harmony（76） |
+| 版本 | 4.1.9（78） | 4.1.16-harmony（77） |
 | 实况窗 | Android 实况通知协议 | 实时协议 + 常驻倒计时**双档降级** |
 | 鸿蒙登录兼容 | 会闪退 | 已修复 |
-| 体积 | 3.80 MiB | 1.78 MiB |
+| 体积 | 4.41 MiB | 2.40 MiB |
 
 ---
 
@@ -388,7 +388,7 @@ A：发 Issue，附上 `Android/data/com.tstc.zstangshi/files/crash/` 里的日�
 | [README.en.md](../README.en.md) | English version |
 | [native/](../native/) | 标准版源码与自绘控件说明 |
 | [CHANGELOG.md](../CHANGELOG.md) | 逐版本改动 |
-| [release-notes-harmony-v4.1.15.md](../release-notes-harmony-v4.1.15.md) | 本版发布说明 |
+| [release-notes-harmony-v4.1.16.md](../release-notes-harmony-v4.1.16.md) | 本版发布说明 |
 
 ---
 

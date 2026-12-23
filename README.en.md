@@ -43,10 +43,10 @@
 > no AndroidX, no Gradle, zero third-party runtime dependencies.
 > One command builds an installable package: `bash native/build.sh`.
 >
-> **Current**: Standard **v4.3.2** (88) · HarmonyOS **v4.1.16-harmony** (77).
-> New in this release: Wanmei Campus card (SMS login, balance, monthly transaction history, Alipay campus code, ICBC recharge guide)
-> and bathhouse booking (room availability, reservations, persistent verification-code notification, time/amount limits).
-> The home page adds a "一卡通/浴室预约" entry.
+> **Current**: Standard **v4.3.3** (90) · HarmonyOS **v4.1.16-harmony** (77).
+> New in this release: a **first-launch consent dialog** for the User Agreement and Privacy Policy (shown once after you agree) with both documents **bundled in-app for offline reading** (one row at the bottom of "我的 → 关于"); it also includes the Wanmei Campus card (SMS login, balance, monthly transaction history, Alipay campus code, ICBC recharge guide) and bathhouse booking (room availability, reservations, persistent verification-code notification, time/amount limits).
+>
+> **Unofficial notice**: This is a personal, open-source campus helper. It is **not affiliated with, authorized by, or connected to** Tangshan Normal University, Wanmei Campus (完美校园) or its operator, Alipay, ICBC, or any other third party, and is **not an official Wanmei Campus product**. The project runs **no server** and does not collect, transmit or store user data on any overseas server (GitHub / Gitee host only the source code, not user data). Campus-card features query and display, on your own device and with your own login session, only the information visible to you; **passwords and SMS codes are never saved**, and the app is free with no paid upsell. If the university or any platform objects to a feature or wording, it will be removed promptly.
 
 ---
 
@@ -70,7 +70,7 @@ Pick the package that matches your OS.
 | Your device | Download | How to verify |
 | --- | --- | --- |
 | **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
-| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.3.2)**<br>`zstangshi-v4.3.2.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
+| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.3.3)**<br>`zstangshi-v4.3.3.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
 
 The latest builds are always at <https://github.com/Chanmingfei/zstangshi/releases/latest>.
 
@@ -85,13 +85,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 | | Standard | HarmonyOS |
 | --- | --- | --- |
 | Features | all | all |
-| Version | 4.3.2 (88) | 4.1.16-harmony (77) |
+| Version | 4.3.3 (90) | 4.1.16-harmony (77) |
 | Launcher name | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
 | Live Updates | Android 16 protocol | **protocol + persistent-countdown fallback** |
 | HarmonyOS login crash | present | fixed |
 | Source | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
-| Size | 5.36 MiB | 2.40 MiB |
+| Size | 5.39 MiB | 2.40 MiB |
 
 > **⚠️ The two builds share a package name but not a signature**, so they cannot overwrite each other.
 > Uninstall the old one first — that also clears the local timetable and login state.
@@ -103,13 +103,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 Verify the download (optional):
 
 ```bash
-sha256sum zstangshi-v4.3.2.apk          # macOS / Linux
-certutil -hashfile zstangshi-v4.3.2.apk SHA256   # Windows
+sha256sum zstangshi-v4.3.3.apk          # macOS / Linux
+certutil -hashfile zstangshi-v4.3.3.apk SHA256   # Windows
 ```
 
 | Package | Size | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.3.2.apk` | 5,623,634 B | `453ed1a2…66195bb` |
+| `zstangshi-v4.3.3.apk` | 5,656,544 B | `c1c5f9f9…e7b6567` |
 | `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
 
 ---
@@ -303,9 +303,10 @@ City ids are listed at `https://web.chelaile.net.cn/wwd/ncitylist`.
 
 - The password is RSA-encrypted before it reaches the academic system. Saving it locally is optional
   (`SharedPreferences`), and it is never sent to a third-party server. All academic traffic goes to the school domain only.
-- **Live bus and update checks are the only outbound requests**: the bus sends coordinates to the bus data
-  provider to look up nearby stops — no name, no student ID (location can be denied; manual search still works);
+- On first launch you must read and accept the [User Agreement](docs/legal/用户协议.md) and [Privacy Policy](docs/legal/隐私政策.md) (bundled in-app for offline reading; asked once, never again after you agree); declining exits the app.
+- **Outbound requests go only to the third parties a feature needs**: the school's academic / student-affairs systems, Wanmei Campus (including bathhouse booking, queried directly by your device only after you bind), live-bus data providers (车来了 / 掌上公交), and GitHub / Gitee for update checks. **The developer runs no business server and receives, stores or sells no user data.** The bus query sends only coordinates to look up nearby stops — no name, no student ID (location can be denied; manual search still works);
   the update check only reads release metadata and package URLs, and uploads nothing.
+- This is a personal, open-source campus helper with **no official affiliation, authorization or partnership** with Tangshan Normal University, Wanmei Campus or any vendor mentioned above; if a platform objects or changes its rules, the related feature will be removed promptly.
 - APKs are signed with a local debug key and are not distributed through any app store. Download only from this repo's Releases.
 - Arrival times are provider predictions — treat them as estimates.
 
@@ -322,6 +323,8 @@ City ids are listed at `https://web.chelaile.net.cn/wwd/ncitylist`.
 ## 🔗 Links
 
 - [中文 README](README.md)
+- [docs/legal/用户协议.md](docs/legal/用户协议.md) — User Agreement (Chinese; also readable offline in-app under 我的 → 关于 → 协议)
+- [docs/legal/隐私政策.md](docs/legal/隐私政策.md) — Privacy Policy (Chinese)
 - [CHANGELOG.md](CHANGELOG.md) — full per-version history
 - [native/README.md](native/README.md) — standard build internals
 - [harmony-android/README.md](harmony-android/README.md) — HarmonyOS compatibility work

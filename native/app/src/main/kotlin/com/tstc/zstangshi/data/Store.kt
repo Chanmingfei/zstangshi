@@ -534,7 +534,19 @@ class Store(c: Context) {
 
     fun featureAt(type: String): Long = sp.getLong("feature_${type}_at", 0L)
 
+    // ---------- 用户协议 / 隐私政策同意状态 ----------
+
+    /** 是否已同意当前版本的《用户协议》与《隐私政策》（同意过一次后不再弹窗）。 */
+    fun legalAccepted(): Boolean = sp.getInt(KEY_LEGAL_ACCEPT, 0) >= LEGAL_VERSION
+
+    fun acceptLegal() {
+        sp.edit().putInt(KEY_LEGAL_ACCEPT, LEGAL_VERSION).apply()
+    }
+
     companion object {
+        /** 协议版本：修改协议正文并需要重新征得同意时 +1。 */
+        const val LEGAL_VERSION = 1
+
         private const val FILE = "zsts"
         private const val KEY_PREFIX = "tt_"
         private const val KEY_ACTIVE = "active_semester"
@@ -573,6 +585,7 @@ class Store(c: Context) {
         private const val KEY_NIGHT = "night_mode"
         private const val KEY_THEME = "theme_mode"
         private const val KEY_LAST_SYNC = "last_sync"
+        private const val KEY_LEGAL_ACCEPT = "legal_accept_ver"
 
         const val THEME_LIGHT = 0
         const val THEME_DARK = 1

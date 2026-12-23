@@ -21,6 +21,7 @@ import android.widget.TextView
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.jw.Auth
 import com.tstc.zstangshi.jw.JwSession
+import com.tstc.zstangshi.ui.LegalGate
 
 /**
  * 冷启动的第一屏（加载页）——只做品牌展示，不再在这里等教务。
@@ -107,6 +108,7 @@ class SplashActivity : BaseActivity() {
         status.setTextColor(getColor(R.color.text_tertiary))
         status.gravity = Gravity.CENTER
         status.text = when {
+            !LegalGate.accepted(this) -> "请先阅读并同意协议"
             !hasSaved -> "正在进入…"
             Auth.canAutoLogin(store) -> "正在进入 · 教务将在后台登录"
             else -> "正在进入…"
@@ -124,6 +126,18 @@ class SplashActivity : BaseActivity() {
         root.addView(box, boxLp)
         setContentView(root)
 
+        // 首次启动：先同意《用户协议》《隐私政策》，同意前不进入任何业务页面、不发起联网请求；
+        // 同意一次后本地记住，之后启动不再弹出。
+        val enter = Runnable { enterApp(store) }
+        if (LegalGate.accepted(this)) {
+            enter.run()
+        } else {
+            LegalGate.show(this, root, enter)
+        }
+    }
+
+    private fun enterApp(store: Store) {
+        val hasSaved = store.user().isNotEmpty() && store.pass().isNotEmpty()
         if (hasSaved) {
             // 存过密码的设备一律直接进主界面：开了自动登录就在后台登录，
             // 没开也绝不拿登录页挡住本地课表 / 实时公交；真用到教务功能时再由

@@ -1,5 +1,6 @@
 package com.tstc.zstangshi
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Insets
 import android.os.Build
@@ -58,6 +59,12 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        // 桌面小组件可直接拉起本页：未同意协议时先回到加载页走同意弹窗
+        if (!Store(this).legalAccepted()) {
+            startActivity(Intent(this, SplashActivity::class.java))
+            finish()
+            return
+        }
         store = Store(this)
 
         // 主界面铺满全屏（内容画到状态栏 / 手势条后面）：滚动内容才能滑进状态栏后面，

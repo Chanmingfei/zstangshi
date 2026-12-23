@@ -127,6 +127,13 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- 应用内阅读《用户协议》《隐私政策》（正文打包在 res/raw，离线可看） -->
+        <activity
+            android:name=".LegalActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
         <receiver
             android:name=".widget.TodayWidget"
             android:exported="false">

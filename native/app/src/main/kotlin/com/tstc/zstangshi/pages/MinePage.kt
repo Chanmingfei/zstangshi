@@ -22,6 +22,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.tstc.zstangshi.LegalActivity
 import com.tstc.zstangshi.LoginActivity
 import com.tstc.zstangshi.TimetableSettingsActivity
 import com.tstc.zstangshi.MainActivity
@@ -437,6 +438,11 @@ class MinePage(private val host: Activity, private val store: Store,
                 linkChip(R.drawable.ic_github, "GitHub仓库", REPO_GITHUB, "GitHub 仓库"),
                 linkChip(R.drawable.ic_gitee, "Gitee仓库", REPO_GITEE, "Gitee 仓库")))
 
+        // 协议与政策：同一行两个入口，放卡片最下面；点开在应用内离线阅读
+        about.addView(customItem("协议",
+                legalChip("用户协议", LegalActivity.TERMS),
+                legalChip("隐私政策", LegalActivity.PRIVACY)))
+
         refreshAccount()
     }
 
@@ -489,6 +495,31 @@ class MinePage(private val host: Activity, private val store: Store,
         chip.addView(tv, tlp)
 
         chip.setOnClickListener { WebViewActivity.open(host, url, title) }
+
+        val lp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.leftMargin = dp(2)
+        chip.layoutParams = lp
+        return chip
+    }
+
+    /** 应用内文档链接（用户协议 / 隐私政策）：品牌色文字 + 按压水波纹，不走网页。 */
+    private fun legalChip(text: String, kind: String): LinearLayout {
+        val chip = LinearLayout(host)
+        chip.orientation = LinearLayout.HORIZONTAL
+        chip.gravity = Gravity.CENTER_VERTICAL
+        chip.isClickable = true
+        chip.background = linkRipple()
+        chip.setPadding(dp(6), dp(5), dp(6), dp(5))
+
+        val tv = TextView(host)
+        tv.text = text
+        tv.setTextSize(12.5f)
+        tv.setTextColor(host.getColor(R.color.brand))
+        tv.setSingleLine(true)
+        chip.addView(tv, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        chip.setOnClickListener { LegalActivity.open(host, kind) }
 
         val lp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)

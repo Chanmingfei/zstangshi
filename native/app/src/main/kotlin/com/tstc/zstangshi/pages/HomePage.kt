@@ -295,11 +295,83 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         rlp.topMargin = dp(12)
         wrap.addView(row, rlp)
 
+        val clp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        clp.topMargin = dp(10)
+        wrap.addView(campusCard(), clp)
+
         val xlp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         xlp.topMargin = dp(10)
         wrap.addView(xuegongCard(), xlp)
         return wrap
+    }
+
+    /**
+     * 校园卡横条：整行进 [CampusCardActivity]（余额 / 消费流水），右侧小胶囊
+     * 「校园码」直接拉起支付宝「完美校园」小程序（与官方 App 登录态并存）。
+     */
+    private fun campusCard(): LinearLayout {
+        val c = LinearLayout(host)
+        c.orientation = LinearLayout.HORIZONTAL
+        c.gravity = Gravity.CENTER_VERTICAL
+        c.background = host.getDrawable(R.drawable.card_bg)
+        c.setPadding(dp(14), dp(13), dp(14), dp(13))
+        c.isClickable = true
+        c.setOnClickListener {
+            com.tstc.zstangshi.CampusCardActivity.open(host)
+        }
+
+        val ic = TextView(host)
+        ic.setTextSize(0f)
+        ic.gravity = Gravity.CENTER
+        val iconDrawable: Drawable = requireNotNull(host.getDrawable(R.drawable.ic_quick_card)).mutate()
+        iconDrawable.setTint(host.getColor(R.color.brand))
+        ic.setCompoundDrawablesWithIntrinsicBounds(null, iconDrawable, null, null)
+        ic.setPadding(dp(5), dp(5), dp(5), dp(5))
+        ic.background = roundRect(host.getColor(R.color.brand_soft), dp(10))
+        c.addView(ic, LinearLayout.LayoutParams(dp(36), dp(36)))
+
+        val text = LinearLayout(host)
+        text.orientation = LinearLayout.VERTICAL
+        val tlp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        tlp.leftMargin = dp(12)
+        val t = TextView(host)
+        t.text = "一卡通/浴室预约"
+        t.isSingleLine = true
+        t.ellipsize = android.text.TextUtils.TruncateAt.END
+        t.setTextSize(14f)
+        t.typeface = Typeface.DEFAULT_BOLD
+        t.setTextColor(host.getColor(R.color.text_primary))
+        text.addView(t)
+        val d = TextView(host)
+        val bal = store.wanxiaoBalance()
+        d.text = when {
+            store.wanxiaoLoggedIn() && bal >= 0 ->
+                "余额 ¥" + String.format(java.util.Locale.CHINA, "%.2f", bal) + " · 完美校园"
+            store.wanxiaoLoggedIn() -> "点击查看余额与消费记录"
+            else -> "点击绑定完美校园"
+        }
+        d.setTextSize(11f)
+        d.setTextColor(host.getColor(R.color.text_tertiary))
+        d.setPadding(0, dp(2), 0, 0)
+        text.addView(d)
+        c.addView(text, tlp)
+
+        val code = TextView(host)
+        code.text = "校园码"
+        code.setTextSize(12f)
+        code.typeface = Typeface.DEFAULT_BOLD
+        code.gravity = Gravity.CENTER
+        code.setTextColor(0xFFFFFFFF.toInt())
+        code.background = roundRect(host.getColor(R.color.brand), dp(16))
+        code.setPadding(dp(14), dp(7), dp(14), dp(7))
+        code.isClickable = true
+        code.setOnClickListener {
+            com.tstc.zstangshi.wanxiao.WanxiaoClient.openAlipayCampusCode(host)
+        }
+        c.addView(code)
+        return c
     }
 
     /** 学工系统长条：左「↗」图标 + 标题/小字 + 右侧「›」，整行可点。 */
@@ -668,6 +740,21 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
     }
 
     companion object {
+        /** 校园卡余额 / 绑定状态变化后置位，回到首页时只重建一次。 */
+        private var wxDirty = false
+
+        @JvmStatic
+        fun markWanxiaoDirty() {
+            wxDirty = true
+        }
+
+        @JvmStatic
+        fun consumeWanxiaoDirty(): Boolean {
+            val v = wxDirty
+            wxDirty = false
+            return v
+        }
+
         // 教务与学工原站点。「更多功能」是教务首页，学工系统只提供 http。
         // 教务在校园网下 443 常常不通，这里直接用登录时探测过的 http（WebView 另有协议兜底）。
         private const val JWXT = "http://jwxt.tstc.edu.cn/xtgl/index_initMenu.html"

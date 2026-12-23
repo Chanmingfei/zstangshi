@@ -413,6 +413,105 @@ class Store(c: Context) {
         return xuegongRemember() && xuegongUser().isNotEmpty() && xuegongPass().isNotEmpty()
     }
 
+    // ---------- 完美校园（校园卡余额 / 消费流水 / 支付宝校园码） ----------
+
+    /** 已保存的完美校园登录会话（session/3DES key/设备号/手机号）。 */
+    fun wanxiaoSession(): String = sp.getString(KEY_WX_SESSION, "") ?: ""
+    fun wanxiaoKey(): String = sp.getString(KEY_WX_KEY, "") ?: ""
+    fun wanxiaoDevice(): String = sp.getString(KEY_WX_DEVICE, "") ?: ""
+    fun wanxiaoMobile(): String = sp.getString(KEY_WX_MOBILE, "") ?: ""
+    /** 设备号：首装生成一次、之后不变（与约澡方案一致）；解绑不清除。 */
+    fun wanxiaoDeviceId(): String = sp.getString(KEY_WX_DEV_ID, "") ?: ""
+    fun saveWanxiaoDeviceId(id: String) {
+        sp.edit().putString(KEY_WX_DEV_ID, id).commit()
+    }
+    /**
+     * 是否已真正登录完美校园。
+     * 注意：获取验证码时也会把 session/key/device 存下来（提交验证码必须用同一个会话），
+     * 此时还没有登录。必须再用「已绑定标志」或已拉取过资料（姓名非空）来区分，
+     * 否则发完码一旦页面重建会被误判为已登录，去刷新接口失败后把验证码会话清掉。
+     */
+    fun wanxiaoLoggedIn(): Boolean {
+        if (wanxiaoSession().isEmpty() || wanxiaoKey().isEmpty() ||
+            wanxiaoDevice().isEmpty()) return false
+        // 只认登录成功时置位的 wx_bound；不能拿“已有资料”当登录态，发码阶段也可能残留旧资料
+        return sp.getBoolean(KEY_WX_BOUND, false)
+    }
+
+    /** 验证码登录成功，标记为已绑定。 */
+    fun markWanxiaoBound() {
+        sp.edit().putBoolean(KEY_WX_BOUND, true).apply()
+    }
+
+    fun saveWanxiaoSession(session: String, key: String, device: String, mobile: String) {
+        sp.edit()
+            .putString(KEY_WX_SESSION, session)
+            .putString(KEY_WX_KEY, key)
+            .putString(KEY_WX_DEVICE, device)
+            .putString(KEY_WX_MOBILE, mobile)
+            .commit()
+    }
+
+    /** 一卡通客户号（登录返回 ecardCustomerid）与学校客户码（customId），约澡接口用。 */
+    fun wanxiaoCustomerId(): String = sp.getString(KEY_WX_CUST_ID, "") ?: ""
+    fun wanxiaoCustomerCode(): String = sp.getString(KEY_WX_CUST_CODE, "") ?: ""
+    fun saveWanxiaoCardIds(customerId: String, customerCode: String) {
+        if (customerId.isEmpty() && customerCode.isEmpty()) return
+        val e = sp.edit()
+        if (customerId.isNotEmpty()) e.putString(KEY_WX_CUST_ID, customerId)
+        if (customerCode.isNotEmpty()) e.putString(KEY_WX_CUST_CODE, customerCode)
+        e.apply()
+    }
+
+    fun wanxiaoName(): String = sp.getString(KEY_WX_NAME, "") ?: ""
+    fun wanxiaoStudentNo(): String = sp.getString(KEY_WX_NO, "") ?: ""
+    fun wanxiaoSchool(): String = sp.getString(KEY_WX_SCHOOL, "") ?: ""
+    fun wanxiaoCardNo(): String = sp.getString(KEY_WX_CARD, "") ?: ""
+    fun wanxiaoBalance(): Double = sp.getFloat(KEY_WX_BALANCE, -1f).toDouble()
+    fun wanxiaoSubsidy(): Double = sp.getFloat(KEY_WX_SUBSIDY, -1f).toDouble()
+
+    fun saveWanxiaoProfile(name: String, studentNo: String, school: String,
+                           cardNo: String, balance: Double, subsidy: Double) {
+        val e = sp.edit()
+            .putString(KEY_WX_NAME, name)
+            .putString(KEY_WX_NO, studentNo)
+            .putString(KEY_WX_SCHOOL, school)
+            .putString(KEY_WX_CARD, cardNo)
+        if (balance >= 0) e.putFloat(KEY_WX_BALANCE, balance.toFloat())
+        if (subsidy >= 0) e.putFloat(KEY_WX_SUBSIDY, subsidy.toFloat())
+        e.apply()
+    }
+
+    /**
+     * 校园卡消费流水本地快照（JSON 字符串），进页先显示缓存再联网刷新。
+     * [month] 为空 = 近一个月（默认视图）；"yyyy-MM" = 指定自然月的历史流水，按月分别缓存。
+     */
+    fun wanxiaoTrades(month: String = ""): String =
+        sp.getString(tradesKey(month), "") ?: ""
+    fun wanxiaoTradesAt(month: String = ""): Long =
+        sp.getLong(tradesKey(month) + "_at", 0L)
+    fun saveWanxiaoTrades(json: String, month: String = "") {
+        val k = tradesKey(month)
+        sp.edit().putString(k, json)
+            .putLong(k + "_at", System.currentTimeMillis()).apply()
+    }
+    private fun tradesKey(month: String): String =
+        if (month.isEmpty()) KEY_WX_TRADES else KEY_WX_TRADES + "_" + month
+
+    fun clearWanxiao() {
+        val e = sp.edit()
+            .remove(KEY_WX_SESSION).remove(KEY_WX_KEY).remove(KEY_WX_DEVICE)
+            .remove(KEY_WX_MOBILE).remove(KEY_WX_NAME).remove(KEY_WX_NO)
+            .remove(KEY_WX_SCHOOL).remove(KEY_WX_CARD)
+            .remove(KEY_WX_BALANCE).remove(KEY_WX_SUBSIDY)
+            .remove(KEY_WX_CUST_ID).remove(KEY_WX_CUST_CODE)
+            .remove(KEY_WX_BOUND)
+        for (k in sp.all.keys) {
+            if (k == KEY_WX_TRADES || k.startsWith(KEY_WX_TRADES + "_")) e.remove(k)
+        }
+        e.apply()
+    }
+
     /** 清课表（保留登录与设置）。 */
     fun clearTimetable() {
         val e = sp.edit()
@@ -452,6 +551,22 @@ class Store(c: Context) {
         private const val KEY_XG_PASS = "xg_pass"
         private const val KEY_XG_REMEMBER = "xg_remember"
         private const val KEY_XG_DENIED = "xg_denied"
+        private const val KEY_WX_SESSION = "wx_session"
+        private const val KEY_WX_KEY = "wx_key"
+        private const val KEY_WX_DEVICE = "wx_device"
+        private const val KEY_WX_MOBILE = "wx_mobile"
+        private const val KEY_WX_NAME = "wx_name"
+        private const val KEY_WX_NO = "wx_no"
+        private const val KEY_WX_SCHOOL = "wx_school"
+        private const val KEY_WX_CARD = "wx_card"
+        private const val KEY_WX_BALANCE = "wx_balance"
+        private const val KEY_WX_SUBSIDY = "wx_subsidy"
+        private const val KEY_WX_TRADES = "wx_trades"
+        private const val KEY_WX_TRADES_AT = "wx_trades_at"
+        private const val KEY_WX_BOUND = "wx_bound"
+        private const val KEY_WX_DEV_ID = "wx_dev_id"
+        private const val KEY_WX_CUST_ID = "wx_cust_id"
+        private const val KEY_WX_CUST_CODE = "wx_cust_code"
         private const val KEY_SECTION_COUNT = "section_count"
         private const val KEY_FIRST_START = "first_start"
         private const val KEY_SCHEDULE = "schedule_json"

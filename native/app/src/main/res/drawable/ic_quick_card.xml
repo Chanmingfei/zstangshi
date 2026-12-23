@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 一卡通：圆角卡片（卡面描边 + 磁条横线 + 左下方卡号短横线） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path
+        android:pathData="M5.4,5.2h13.2a3,3 0 0 1 3,3v7.6a3,3 0 0 1 -3,3H5.4a3,3 0 0 1 -3,-3V8.2a3,3 0 0 1 3,-3z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.7"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M2.4,9.6h19.2"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.7" />
+    <path
+        android:pathData="M6.4,15.1h4.4"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M15.6,15.1h2.2"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round" />
+</vector>

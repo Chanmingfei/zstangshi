@@ -43,9 +43,10 @@
 > no AndroidX, no Gradle, zero third-party runtime dependencies.
 > One command builds an installable package: `bash native/build.sh`.
 >
-> **Current**: Standard **v4.1.9** (78) · HarmonyOS **v4.1.16-harmony** (77).
-> New in this release: the launcher icon is replaced with the school's new emblem (white margin cropped, transparent rounded corners).
-> All v4.1.8 features are retained.
+> **Current**: Standard **v4.3.2** (88) · HarmonyOS **v4.1.16-harmony** (77).
+> New in this release: Wanmei Campus card (SMS login, balance, monthly transaction history, Alipay campus code, ICBC recharge guide)
+> and bathhouse booking (room availability, reservations, persistent verification-code notification, time/amount limits).
+> The home page adds a "一卡通/浴室预约" entry.
 
 ---
 
@@ -69,7 +70,7 @@ Pick the package that matches your OS.
 | Your device | Download | How to verify |
 | --- | --- | --- |
 | **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
-| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.9)**<br>`zstangshi-v4.1.9.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
+| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.3.2)**<br>`zstangshi-v4.3.2.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
 
 The latest builds are always at <https://github.com/Chanmingfei/zstangshi/releases/latest>.
 
@@ -84,13 +85,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 | | Standard | HarmonyOS |
 | --- | --- | --- |
 | Features | all | all |
-| Version | 4.1.9 (78) | 4.1.16-harmony (77) |
+| Version | 4.3.2 (88) | 4.1.16-harmony (77) |
 | Launcher name | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
 | Live Updates | Android 16 protocol | **protocol + persistent-countdown fallback** |
 | HarmonyOS login crash | present | fixed |
 | Source | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
-| Size | 4.41 MiB | 2.40 MiB |
+| Size | 5.36 MiB | 2.40 MiB |
 
 > **⚠️ The two builds share a package name but not a signature**, so they cannot overwrite each other.
 > Uninstall the old one first — that also clears the local timetable and login state.
@@ -102,13 +103,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 Verify the download (optional):
 
 ```bash
-sha256sum zstangshi-v4.1.9.apk          # macOS / Linux
-certutil -hashfile zstangshi-v4.1.9.apk SHA256   # Windows
+sha256sum zstangshi-v4.3.2.apk          # macOS / Linux
+certutil -hashfile zstangshi-v4.3.2.apk SHA256   # Windows
 ```
 
 | Package | Size | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.1.9.apk` | 4,624,048 B | `8c1a54e7…e8a2fd9f` |
+| `zstangshi-v4.3.2.apk` | 5,623,634 B | `453ed1a2…66195bb` |
 | `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
 
 ---

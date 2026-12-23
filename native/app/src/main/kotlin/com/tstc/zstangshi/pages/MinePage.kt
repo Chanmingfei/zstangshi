@@ -245,6 +245,34 @@ class MinePage(private val host: Activity, private val store: Store,
             showXuegongDialog()
         }))
 
+        // ── 校园卡（完美校园）：余额 / 消费流水 / 支付宝校园码直达 ──
+        val wxCard = card()
+        wxCard.addView(sectionTitle("校园卡（完美校园）"))
+        val wxLogged = store.wanxiaoLoggedIn()
+        val wxWho = if (wxLogged) {
+            val n = store.wanxiaoName()
+            val m = store.wanxiaoMobile()
+            if (n.isNotEmpty()) n else if (m.length == 11) maskNo(m) else "已绑定"
+        } else "未绑定"
+        wxCard.addView(item("余额与消费记录", wxWho, View.OnClickListener {
+            com.tstc.zstangshi.CampusCardActivity.open(host)
+        }))
+        wxCard.addView(item("打开支付宝校园码", "与官方 App 并存", View.OnClickListener {
+            com.tstc.zstangshi.wanxiao.WanxiaoClient.openAlipayCampusCode(host)
+        }))
+        if (wxLogged) {
+            wxCard.addView(item("解绑完美校园", "清除本地凭据", View.OnClickListener {
+                ConfirmDialog.show(host, "解绑完美校园",
+                    "解绑后本地余额与消费记录会清空，确定吗？", "取消", "解绑",
+                    Runnable {
+                        store.clearWanxiao()
+                        com.tstc.zstangshi.notif.BathCodeNotification.cancelAll(host)
+                        build()
+                        Toast.makeText(host, "已解绑", Toast.LENGTH_SHORT).show()
+                    })
+            }))
+        }
+
         // ── 外观（三联段控，跟底栏一套胶囊动效） ──
         val look = card()
         look.addView(sectionTitle("外观"))

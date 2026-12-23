@@ -42,8 +42,8 @@
 > 纯 Android framework 手写，不引 androidx、不引 Gradle、运行时零第三方依赖，
 > 一条 `bash native/build.sh` 直接出可安装包。
 >
-> **当前版本**：标准版 **v4.1.9**（78）· 鸿蒙专版 **v4.1.16-harmony**（77）·
-> 桌面图标更换为新校徽（裁掉白边、圆角外透明）；功能与 v4.1.8 一致，保留推荐课表学年学期筛选 / 导入课表、学工记住密码等全部能力。
+> **当前版本**：标准版 **v4.3.2**（88）· 鸿蒙专版 **v4.1.16-harmony**（77）·
+> 新增完美校园「一卡通」（短信登录 / 余额 / 交易明细按月查询 / 支付宝校园码 / 工行充值引导）与约澡（澡堂使用情况 / 预约 / 验证码常驻通知 / 限时限额），首页新增「一卡通/浴室预约」入口。
 
 ---
 
@@ -67,7 +67,7 @@
 | 你的设备 | 下载 | 认准这些标识 |
 | --- | --- | --- |
 | **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.1.9)**<br>`zstangshi-v4.1.9.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.3.2)**<br>`zstangshi-v4.3.2.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
 
 最新版永远在 <https://github.com/Chanmingfei/zstangshi/releases/latest>。
 
@@ -85,13 +85,13 @@
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 功能 | 全部 | 全部 |
-| 版本 | 4.1.9（78） | 4.1.16-harmony（77） |
+| 版本 | 4.3.2（88） | 4.1.16-harmony（77） |
 | 桌面名 | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（故意相同，保留课表与登录态） |
 | 课程实况窗 | Android 实况通知协议 | **实况窗协议 + 常驻倒计时双档降级** |
 | 鸿蒙登录兼容 | 会闪退 | 已修复 |
 | 源码 | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
-| 体积 | 4.41 MiB | 2.40 MiB |
+| 体积 | 5.36 MiB | 2.40 MiB |
 
 ### 安装
 
@@ -109,13 +109,13 @@
 校验下载完整性（可选）：
 
 ```bash
-certutil -hashfile zstangshi-v4.1.9.apk SHA256   # Windows
-sha256sum zstangshi-v4.1.9.apk                   # macOS / Linux
+certutil -hashfile zstangshi-v4.3.2.apk SHA256   # Windows
+sha256sum zstangshi-v4.3.2.apk                   # macOS / Linux
 ```
 
 | 包 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.1.9.apk` | 4,624,048 B | `8c1a54e7…e8a2fd9f` |
+| `zstangshi-v4.3.2.apk` | 5,623,634 B | `453ed1a2…66195bb` |
 | `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
 
 ---

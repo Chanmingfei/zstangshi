@@ -40,6 +40,12 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="alipays" />
         </intent>
+        <!-- 校园卡「一卡通充值」：拉起工商银行 App（com.icbc.androidclient://startType=...） -->
+        <package android:name="com.icbc" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="com.icbc.androidclient" />
+        </intent>
     </queries>
 
     <application
@@ -108,6 +114,14 @@
              同样走 AppTheme.SlidePage，进出场与其它二级页一致 -->
         <activity
             android:name=".BusActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 校园卡（完美校园）：余额 / 消费流水 / 支付宝校园码直达 -->
+        <activity
+            android:name=".CampusCardActivity"
             android:exported="false"
             android:theme="@style/AppTheme.SlidePage"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"

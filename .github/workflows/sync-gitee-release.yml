@@ -22,7 +22,8 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     # 海外 runner 到 gitee.com 的链路偏慢，留足时间
-    timeout-minutes: 40
+    # 脚本单轮最多 3 次上传重试（每次写超时约 5 分钟），超时需覆盖完整重试轮次
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:

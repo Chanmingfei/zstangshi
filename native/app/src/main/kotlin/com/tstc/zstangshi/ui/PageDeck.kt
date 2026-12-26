@@ -63,6 +63,13 @@ open class PageDeck(c: Context) : ViewGroup(c) {
         return pages.get(slot)
     }
 
+    /** 原地换肤时清空所有槽位，随后由调用方按新主题重建。 */
+    fun clearPages() {
+        cancelAnimation()
+        for (i in 0 until pages.size()) removeView(pages.valueAt(i))
+        pages.clear()
+    }
+
     /** 立即把整条带挪到某个位置（可小数，用于跟手拖动）。 */
     fun jumpTo(pos: Float) {
         position = pos

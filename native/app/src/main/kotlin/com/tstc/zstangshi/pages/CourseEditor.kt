@@ -21,6 +21,8 @@ import com.tstc.zstangshi.ui.Sheet
 import com.tstc.zstangshi.widget.TodayWidget
 import java.util.Collections
 import java.util.LinkedHashSet
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * 课程编辑器（新增 / 编辑 / 删除）。
@@ -107,14 +109,14 @@ class CourseEditor private constructor() {
             title.text = if (creating) "新增课程" else "编辑课程"
             title.setTextSize(17f)
             title.typeface = Typeface.DEFAULT_BOLD
-            title.setTextColor(host.getColor(R.color.text_primary))
+            title.setTextColor(ThemeColors.color(host, R.color.text_primary))
             head.addView(title, LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
             val close = TextView(host)
             close.text = "✕"
             close.setTextSize(15f)
-            close.setTextColor(host.getColor(R.color.text_tertiary))
+            close.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
             close.setPadding(dp * 12, dp * 6, dp * 12, dp * 6)
             head.addView(close)
             card.addView(head)
@@ -180,7 +182,7 @@ class CourseEditor private constructor() {
             val toValue = valueRow(host, "第 " + endSection[0] + " 节")
             val timeHint = TextView(host)
             timeHint.setTextSize(12f)
-            timeHint.setTextColor(host.getColor(R.color.text_tertiary))
+            timeHint.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
             timeHint.gravity = Gravity.CENTER
 
             val secOpts = Array(ScheduleSettings.MAX_SECTIONS) { i -> "第 " + (i + 1) + " 节" }
@@ -228,7 +230,7 @@ class CourseEditor private constructor() {
             body.addView(label(host, "上课周次"))
             val weekHint = TextView(host)
             weekHint.setTextSize(11.5f)
-            weekHint.setTextColor(host.getColor(R.color.text_tertiary))
+            weekHint.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
 
             val weekBox = LinearLayout(host)
             weekBox.orientation = LinearLayout.VERTICAL
@@ -333,7 +335,7 @@ class CourseEditor private constructor() {
                 del.setTextSize(14f)
                 del.gravity = Gravity.CENTER
                 del.setTextColor(0xFFE0533F.toInt())
-                del.background = round(host.getColor(R.color.bg_sunken), dp * 12)
+                del.background = round(ThemeColors.color(host, R.color.bg_sunken), dp * 12)
                 del.setOnClickListener {
                     OptionSheet.confirm(host, "删除这门课？",
                             target.name + "\n只会删掉当前的这一个时段，其他时段的课还在。",
@@ -350,8 +352,8 @@ class CourseEditor private constructor() {
             cancel.text = "取消"
             cancel.setTextSize(14f)
             cancel.gravity = Gravity.CENTER
-            cancel.setTextColor(host.getColor(R.color.text_secondary))
-            cancel.background = round(host.getColor(R.color.bg_sunken), dp * 12)
+            cancel.setTextColor(ThemeColors.color(host, R.color.text_secondary))
+            cancel.background = round(ThemeColors.color(host, R.color.bg_sunken), dp * 12)
             cancel.setOnClickListener {
                 holder[0]?.dismiss()
             }
@@ -365,7 +367,7 @@ class CourseEditor private constructor() {
             saveBtn.typeface = Typeface.DEFAULT_BOLD
             saveBtn.gravity = Gravity.CENTER
             saveBtn.setTextColor(0xFFFFFFFF.toInt())
-            saveBtn.background = round(host.getColor(R.color.brand), dp * 12)
+            saveBtn.background = round(ThemeColors.resolve(host, R.color.brand), dp * 12)
             saveBtn.setOnClickListener {
                 val nm = name.text.toString().trim()
                 if (nm.isEmpty()) {
@@ -455,9 +457,9 @@ class CourseEditor private constructor() {
             val dp = Math.round(host.resources.displayMetrics.density)
             val g = GradientDrawable()
             g.cornerRadius = (dp * 10).toFloat()
-            g.setColor(host.getColor(if (on) R.color.brand else R.color.bg_sunken))
+            g.setColor(if (on) ThemeColors.resolve(host, R.color.brand) else ThemeColors.color(host, R.color.bg_sunken))
             v.background = g
-            v.setTextColor(if (on) 0xFFFFFFFF.toInt() else host.getColor(R.color.text_secondary))
+            v.setTextColor(if (on) 0xFFFFFFFF.toInt() else ThemeColors.color(host, R.color.text_secondary))
             v.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
 
@@ -467,10 +469,10 @@ class CourseEditor private constructor() {
             v.text = text
             v.setTextSize(12f)
             v.gravity = Gravity.CENTER
-            v.setTextColor(host.getColor(R.color.brand))
+            v.setTextColor(ThemeColors.resolve(host, R.color.brand))
             val g = GradientDrawable()
             g.cornerRadius = (dp * 10).toFloat()
-            g.setColor(host.getColor(R.color.brand_soft))
+            g.setColor(ThemeColors.resolve(host, R.color.brand_soft))
             v.background = g
             v.setOnClickListener { onClick.run() }
             return v
@@ -482,7 +484,7 @@ class CourseEditor private constructor() {
             v.text = s
             v.setTextSize(12f)
             v.typeface = Typeface.DEFAULT_BOLD
-            v.setTextColor(host.getColor(R.color.text_secondary))
+            v.setTextColor(ThemeColors.color(host, R.color.text_secondary))
             v.setPadding(dp * 2, dp * 14, 0, dp * 6)
             return v
         }
@@ -491,11 +493,11 @@ class CourseEditor private constructor() {
             val dp = Math.round(host.resources.displayMetrics.density)
             val e = EditText(host)
             e.hint = hint
-            e.setHintTextColor(host.getColor(R.color.text_tertiary))
-            e.setTextColor(host.getColor(R.color.text_primary))
+            e.setHintTextColor(ThemeColors.color(host, R.color.text_tertiary))
+            e.setTextColor(ThemeColors.color(host, R.color.text_primary))
             e.setTextSize(14.5f)
             e.setText(if (value == null) "" else value)
-            e.background = host.getDrawable(R.drawable.input_bg)
+            ThemeRecolor.setBackground(e, host, R.drawable.input_bg)
             e.setPadding(dp * 12, dp * 11, dp * 12, dp * 11)
             e.setSingleLine(true)
             return e
@@ -506,8 +508,8 @@ class CourseEditor private constructor() {
             val v = TextView(host)
             v.text = value
             v.setTextSize(14.5f)
-            v.setTextColor(host.getColor(R.color.text_primary))
-            v.background = host.getDrawable(R.drawable.input_bg)
+            v.setTextColor(ThemeColors.color(host, R.color.text_primary))
+            ThemeRecolor.setBackground(v, host, R.drawable.input_bg)
             v.setPadding(dp * 12, dp * 11, dp * 12, dp * 11)
             v.setSingleLine(true)
             return v
@@ -528,7 +530,7 @@ class CourseEditor private constructor() {
             g.setSize(Math.round(30 * d), Math.round(30 * d))
             g.setColor(host.getColor(courseColor(index)))
             if (selected) {
-                g.setStroke(Math.round(2.5f * d), host.getColor(R.color.text_primary))
+                g.setStroke(Math.round(2.5f * d), ThemeColors.color(host, R.color.text_primary))
             }
             return g
         }

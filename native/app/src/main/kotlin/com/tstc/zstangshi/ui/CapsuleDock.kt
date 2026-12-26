@@ -1,7 +1,6 @@
 package com.tstc.zstangshi.ui
 
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BlendMode
 import android.graphics.Canvas
@@ -544,7 +543,7 @@ open class CapsuleDock @JvmOverloads constructor(
                 snap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
             }
             // 垫一层不透明页面底色，快照边缘 / 空隙处不会透出透明像素
-            snap!!.eraseColor(getColor(R.color.bg_page))
+            snap!!.eraseColor(ThemeColors.color(context, R.color.bg_page))
             val locD = IntArray(2)
             getLocationInWindow(locD)
             val locS = IntArray(2)
@@ -691,11 +690,10 @@ open class CapsuleDock @JvmOverloads constructor(
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0 || h <= 0) return
-        val night = (resources.configuration.uiMode
-                and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val night = ThemeColors.isNight(context)
 
-        val ink = getColor(R.color.text_primary)
-        val sub = getColor(R.color.text_tertiary)
+        val ink = ThemeColors.color(context, R.color.text_primary)
+        val sub = ThemeColors.color(context, R.color.text_tertiary)
 
         ensureGlass()
         captureIfNeeded()
@@ -757,7 +755,7 @@ open class CapsuleDock @JvmOverloads constructor(
         val fm = textPaint.fontMetrics
         val textH = fm.descent - fm.ascent
         val top = cy - (iconSize + gap + textH) / 2f
-        val inkColor = if (night) 0xFFF2F5FA.toInt() else ink
+        val inkColor = ThemeColors.color(context, R.color.text_primary)
         textPaint.setColor(sub)
         textPaint.setTypeface(Typeface.DEFAULT)
         for (i in LABELS.indices) {

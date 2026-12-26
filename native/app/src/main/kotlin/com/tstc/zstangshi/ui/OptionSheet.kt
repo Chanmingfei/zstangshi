@@ -15,6 +15,7 @@ import android.widget.TextView
 import com.tstc.zstangshi.R
 
 import java.util.Locale
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 统一样式的选择列表（替代系统的 AlertDialog.setItems）。
@@ -45,7 +46,7 @@ object OptionSheet {
         t.setText(title)
         t.setTextSize(15f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.setPadding(dp * 2, dp * 4, 0, dp * 10)
         box.addView(t)
 
@@ -55,11 +56,11 @@ object OptionSheet {
             input.hint = "输入关键字筛选（共 " + options.size + " 项）"
             input.setTextSize(13f)
             input.isSingleLine = true
-            input.setTextColor(host.getColor(R.color.text_primary))
-            input.setHintTextColor(host.getColor(R.color.text_tertiary))
+            input.setTextColor(ThemeColors.color(host, R.color.text_primary))
+            input.setHintTextColor(ThemeColors.color(host, R.color.text_tertiary))
             input.setPadding(dp * 12, dp * 10, dp * 12, dp * 10)
             val ig = GradientDrawable()
-            ig.setColor(host.getColor(R.color.bg_sunken))
+            ig.setColor(ThemeColors.color(host, R.color.bg_sunken))
             ig.setCornerRadius((dp * 10).toFloat())
             input.background = ig
             val ilp = LinearLayout.LayoutParams(
@@ -89,14 +90,14 @@ object OptionSheet {
                 row.setPadding(dp * 14, dp * 13, dp * 14, dp * 13)
 
                 val g = GradientDrawable()
-                g.setColor(host.getColor(if (on) R.color.brand_soft else R.color.bg_sunken))
+                g.setColor(if (on) ThemeColors.resolve(host, R.color.brand_soft) else ThemeColors.color(host, R.color.bg_sunken))
                 g.setCornerRadius((dp * 12).toFloat())
                 row.background = g
 
                 val label = TextView(host)
                 label.setText(options[i])
                 label.setTextSize(14.5f)
-                label.setTextColor(host.getColor(if (on) R.color.brand_on_soft else R.color.text_primary))
+                label.setTextColor(if (on) ThemeColors.resolve(host, R.color.brand_on_soft) else ThemeColors.color(host, R.color.text_primary))
                 if (on) label.typeface = Typeface.DEFAULT_BOLD
                 row.addView(
                     label,
@@ -108,7 +109,7 @@ object OptionSheet {
                     tick.setText("✓")
                     tick.setTextSize(14f)
                     tick.typeface = Typeface.DEFAULT_BOLD
-                    tick.setTextColor(host.getColor(R.color.brand))
+                    tick.setTextColor(ThemeColors.resolve(host, R.color.brand))
                     row.addView(tick)
                 }
 
@@ -132,7 +133,7 @@ object OptionSheet {
                 )
                 hint.setTextSize(12f)
                 hint.gravity = Gravity.CENTER
-                hint.setTextColor(host.getColor(R.color.text_tertiary))
+                hint.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
                 hint.setPadding(0, dp * 10, 0, dp * 10)
                 list.addView(hint)
             }
@@ -190,7 +191,7 @@ object OptionSheet {
         t.setText(title)
         t.setTextSize(16f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.setPadding(dp * 2, dp * 4, 0, dp * 8)
         box.addView(t)
 
@@ -198,7 +199,7 @@ object OptionSheet {
         m.setText(message)
         m.setTextSize(13f)
         m.setLineSpacing((dp * 4).toFloat(), 1f)
-        m.setTextColor(host.getColor(R.color.text_secondary))
+        m.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         m.setPadding(dp * 2, 0, 0, dp * 20)
         box.addView(m)
 
@@ -211,9 +212,9 @@ object OptionSheet {
         cancel.setText("取消")
         cancel.setTextSize(14f)
         cancel.gravity = Gravity.CENTER
-        cancel.setTextColor(host.getColor(R.color.text_secondary))
+        cancel.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         val cg = GradientDrawable()
-        cg.setColor(host.getColor(R.color.bg_sunken))
+        cg.setColor(ThemeColors.color(host, R.color.bg_sunken))
         cg.setCornerRadius((dp * 12).toFloat())
         cancel.background = cg
         cancel.setOnClickListener {
@@ -228,7 +229,7 @@ object OptionSheet {
         ok.gravity = Gravity.CENTER
         ok.setTextColor(0xFFFFFFFF.toInt())
         val og = GradientDrawable()
-        og.setColor(if (danger) 0xFFE0533F.toInt() else host.getColor(R.color.brand))
+        og.setColor(if (danger) 0xFFE0533F.toInt() else ThemeColors.resolve(host, R.color.brand))
         og.setCornerRadius((dp * 12).toFloat())
         ok.background = og
         ok.setOnClickListener {

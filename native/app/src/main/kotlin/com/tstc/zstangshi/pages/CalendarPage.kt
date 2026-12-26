@@ -17,6 +17,8 @@ import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.data.Timetable
 import com.tstc.zstangshi.data.WeekMath
 import java.util.Calendar
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * 校历（月历视图，旧版那张日历的还原）。
@@ -44,7 +46,7 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
 
     init {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(if (store.darkNow()) 0xFF0F1520.toInt() else host.getColor(R.color.bg_page))
+        setBackgroundColor(ThemeColors.color(host, R.color.bg_page))
         setPadding(dp(14), dp(10), dp(14), dp(10))
 
         val loaded = store.loadTimetable()
@@ -63,19 +65,19 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
         val card = LinearLayout(host)
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(dp(16), dp(14), dp(16), dp(14))
-        card.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(card, host, R.drawable.card_bg_themed)
 
         val name = TextView(host)
         name.text = if (loaded == null || loaded.semester.name.isEmpty())
             "本学期" else loaded.semester.name
         name.setTextSize(15f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(host.getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(host, R.color.text_primary))
         card.addView(name)
 
         val sub = TextView(host)
         sub.setTextSize(12f)
-        sub.setTextColor(host.getColor(R.color.text_tertiary))
+        sub.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         sub.setPadding(0, dp(5), 0, 0)
         if (!Dates.valid(startDate)) {
             sub.text = "先到「我的」设置开学日期"
@@ -99,7 +101,7 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
         monthLabel = TextView(host)
         monthLabel.setTextSize(16f)
         monthLabel.typeface = Typeface.DEFAULT_BOLD
-        monthLabel.setTextColor(host.getColor(R.color.text_primary))
+        monthLabel.setTextColor(ThemeColors.color(host, R.color.text_primary))
         monthLabel.gravity = Gravity.CENTER
         nav.addView(monthLabel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
@@ -112,8 +114,8 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
         todayBtn.text = "今天"
         todayBtn.setTextSize(12.5f)
         todayBtn.gravity = Gravity.CENTER
-        todayBtn.setTextColor(host.getColor(R.color.brand))
-        todayBtn.background = host.getDrawable(R.drawable.btn_outline)
+        todayBtn.setTextColor(ThemeColors.resolve(host, R.color.brand))
+        ThemeRecolor.setBackground(todayBtn, host, R.drawable.btn_outline)
         todayBtn.setOnClickListener { backToToday() }
         val tlp = LinearLayout.LayoutParams(dp(56), dp(30))
         tlp.leftMargin = dp(4)
@@ -129,7 +131,7 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
             t.text = s
             t.setTextSize(11.5f)
             t.gravity = Gravity.CENTER
-            t.setTextColor(host.getColor(R.color.text_tertiary))
+            t.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
             week.addView(t, LinearLayout.LayoutParams(0, dp(26), 1f))
         }
         addView(week)
@@ -146,10 +148,10 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
         // ── 选中那天 ──
         dayInfo = TextView(host)
         dayInfo.setTextSize(12.5f)
-        dayInfo.setTextColor(host.getColor(R.color.text_secondary))
+        dayInfo.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         dayInfo.setLineSpacing(dp(3).toFloat(), 1f)
         dayInfo.setPadding(dp(16), dp(12), dp(16), dp(12))
-        dayInfo.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(dayInfo, host, R.drawable.card_bg_themed)
         val ilp = lp(dp(10))
         ilp.topMargin = dp(10)
         addView(dayInfo, ilp)
@@ -225,7 +227,7 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
         v.text = s
         v.setTextSize(20f)
         v.gravity = Gravity.CENTER
-        v.setTextColor(host.getColor(R.color.text_primary))
+        v.setTextColor(ThemeColors.color(host, R.color.text_primary))
         return v
     }
 
@@ -270,9 +272,9 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
 
         override fun onDraw(canvas: Canvas) {
             val night = page.store.darkNow()
-            val ink = page.host.getColor(R.color.text_primary)
-            val dim = page.host.getColor(R.color.text_tertiary)
-            val brand = page.host.getColor(R.color.brand)
+            val ink = ThemeColors.color(page.host, R.color.text_primary)
+            val dim = ThemeColors.color(page.host, R.color.text_tertiary)
+            val brand = ThemeColors.resolve(page.host, R.color.brand)
 
             val c = Calendar.getInstance()
             c.set(page.year, page.month - 1, 1)
@@ -300,7 +302,7 @@ class CalendarPage(private val host: Activity, private val store: Store) : Linea
                 if (isPicked || isToday) {
                     rect.set(left + cw * 0.16f, top + ch * 0.14f,
                             left + cw * 0.84f, top + ch * 0.74f)
-                    p.setColor(if (isPicked) brand else (if (night) 0x2EFFFFFF else 0x1A0062CC))
+                    p.setColor(if (isPicked) brand else com.tstc.zstangshi.ui.alphaBrand(page.host, 0.10f))
                     canvas.drawRoundRect(rect, 13 * density, 13 * density, p)
                 }
 

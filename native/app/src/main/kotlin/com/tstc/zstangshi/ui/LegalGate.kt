@@ -13,6 +13,7 @@ import android.widget.TextView
 import com.tstc.zstangshi.LegalActivity
 import com.tstc.zstangshi.R
 import com.tstc.zstangshi.data.Store
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 首次启动的《用户协议》《隐私政策》同意弹窗。
@@ -44,7 +45,7 @@ object LegalGate {
         card.isClickable = true
         card.setPadding(dp * 22, dp * 22, dp * 22, dp * 16)
         val bg = GradientDrawable()
-        bg.setColor(host.getColor(R.color.bg_surface))
+        bg.setColor(ThemeColors.color(host, R.color.bg_surface))
         bg.cornerRadius = dp * 20f
         card.background = bg
         card.elevation = dp * 12f
@@ -54,7 +55,7 @@ object LegalGate {
         title.text = "用户协议与隐私政策"
         title.setTextSize(18f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(host.getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(host, R.color.text_primary))
         title.includeFontPadding = false
         card.addView(title)
 
@@ -66,7 +67,7 @@ object LegalGate {
                 "涉及的成绩、一卡通等数据均来自你本人有权访问的学校系统或第三方平台，仅作本地查询展示。\n\n" +
                 "使用前，请你阅读并同意以下文档："
         body.setTextSize(13.5f)
-        body.setTextColor(host.getColor(R.color.text_secondary))
+        body.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         body.setLineSpacing(dp * 3.5f, 1f)
         val blp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -89,7 +90,7 @@ object LegalGate {
         val note = TextView(host)
         note.text = "点击「同意并继续」即表示你已阅读并同意上述协议的全部内容；如不同意，请点击「不同意并退出」。"
         note.setTextSize(11.5f)
-        note.setTextColor(host.getColor(R.color.text_tertiary))
+        note.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         note.setLineSpacing(dp * 2.5f, 1f)
         val nlp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -99,7 +100,7 @@ object LegalGate {
 
         // 主按钮：同意并继续
         val ok = button(host, dp, "同意并继续",
-            host.getColor(R.color.brand), 0xFFFFFFFF.toInt(), true)
+            ThemeColors.resolve(host, R.color.brand), 0xFFFFFFFF.toInt(), true)
         ok.setOnClickListener {
             Store(host).acceptLegal()
             root.removeView(overlay)
@@ -113,7 +114,7 @@ object LegalGate {
 
         // 次按钮：不同意并退出
         val no = button(host, dp, "不同意并退出",
-            host.getColor(R.color.bg_sunken), host.getColor(R.color.text_secondary), false)
+            ThemeColors.color(host, R.color.bg_sunken), ThemeColors.color(host, R.color.text_secondary), false)
         no.setOnClickListener { host.finishAffinity() }
         val noLp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -144,11 +145,11 @@ object LegalGate {
         v.text = "$label  ›"
         v.setTextSize(14f)
         v.typeface = Typeface.DEFAULT_BOLD
-        v.setTextColor(host.getColor(R.color.brand))
+        v.setTextColor(ThemeColors.resolve(host, R.color.brand))
         v.gravity = Gravity.CENTER_VERTICAL
         v.setPadding(dp * 14, dp * 11, dp * 14, dp * 11)
         val g = GradientDrawable()
-        g.setColor(host.getColor(R.color.brand_soft))
+        g.setColor(ThemeColors.resolve(host, R.color.brand_soft))
         g.cornerRadius = dp * 12f
         v.background = g
         v.isClickable = true

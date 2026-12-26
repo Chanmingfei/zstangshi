@@ -22,6 +22,7 @@ import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.jw.Auth
 import com.tstc.zstangshi.jw.JwSession
 import com.tstc.zstangshi.ui.LegalGate
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 冷启动的第一屏（加载页）——只做品牌展示，不再在这里等教务。
@@ -61,7 +62,7 @@ class SplashActivity : BaseActivity() {
         name.setText(R.string.app_name)
         name.setTextSize(22f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         name.gravity = Gravity.CENTER
         name.letterSpacing = 0.04f
         val nlp = LinearLayout.LayoutParams(
@@ -73,7 +74,7 @@ class SplashActivity : BaseActivity() {
         val slogan = TextView(this)
         slogan.text = "唐山师范学院 · 教务数据随身看"
         slogan.setTextSize(12.5f)
-        slogan.setTextColor(getColor(R.color.text_secondary))
+        slogan.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         slogan.gravity = Gravity.CENTER
         val slp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -88,7 +89,7 @@ class SplashActivity : BaseActivity() {
             val dot = View(this)
             val c = GradientDrawable()
             c.shape = GradientDrawable.OVAL
-            c.setColor(getColor(R.color.brand))
+            c.setColor(ThemeColors.resolve(this, R.color.brand))
             dot.background = c
             dot.alpha = 0.24f
             val dlp2 = LinearLayout.LayoutParams(dp(6), dp(6))
@@ -105,7 +106,7 @@ class SplashActivity : BaseActivity() {
         val hasSaved = store.user().isNotEmpty() && store.pass().isNotEmpty()
         val status = TextView(this)
         status.setTextSize(11.5f)
-        status.setTextColor(getColor(R.color.text_tertiary))
+        status.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         status.gravity = Gravity.CENTER
         status.text = when {
             !LegalGate.accepted(this) -> "请先阅读并同意协议"

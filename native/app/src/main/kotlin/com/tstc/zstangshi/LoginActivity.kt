@@ -24,6 +24,8 @@ import com.tstc.zstangshi.jw.Auth
 import com.tstc.zstangshi.jw.JwSession
 import com.tstc.zstangshi.ui.Checks
 import com.tstc.zstangshi.widget.TodayWidget
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * 登录页。
@@ -103,7 +105,7 @@ class LoginActivity : BaseActivity() {
         name.setText(R.string.app_name)
         name.setTextSize(21.5f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         name.gravity = Gravity.CENTER
         name.letterSpacing = 0.04f
         val nlp = LinearLayout.LayoutParams(
@@ -114,7 +116,7 @@ class LoginActivity : BaseActivity() {
         val slogan = TextView(this)
         slogan.text = "唐山师范学院 · 教务数据随身看"
         slogan.setTextSize(12.5f)
-        slogan.setTextColor(getColor(R.color.text_secondary))
+        slogan.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         slogan.gravity = Gravity.CENTER
         val slp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -128,7 +130,7 @@ class LoginActivity : BaseActivity() {
             val dot = View(this)
             val c = GradientDrawable()
             c.shape = GradientDrawable.OVAL
-            c.setColor(getColor(R.color.brand))
+            c.setColor(ThemeColors.resolve(this, R.color.brand))
             dot.background = c
             dot.alpha = 0.24f
             val dlp2 = LinearLayout.LayoutParams(dpInt(6), dpInt(6))
@@ -144,7 +146,7 @@ class LoginActivity : BaseActivity() {
         val status = TextView(this)
         status.text = "自动登录中"
         status.setTextSize(11.5f)
-        status.setTextColor(getColor(R.color.text_tertiary))
+        status.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         status.gravity = Gravity.CENTER
         val stlp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -237,7 +239,7 @@ class LoginActivity : BaseActivity() {
         name.setText(R.string.app_name)
         name.setTextSize(21f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         name.letterSpacing = 0.04f
         name.gravity = Gravity.CENTER
         name.setPadding(0, dpInt(8), 0, 0)
@@ -246,7 +248,7 @@ class LoginActivity : BaseActivity() {
         val slogan = TextView(this)
         slogan.text = "唐山师范学院 · 教务数据随身看"
         slogan.setTextSize(12.5f)
-        slogan.setTextColor(getColor(R.color.text_secondary))
+        slogan.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         slogan.gravity = Gravity.CENTER
         slogan.setPadding(0, dpInt(4), 0, dpInt(14))
         brand.addView(slogan)
@@ -260,17 +262,17 @@ class LoginActivity : BaseActivity() {
         val card = LinearLayout(this)
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(dpInt(16), dpInt(14), dpInt(16), dpInt(14))
-        card.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(card, this, R.drawable.card_bg_themed)
         card.elevation = dpInt(2).toFloat()
 
         card.addView(fieldLabel("学号"))
         idInput = EditText(this)
         idInput.hint = "10-12 位学号"
-        idInput.setHintTextColor(getColor(R.color.text_tertiary))
-        idInput.setTextColor(getColor(R.color.text_primary))
+        idInput.setHintTextColor(ThemeColors.color(this, R.color.text_tertiary))
+        idInput.setTextColor(ThemeColors.color(this, R.color.text_primary))
         idInput.setTextSize(15f)
         idInput.inputType = InputType.TYPE_CLASS_NUMBER
-        idInput.background = getDrawable(R.drawable.input_bg)
+        ThemeRecolor.setBackground(idInput, this, R.drawable.input_bg)
         idInput.setPadding(dpInt(14), dpInt(11), dpInt(14), dpInt(11))
         idInput.isSingleLine = true
         idInput.setText(store.user())
@@ -287,13 +289,13 @@ class LoginActivity : BaseActivity() {
         val pwdRow = LinearLayout(this)
         pwdRow.orientation = LinearLayout.HORIZONTAL
         pwdRow.gravity = Gravity.CENTER_VERTICAL
-        pwdRow.background = getDrawable(R.drawable.input_bg)
+        ThemeRecolor.setBackground(pwdRow, this, R.drawable.input_bg)
         pwdRow.setPadding(dpInt(14), 0, dpInt(6), 0)
 
         pwdInput = EditText(this)
         pwdInput.hint = "教务系统密码"
-        pwdInput.setHintTextColor(getColor(R.color.text_tertiary))
-        pwdInput.setTextColor(getColor(R.color.text_primary))
+        pwdInput.setHintTextColor(ThemeColors.color(this, R.color.text_tertiary))
+        pwdInput.setTextColor(ThemeColors.color(this, R.color.text_primary))
         pwdInput.setTextSize(15f)
         // 注意顺序：setSingleLine 会重置输入类型、清掉密码掩码（默认变明文），
         // 必须先调它，最后才设密码类型，保证初始就是密文、和眼睛初始图标一致
@@ -388,7 +390,7 @@ class LoginActivity : BaseActivity() {
         submit.typeface = Typeface.DEFAULT_BOLD
         submit.gravity = Gravity.CENTER
         submit.setTextColor(0xFFFFFFFF.toInt())
-        submit.background = getDrawable(R.drawable.btn_primary)
+        ThemeRecolor.setBackground(submit, this, R.drawable.btn_primary)
         submit.setPadding(0, dpInt(12), 0, dpInt(12))
         val slp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -407,7 +409,7 @@ class LoginActivity : BaseActivity() {
         val alt = LinearLayout(this)
         alt.orientation = LinearLayout.HORIZONTAL
         alt.gravity = Gravity.CENTER_VERTICAL
-        alt.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(alt, this, R.drawable.card_bg_themed)
         alt.setPadding(dpInt(14), dpInt(14), dpInt(14), dpInt(14))
         alt.isClickable = true
         alt.setOnClickListener {
@@ -422,9 +424,9 @@ class LoginActivity : BaseActivity() {
         altIcon.setTextSize(18f)
         altIcon.typeface = Typeface.DEFAULT_BOLD
         altIcon.gravity = Gravity.CENTER
-        altIcon.setTextColor(getColor(R.color.brand))
+        altIcon.setTextColor(ThemeColors.resolve(this, R.color.brand))
         val iconBg = GradientDrawable()
-        iconBg.setColor(getColor(R.color.brand_soft))
+        iconBg.setColor(ThemeColors.resolve(this, R.color.brand_soft))
         iconBg.cornerRadius = dpInt(10).toFloat()
         altIcon.background = iconBg
         alt.addView(altIcon, LinearLayout.LayoutParams(dpInt(36), dpInt(36)))
@@ -439,12 +441,12 @@ class LoginActivity : BaseActivity() {
         altTitle.text = "仅登录学工系统"
         altTitle.setTextSize(14f)
         altTitle.typeface = Typeface.DEFAULT_BOLD
-        altTitle.setTextColor(getColor(R.color.text_primary))
+        altTitle.setTextColor(ThemeColors.color(this, R.color.text_primary))
         altText.addView(altTitle)
         val altDesc = TextView(this)
         altDesc.text = "奖助贷 · 请假 · 综合素质"
         altDesc.setTextSize(11f)
-        altDesc.setTextColor(getColor(R.color.text_tertiary))
+        altDesc.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         altDesc.setPadding(0, dpInt(2), 0, 0)
         altText.addView(altDesc)
         alt.addView(altText, altTextLp)
@@ -452,7 +454,7 @@ class LoginActivity : BaseActivity() {
         val altArrow = TextView(this)
         altArrow.text = "›"
         altArrow.setTextSize(22f)
-        altArrow.setTextColor(getColor(R.color.text_tertiary))
+        altArrow.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         alt.addView(altArrow)
 
         val altLp = LinearLayout.LayoutParams(
@@ -465,7 +467,7 @@ class LoginActivity : BaseActivity() {
         val bus = LinearLayout(this)
         bus.orientation = LinearLayout.HORIZONTAL
         bus.gravity = Gravity.CENTER_VERTICAL
-        bus.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(bus, this, R.drawable.card_bg_themed)
         bus.setPadding(dpInt(14), dpInt(14), dpInt(14), dpInt(14))
         bus.isClickable = true
         bus.setOnClickListener {
@@ -477,9 +479,9 @@ class LoginActivity : BaseActivity() {
         // 图标与实时公交入口同款：brand_soft 圆角底 + 品牌色公交正面
         val busIcon = ImageView(this)
         busIcon.setImageResource(R.drawable.ic_quick_bus)
-        busIcon.setColorFilter(getColor(R.color.brand))
+        busIcon.setColorFilter(ThemeColors.resolve(this, R.color.brand))
         val busBg = GradientDrawable()
-        busBg.setColor(getColor(R.color.brand_soft))
+        busBg.setColor(ThemeColors.resolve(this, R.color.brand_soft))
         busBg.cornerRadius = dpInt(10).toFloat()
         busIcon.background = busBg
         busIcon.setPadding(dpInt(8), dpInt(8), dpInt(8), dpInt(8))
@@ -495,12 +497,12 @@ class LoginActivity : BaseActivity() {
         busTitle.text = "仅使用实时公交"
         busTitle.setTextSize(14f)
         busTitle.typeface = Typeface.DEFAULT_BOLD
-        busTitle.setTextColor(getColor(R.color.text_primary))
+        busTitle.setTextColor(ThemeColors.color(this, R.color.text_primary))
         busText.addView(busTitle)
         val busDesc = TextView(this)
         busDesc.text = "附近站点与到站时间"
         busDesc.setTextSize(11f)
-        busDesc.setTextColor(getColor(R.color.text_tertiary))
+        busDesc.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         busDesc.setPadding(0, dpInt(2), 0, 0)
         busText.addView(busDesc)
         bus.addView(busText, busTextLp)
@@ -508,7 +510,7 @@ class LoginActivity : BaseActivity() {
         val busArrow = TextView(this)
         busArrow.text = "›"
         busArrow.setTextSize(22f)
-        busArrow.setTextColor(getColor(R.color.text_tertiary))
+        busArrow.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         bus.addView(busArrow)
 
         val busLp = LinearLayout.LayoutParams(
@@ -523,7 +525,7 @@ class LoginActivity : BaseActivity() {
         val skip = TextView(this)
         skip.text = if (store.hasLocal()) "先看看课表 ›" else "暂时不登录，直接进应用 ›"
         skip.setTextSize(13f)
-        skip.setTextColor(getColor(R.color.text_secondary))
+        skip.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         skip.gravity = Gravity.CENTER
         skip.setPadding(0, dpInt(10), 0, 0)
         skip.setOnClickListener { goMain() }
@@ -533,7 +535,7 @@ class LoginActivity : BaseActivity() {
         val note = TextView(this)
         note.text = "RSA 加密传输，仅本机保存"
         note.setTextSize(11f)
-        note.setTextColor(getColor(R.color.text_secondary))
+        note.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         note.gravity = Gravity.CENTER
         note.setPadding(dpInt(8), dpInt(10), dpInt(8), 0)
         page.addView(note)
@@ -569,7 +571,7 @@ class LoginActivity : BaseActivity() {
         v.text = s
         v.setTextSize(12.5f)
         v.typeface = Typeface.DEFAULT_BOLD
-        v.setTextColor(getColor(R.color.text_secondary))
+        v.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         v.setPadding(0, 0, 0, dpInt(6))
         return v
     }

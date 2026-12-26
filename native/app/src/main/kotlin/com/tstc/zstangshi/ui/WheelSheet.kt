@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.tstc.zstangshi.R
 import java.util.Calendar
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 滚轮选择面板（学习 HiSchedule 的「以选为主」）：
@@ -55,7 +56,7 @@ object WheelSheet {
     class WheelFrame(context: Context) : FrameLayout(context) {
         var itemHeight: Float = 52f * resources.displayMetrics.density
         private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = context.getColor(R.color.border_subtle)
+            color = ThemeColors.color(context, R.color.border_subtle)
             strokeWidth = Math.max(1f, resources.displayMetrics.density * 0.5f)
         }
 
@@ -81,7 +82,7 @@ object WheelSheet {
         t.setTextSize(16.5f)
         t.typeface = android.graphics.Typeface.DEFAULT_BOLD
         t.gravity = Gravity.CENTER_HORIZONTAL
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.setPadding(0, dp(host, 2), 0, 0)
         return t
     }
@@ -91,7 +92,7 @@ object WheelSheet {
         n.text = note ?: ""
         n.setTextSize(12.5f)
         n.gravity = Gravity.CENTER_HORIZONTAL
-        n.setTextColor(host.getColor(R.color.text_tertiary))
+        n.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         n.setPadding(dp(host, 4), dp(host, 6), dp(host, 4), 0)
         n.visibility = if (note.isNullOrEmpty()) View.GONE else View.VISIBLE
         return n
@@ -105,7 +106,7 @@ object WheelSheet {
         cancel.text = cancelText
         cancel.setTextSize(15.5f)
         cancel.gravity = Gravity.CENTER
-        cancel.setTextColor(host.getColor(R.color.text_secondary))
+        cancel.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         cancel.setOnClickListener { onCancel() }
         row.addView(cancel, LinearLayout.LayoutParams(0, dp(host, 46), 1f))
 
@@ -114,7 +115,7 @@ object WheelSheet {
         ok.setTextSize(15.5f)
         ok.typeface = android.graphics.Typeface.DEFAULT_BOLD
         ok.gravity = Gravity.CENTER
-        ok.setTextColor(host.getColor(R.color.brand))
+        ok.setTextColor(ThemeColors.resolve(host, R.color.brand))
         ok.setOnClickListener { onOk() }
         row.addView(ok, LinearLayout.LayoutParams(0, dp(host, 46), 1f))
         return row
@@ -126,7 +127,7 @@ object WheelSheet {
         v.gravity = Gravity.CENTER
         v.includeFontPadding = false
         v.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        v.setTextColor(host.getColor(R.color.text_primary))
+        v.setTextColor(ThemeColors.color(host, R.color.text_primary))
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f)
         v.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -406,7 +407,7 @@ object WheelSheet {
             colon.includeFontPadding = false
             colon.gravity = Gravity.CENTER
             colon.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            colon.setTextColor(host.getColor(R.color.text_primary))
+            colon.setTextColor(ThemeColors.color(host, R.color.text_primary))
             inner.addView(colon, LinearLayout.LayoutParams(dp(host, 12),
                 ViewGroup.LayoutParams.MATCH_PARENT))
             inner.addView(w2, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
@@ -428,7 +429,7 @@ object WheelSheet {
         dash.setTextSize(17f)
         dash.includeFontPadding = false
         dash.gravity = Gravity.CENTER
-        dash.setTextColor(host.getColor(R.color.text_primary))
+        dash.setTextColor(ThemeColors.color(host, R.color.text_primary))
         val dlp = LinearLayout.LayoutParams(dp(host, 22), Math.round(itemH * 3))
         timeRow.addView(dash, dlp)
 

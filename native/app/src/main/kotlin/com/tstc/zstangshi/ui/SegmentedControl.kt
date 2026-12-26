@@ -33,9 +33,6 @@ open class SegmentedControl(c: Context, labels: Array<String>, initial: Int) : V
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private val rect = RectF()
-    /** 建的时候记下深浅，动画重绘时不再去读 Store —— 否则点了深色，胶囊滑动的那几帧
-     *  就已经按新配色画了，看起来比整页先变色 */
-    private val night: Boolean
     private val density: Float
     private val radius: Float
     private val inset: Float
@@ -50,7 +47,6 @@ open class SegmentedControl(c: Context, labels: Array<String>, initial: Int) : V
         this.selected = Math.max(0, Math.min(labels.size - 1, initial))
         this.pos = this.selected.toFloat()
         density = c.resources.displayMetrics.density
-        night = com.tstc.zstangshi.data.Store(c).darkNow()
         radius = 13 * density
         inset = 3 * density
 
@@ -97,11 +93,11 @@ open class SegmentedControl(c: Context, labels: Array<String>, initial: Int) : V
         val h = height.toFloat()
         val r = Math.min(radius, h / 2f)
 
-        val night = isNight()
+        val night = ThemeColors.isNight(context)
 
         // 轨道
         rect.set(0f, 0f, w, h)
-        trackPaint.setColor(if (night) 0xFF1A2230.toInt() else 0xFFEDEFF4.toInt())
+        trackPaint.setColor(ThemeColors.color(context, R.color.bg_sunken))
         canvas.drawRoundRect(rect, r, r, trackPaint)
         borderPaint.setColor(if (night) 0x1FFFFFFF else 0x1C14203A)
         val hs = borderPaint.strokeWidth / 2f
@@ -113,7 +109,7 @@ open class SegmentedControl(c: Context, labels: Array<String>, initial: Int) : V
         val left = pos * seg + inset
         val right = (pos + 1) * seg - inset
         rect.set(left, inset, right, h - inset)
-        pillPaint.setColor(resources.getColor(R.color.brand, null))
+        pillPaint.setColor(ThemeColors.resolve(context, R.color.brand))
         val pr = Math.min(r - inset, (h - inset * 2) / 2f)
         canvas.drawRoundRect(rect, pr, pr, pillPaint)
 
@@ -121,7 +117,7 @@ open class SegmentedControl(c: Context, labels: Array<String>, initial: Int) : V
         val fm = textPaint.fontMetrics
         val cy = h / 2f - (fm.ascent + fm.descent) / 2f
         val on = 0xFFFFFFFF.toInt()
-        val off = resources.getColor(R.color.text_secondary, null)
+        val off = ThemeColors.color(context, R.color.text_secondary)
         for (i in labels.indices) {
             val d = Math.abs(i - pos)
             val near = Math.max(0f, 1f - Math.min(1f, d))
@@ -129,10 +125,6 @@ open class SegmentedControl(c: Context, labels: Array<String>, initial: Int) : V
             textPaint.setTypeface(if (near > 0.5f) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
             canvas.drawText(labels[i], seg * (i + 0.5f), cy, textPaint)
         }
-    }
-
-    private fun isNight(): Boolean {
-        return night
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {

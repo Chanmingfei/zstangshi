@@ -12,6 +12,7 @@ import android.widget.TextView
 import com.tstc.zstangshi.R
 import com.tstc.zstangshi.update.AutoCheck
 import com.tstc.zstangshi.update.Updater
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 启动时自动检查到新版本后的提醒弹层。
@@ -42,7 +43,7 @@ object UpdatePrompt {
         title.text = "发现新版本"
         title.setTextSize(16f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(host.getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(host, R.color.text_primary))
         head.addView(title, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
@@ -50,7 +51,7 @@ object UpdatePrompt {
         ver.text = "v" + r.version
         ver.setTextSize(16f)
         ver.typeface = Typeface.DEFAULT_BOLD
-        ver.setTextColor(host.getColor(R.color.brand))
+        ver.setTextColor(ThemeColors.resolve(host, R.color.brand))
         val vlp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         vlp.leftMargin = d(host, 8)
@@ -68,7 +69,7 @@ object UpdatePrompt {
         val meta = TextView(host)
         meta.text = bits.joinToString(" · ")
         meta.setTextSize(12f)
-        meta.setTextColor(host.getColor(R.color.text_tertiary))
+        meta.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         meta.setPadding(d(host, 2), 0, 0, d(host, 8))
         box.addView(meta)
 
@@ -76,7 +77,7 @@ object UpdatePrompt {
         val notes = TextView(host)
         notes.text = UpdateSheet.plainNotes(r.notes)
         notes.setTextSize(12.5f)
-        notes.setTextColor(host.getColor(R.color.text_secondary))
+        notes.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         notes.setLineSpacing(d(host, 3).toFloat(), 1f)
         notes.maxLines = 6
         notes.ellipsize = TextUtils.TruncateAt.END
@@ -133,10 +134,10 @@ object UpdatePrompt {
         if (primary) {
             v.typeface = Typeface.DEFAULT_BOLD
             v.setTextColor(0xFFFFFFFF.toInt())
-            v.background = host.getDrawable(R.drawable.btn_primary)
+            ThemeRecolor.setBackground(v, host, R.drawable.btn_primary)
         } else {
-            v.setTextColor(host.getColor(R.color.text_secondary))
-            v.background = host.getDrawable(R.drawable.btn_outline)
+            v.setTextColor(ThemeColors.color(host, R.color.text_secondary))
+            ThemeRecolor.setBackground(v, host, R.drawable.btn_outline)
         }
         v.isClickable = true
         v.setOnClickListener { onClick() }

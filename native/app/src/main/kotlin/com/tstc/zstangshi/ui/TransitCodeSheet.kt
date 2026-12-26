@@ -17,6 +17,7 @@ import android.widget.Toast
 
 import com.tstc.zstangshi.R
 import com.tstc.zstangshi.bus.TransitCode
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 「打开哪个乘车码」选择层。外观直接复用 [Sheet]（遮罩 / 圆角 / 上滑进场 / 顶部横杠），
@@ -46,7 +47,7 @@ object TransitCodeSheet {
         title.setText("打开哪个乘车码")
         title.setTextSize(15f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(host.getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(host, R.color.text_primary))
         title.setPadding(dp * 2, dp * 4, 0, dp * 10)
         box.addView(title)
 
@@ -74,7 +75,7 @@ object TransitCodeSheet {
             row.gravity = Gravity.CENTER_VERTICAL
             row.setPadding(dp * 14, dp * 12, dp * 14, dp * 12)
             row.background = rounded(
-                host.getColor(if (on) R.color.brand_soft else R.color.bg_sunken),
+                if (on) ThemeColors.resolve(host, R.color.brand_soft) else ThemeColors.color(host, R.color.bg_sunken),
                 dp * 12
             )
 
@@ -85,7 +86,7 @@ object TransitCodeSheet {
             name.setText(TransitCode.label(id))
             name.setTextSize(15f)
             name.typeface = Typeface.DEFAULT_BOLD
-            name.setTextColor(host.getColor(if (on) R.color.brand_on_soft else R.color.text_primary))
+            name.setTextColor(if (on) ThemeColors.resolve(host, R.color.brand_on_soft) else ThemeColors.color(host, R.color.text_primary))
             col.addView(name)
 
             val memo = TextView(host)
@@ -93,7 +94,7 @@ object TransitCodeSheet {
             val text = TransitCode.desc(id) + if (ok) "" else "（未安装）"
             memo.setText(text)
             memo.setTextSize(12f)
-            memo.setTextColor(host.getColor(R.color.text_secondary))
+            memo.setTextColor(ThemeColors.color(host, R.color.text_secondary))
             val mlp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
             )
@@ -135,8 +136,8 @@ object TransitCodeSheet {
         val note = TextView(host)
         note.setText("由于微信限制，暂不提供微信乘车码跳转")
         note.setTextSize(12f)
-        note.setTextColor(host.getColor(R.color.text_tertiary))
-        note.background = rounded(host.getColor(R.color.bg_sunken), dp * 10)
+        note.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
+        note.background = rounded(ThemeColors.color(host, R.color.bg_sunken), dp * 10)
         note.setPadding(dp * 12, dp * 9, dp * 12, dp * 9)
         val nlp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -158,7 +159,7 @@ object TransitCodeSheet {
         val tip = TextView(host)
         tip.setText("（可长按乘车码按钮随时切换）")
         tip.setTextSize(12f)
-        tip.setTextColor(host.getColor(R.color.text_tertiary))
+        tip.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         tip.setPadding(dp * 2, dp * 8, 0, 0)
         box.addView(tip)
 
@@ -185,12 +186,12 @@ object TransitCodeSheet {
             val g = GradientDrawable()
             g.shape = GradientDrawable.OVAL
             g.setColor(0x00000000)
-            g.setStroke(Math.max(2, Math.round(dp * 1.5f)), host.getColor(R.color.text_tertiary))
+            g.setStroke(Math.max(2, Math.round(dp * 1.5f)), ThemeColors.color(host, R.color.text_tertiary))
             return LayerDrawable(arrayOf<android.graphics.drawable.Drawable>(g))
         }
         val outer = GradientDrawable()
         outer.shape = GradientDrawable.OVAL
-        outer.setColor(host.getColor(R.color.brand))
+        outer.setColor(ThemeColors.resolve(host, R.color.brand))
 
         val inner = GradientDrawable()
         inner.shape = GradientDrawable.OVAL

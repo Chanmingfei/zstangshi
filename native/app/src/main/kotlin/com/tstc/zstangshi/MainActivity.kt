@@ -26,6 +26,7 @@ import com.tstc.zstangshi.ui.PullRefreshLayout
 import com.tstc.zstangshi.ui.TimetableBackup
 import com.tstc.zstangshi.ui.TopBlurOverlay
 import com.tstc.zstangshi.update.AutoCheck
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 原生版主界面：一条悬浮胶囊 Dock + 四个页面。
@@ -42,6 +43,7 @@ import com.tstc.zstangshi.update.AutoCheck
 class MainActivity : BaseActivity() {
 
     private lateinit var store: Store
+    private lateinit var root: FrameLayout
     private lateinit var dock: CapsuleDock
     private lateinit var content: PageDeck
 
@@ -85,8 +87,8 @@ class MainActivity : BaseActivity() {
             }
         }.start()
 
-        val root = FrameLayout(this)
-        root.setBackgroundColor(if (store.darkNow()) 0xFF0F1520.toInt() else getColor(R.color.bg_page))
+        root = FrameLayout(this)
+        root.setBackgroundColor(ThemeColors.color(this, R.color.bg_page))
 
         // 页面带：四个主页面横向排开，切 tab = 整条带平移（连续平移，途经中间页）
         content = PageDeck(this)
@@ -101,7 +103,7 @@ class MainActivity : BaseActivity() {
         // 顶部毛玻璃带：页面内容铺满到状态栏下面，上滑时内容在状态栏 + 64dp 渐隐段内糊开
         val blur = TopBlurOverlay(this)
         blur.setSource(content)
-        blur.setFallbackColor(if (store.darkNow()) 0xFF0F1520.toInt() else getColor(R.color.bg_page))
+        blur.setFallbackColor(ThemeColors.color(this, R.color.bg_page))
         topBlur = blur
         root.addView(blur, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -113,10 +115,15 @@ class MainActivity : BaseActivity() {
         val d = resources.displayMetrics.density
         dockBand = Math.round(12 * d + 64 * d + 14 * d)
         val dockLp = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         )
         dockLp.gravity = Gravity.BOTTOM
+        // 显式固定图层顺序：页面带 < 顶部模糊 < 底栏，避免课表滑动时底部内容抢到上层
+        content.elevation = 0f
+        blur.elevation = 1f
+        dockBox.elevation = 100f
         root.addView(dockBox, dockLp)
+        dockBox.bringToFront()
 
         // 视图比可见胶囊四周大一圈（横向 12dp / 纵向 10dp），给「水滴」鼓起与投影留出绘制空间；
         // 可见胶囊的位置、大小与旧版完全一致（左边距 22dp、高 64dp、离底 14dp）。
@@ -145,13 +152,6 @@ class MainActivity : BaseActivity() {
 
         setContentView(root)
         applyInsets(root, dockBox)
-
-        if (fadeInNext) {
-            fadeInNext = false
-            root.alpha = 0f
-            root.animate().alpha(1f).setDuration(220)
-                .setInterpolator(DecelerateInterpolator()).start()
-        }
 
         // 内容区不留白：列表要从胶囊「底下」穿过去，胶囊左右的空隙才看得到内容
         // （留白留给各页自己的 ScrollView，clipToPadding=false 之后再滚，最后一项也不会被挡）
@@ -194,6 +194,21 @@ class MainActivity : BaseActivity() {
         }
         TimetableBackup.onActivityResult(this, store, requestCode, resultCode, data,
                 Runnable { onTimetableChanged() })
+    }
+
+    /**
+     * 主题配色 / 深浅色原地切换：BaseActivity 已换调色板并由 ThemeRecolor 就地重映射
+     * 整棵 View 树的颜色，这里只补刷窗口底色、顶栏模糊和底栏玻璃快照。
+     * 页面视图完全不重建，段控胶囊动画、滚动位置与焦点都不受影响。
+     */
+    override fun onThemeChanged() {
+        if (!::root.isInitialized) return
+        val bg = ThemeColors.color(this, R.color.bg_page)
+        root.setBackgroundColor(bg)
+        topBlur?.setFallbackColor(bg)
+        dock.invalidate()
+        dock.refreshBackdrop()
+        syncTopBlur()
     }
 
     /** 宽度变了（横竖屏/分屏）：槽位宽跟着变，否则整条带会错位。 */
@@ -324,7 +339,6 @@ class MainActivity : BaseActivity() {
     private fun show(i: Int, animate: Boolean) {
         val from = index
 
-        // 切深色模式会 recreate()，onSaveInstanceState 靠这个 index 回到原页
         index = i
         if (dock.selectedTab() != i) dock.setSelected(i, true)
 
@@ -385,8 +399,9 @@ class MainActivity : BaseActivity() {
             val parent = sv.parent
             if (parent is PullRefreshLayout) parent.setRefreshHeaderOffset(topInset)
         } else {
-            // 课表网格这种不滚动的页面，只能自己让开胶囊和状态栏
-            page.setPadding(page.paddingLeft, topInset, page.paddingRight, dockBand)
+            // 课表网格这种不滚动的页面，也要让开胶囊 + 底部手势条安全区，
+            // 否则底栏被安全区抬高后，课表底部会与胶囊下缘重叠打架
+            page.setPadding(page.paddingLeft, topInset, page.paddingRight, bottom)
         }
     }
 
@@ -536,12 +551,5 @@ class MainActivity : BaseActivity() {
         /** 跟手松手后剩余距离很小时的下限，别缩到一闪。 */
         private const val PAGE_SLIDE_MIN_MS = 160
 
-        /** 换浅色/深色要 recreate()，标记一下让新界面淡入，别硬切一下 */
-        private var fadeInNext = false
-
-        @JvmStatic
-        fun beginThemeRestart() {
-            fadeInNext = true
-        }
     }
 }

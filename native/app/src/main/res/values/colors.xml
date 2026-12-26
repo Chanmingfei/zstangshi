@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 品牌色：直接沿用老版 web/styles/tokens.css 的深蓝（#0062CC），
-         替换原来偏亮偏浅的 #2F6BFF；白底对比度 5.8:1，比原来 4.5:1 更清晰。 -->
+    <!-- 品牌色：这里必须是具体色值，不能写 ?attr/colorBrand。
+         Activity.setTheme 阶段系统会先读 android:colorPrimary，若此时 @color/brand
+         还是未定值的属性引用会直接抛 UnsupportedOperationException 闪退。
+         运行时换肤由 BaseActivity.getColor() 拦截这四个 id、读取当前主题调色板实现。 -->
     <color name="brand">#0062CC</color>
     <color name="brand_deep">#004C9E</color>
     <color name="brand_soft">#E8F1FC</color>

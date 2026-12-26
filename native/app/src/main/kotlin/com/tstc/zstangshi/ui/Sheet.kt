@@ -122,7 +122,7 @@ object Sheet {
 
         val card = LinearLayout(host)
         card.orientation = LinearLayout.VERTICAL
-        card.setBackground(host.getDrawable(R.drawable.sheet_bg))
+        ThemeRecolor.setBackground(card, host, R.drawable.sheet_bg)
         card.setElevation((dp * 12).toFloat())
 
         // 顶部小横杠
@@ -130,7 +130,7 @@ object Sheet {
         barWrap.setPadding(0, dp * 8, 0, dp * 6)
         val bar = View(host)
         val g = GradientDrawable()
-        g.setColor(host.getColor(R.color.border_subtle))
+        g.setColor(ThemeColors.color(host, R.color.border_subtle))
         g.setCornerRadius((dp * 2).toFloat())
         bar.background = g
         val blp = FrameLayout.LayoutParams(dp * 36, Math.max(3, dp * 3))

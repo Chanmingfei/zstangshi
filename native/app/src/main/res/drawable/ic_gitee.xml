@@ -7,7 +7,7 @@
          半径/描边都放大到接近 GitHub 猫头的光学尺寸，两个 logo 并排才不显得一大一小。 -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="@color/brand"
+        android:strokeColor="?attr/colorBrand"
         android:strokeWidth="3"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"

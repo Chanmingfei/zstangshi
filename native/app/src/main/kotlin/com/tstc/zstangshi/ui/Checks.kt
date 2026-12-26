@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.widget.CheckBox
 
 import com.tstc.zstangshi.R
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 全 App 统一的勾选框。
@@ -23,14 +24,14 @@ object Checks {
         val b = CheckBox(c)
         b.text = label
         b.textSize = 13f
-        b.setTextColor(c.getColor(R.color.text_secondary))
+        b.setTextColor(ThemeColors.color(c, R.color.text_secondary))
         b.isChecked = on
         b.buttonTintList = ColorStateList(
             arrayOf(
                 intArrayOf(android.R.attr.state_checked),
                 intArrayOf()
             ),
-            intArrayOf(c.getColor(R.color.brand), c.getColor(R.color.text_tertiary))
+            intArrayOf(ThemeColors.resolve(c, R.color.brand), ThemeColors.color(c, R.color.text_tertiary))
         )
         return b
     }

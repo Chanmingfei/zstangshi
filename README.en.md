@@ -43,8 +43,8 @@
 > no AndroidX, no Gradle, zero third-party runtime dependencies.
 > One command builds an installable package: `bash native/build.sh`.
 >
-> **Current**: Standard **v4.3.3** (90) · HarmonyOS **v4.1.16-harmony** (77).
-> New in this release: a **first-launch consent dialog** for the User Agreement and Privacy Policy (shown once after you agree) with both documents **bundled in-app for offline reading** (one row at the bottom of "我的 → 关于"); it also includes the Wanmei Campus card (SMS login, balance, monthly transaction history, Alipay campus code, ICBC recharge guide) and bathhouse booking (room availability, reservations, persistent verification-code notification, time/amount limits).
+> **Current**: Standard **v4.3.11** (98) · HarmonyOS **v4.1.16-harmony** (77).
+> New in this release: **Themes & Appearance** — six preset theme colors (Sky Blue, Tangshan Red, Dusk Purple, Sakura Pink, Sunset Orange, Forest Green) plus an **Apple-style** theme with colorful icons; light/dark mode and accent-color switches now **recolor in place with no page reload**, and every page, the dock, sheets and pull-to-refresh follow the theme. Also includes the first-launch consent dialog with bundled policy documents, the Wanmei Campus card (SMS login, balance, monthly transaction history, Alipay campus code, ICBC recharge guide) and bathhouse booking.
 >
 > **Unofficial notice**: This is a personal, open-source campus helper. It is **not affiliated with, authorized by, or connected to** Tangshan Normal University, Wanmei Campus (完美校园) or its operator, Alipay, ICBC, or any other third party, and is **not an official Wanmei Campus product**. The project runs **no server** and does not collect, transmit or store user data on any overseas server (GitHub / Gitee host only the source code, not user data). Campus-card features query and display, on your own device and with your own login session, only the information visible to you; **passwords and SMS codes are never saved**, and the app is free with no paid upsell. If the university or any platform objects to a feature or wording, it will be removed promptly.
 
@@ -70,7 +70,7 @@ Pick the package that matches your OS.
 | Your device | Download | How to verify |
 | --- | --- | --- |
 | **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
-| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.3.3)**<br>`zstangshi-v4.3.3.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
+| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.3.11)**<br>`zstangshi-v4.3.11.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
 
 The latest builds are always at <https://github.com/Chanmingfei/zstangshi/releases/latest>.
 
@@ -85,13 +85,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 | | Standard | HarmonyOS |
 | --- | --- | --- |
 | Features | all | all |
-| Version | 4.3.3 (90) | 4.1.16-harmony (77) |
+| Version | 4.3.11 (98) | 4.1.16-harmony (77) |
 | Launcher name | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
 | Live Updates | Android 16 protocol | **protocol + persistent-countdown fallback** |
 | HarmonyOS login crash | present | fixed |
 | Source | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
-| Size | 5.39 MiB | 2.40 MiB |
+| Size | 5.43 MiB | 2.40 MiB |
 
 > **⚠️ The two builds share a package name but not a signature**, so they cannot overwrite each other.
 > Uninstall the old one first — that also clears the local timetable and login state.
@@ -103,13 +103,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 Verify the download (optional):
 
 ```bash
-sha256sum zstangshi-v4.3.3.apk          # macOS / Linux
-certutil -hashfile zstangshi-v4.3.3.apk SHA256   # Windows
+sha256sum zstangshi-v4.3.11.apk          # macOS / Linux
+certutil -hashfile zstangshi-v4.3.11.apk SHA256   # Windows
 ```
 
 | Package | Size | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.3.3.apk` | 5,656,544 B | `c1c5f9f9…e7b6567` |
+| `zstangshi-v4.3.11.apk` | 5,697,581 B | `40e655bb…923795b6` |
 | `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
 
 ---

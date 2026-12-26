@@ -43,6 +43,8 @@ import com.tstc.zstangshi.ui.PageSlide
 import com.tstc.zstangshi.ui.PullRefreshLayout
 import com.tstc.zstangshi.ui.Sheet
 import com.tstc.zstangshi.ui.TransitCodeSheet
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * 实时公交（二级页）。
@@ -594,10 +596,10 @@ class BusActivity : BaseActivity() {
 
         val box = EditText(this)
         searchBox = box
-        box.setBackgroundResource(R.drawable.input_bg)
+        ThemeRecolor.setBackgroundResource(box, R.drawable.input_bg)
         box.hint = "搜索线路、站点"
-        box.setHintTextColor(getColor(R.color.text_tertiary))
-        box.setTextColor(getColor(R.color.text_primary))
+        box.setHintTextColor(ThemeColors.color(this, R.color.text_tertiary))
+        box.setTextColor(ThemeColors.color(this, R.color.text_primary))
         box.textSize = 14f
         box.isSingleLine = true
         box.imeOptions = EditorInfo.IME_ACTION_SEARCH
@@ -621,7 +623,7 @@ class BusActivity : BaseActivity() {
         go.typeface = Typeface.DEFAULT_BOLD
         go.gravity = Gravity.CENTER
         go.setTextColor(0xFFFFFFFF.toInt())
-        go.background = roundRect(getColor(R.color.brand), dp(10f))
+        go.background = roundRect(ThemeColors.resolve(this, R.color.brand), dp(10f))
         go.setPadding(dp(14f), dp(9f), dp(14f), dp(9f))
         go.setOnClickListener { doSearch(box.text.toString().trim()) }
         val glp = LinearLayout.LayoutParams(
@@ -635,7 +637,7 @@ class BusActivity : BaseActivity() {
             val cancel = TextView(this)
             cancel.text = "取消"
             cancel.textSize = 13f
-            cancel.setTextColor(getColor(R.color.text_secondary))
+            cancel.setTextColor(ThemeColors.color(this, R.color.text_secondary))
             cancel.gravity = Gravity.CENTER
             cancel.setPadding(dp(12f), dp(9f), dp(4f), dp(9f))
             cancel.setOnClickListener { exitSearch() }
@@ -675,7 +677,7 @@ class BusActivity : BaseActivity() {
         val city = TextView(this)
         city.text = store.cityName() + " · 实时公交"
         city.textSize = 12.5f
-        city.setTextColor(getColor(R.color.text_secondary))
+        city.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         city.setPadding(dp(6f), 0, 0, 0)
         row.addView(city)
 
@@ -684,7 +686,7 @@ class BusActivity : BaseActivity() {
         val pick = TextView(this)
         pick.text = "切换城市"
         pick.textSize = 12.5f
-        pick.setTextColor(getColor(R.color.brand))
+        pick.setTextColor(ThemeColors.resolve(this, R.color.brand))
         pick.setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
         pick.setOnClickListener { pickCity() }
         row.addView(pick)
@@ -692,7 +694,7 @@ class BusActivity : BaseActivity() {
         val reloc = TextView(this)
         reloc.text = "重新定位"
         reloc.textSize = 12.5f
-        reloc.setTextColor(getColor(R.color.text_tertiary))
+        reloc.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         reloc.setPadding(dp(8f), dp(4f), dp(4f), dp(4f))
         reloc.setOnClickListener { ensureLocation(true) }
         row.addView(reloc)
@@ -712,7 +714,7 @@ class BusActivity : BaseActivity() {
             c.orientation = LinearLayout.HORIZONTAL
             c.gravity = Gravity.CENTER_VERTICAL
             c.isClickable = true
-            c.background = rippleCard()
+            ThemeRecolor.setRippleCard(c, this)
             c.setOnClickListener {
                 openLine(this, cityId, f.lineId, f.name, f.direction, 0, "", lat, lng)
             }
@@ -725,13 +727,13 @@ class BusActivity : BaseActivity() {
             t.text = displayLine(f.name)
             t.textSize = 15f
             t.typeface = Typeface.DEFAULT_BOLD
-            t.setTextColor(getColor(R.color.text_primary))
+            t.setTextColor(ThemeColors.color(this, R.color.text_primary))
             mid.addView(t)
             if (f.terminus().isNotEmpty()) {
                 val d = TextView(this)
                 d.text = f.terminus()
                 d.textSize = 11.5f
-                d.setTextColor(getColor(R.color.text_tertiary))
+                d.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
                 d.setPadding(0, dp(3f), 0, 0)
                 mid.addView(d)
             }
@@ -744,7 +746,7 @@ class BusActivity : BaseActivity() {
             val arrow = TextView(this)
             arrow.text = "›"
             arrow.textSize = 20f
-            arrow.setTextColor(getColor(R.color.text_tertiary))
+            arrow.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             c.addView(arrow)
 
             val lp = LinearLayout.LayoutParams(
@@ -887,7 +889,7 @@ class BusActivity : BaseActivity() {
         val v = TextView(this)
         v.text = text
         v.textSize = 12f
-        v.setTextColor(getColor(R.color.text_tertiary))
+        v.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         v.gravity = Gravity.CENTER
         v.setPadding(0, dp(10f), 0, dp(6f))
         return v
@@ -992,8 +994,8 @@ class BusActivity : BaseActivity() {
 
         val ic = ImageView(this)
         ic.setImageResource(R.drawable.ic_quick_bus)
-        ic.setColorFilter(getColor(R.color.brand))
-        ic.background = roundRect(getColor(R.color.brand_soft), dp(9f))
+        ic.setColorFilter(ThemeColors.resolve(this, R.color.brand))
+        ic.background = roundRect(ThemeColors.resolve(this, R.color.brand_soft), dp(9f))
         ic.setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
         head.addView(ic, LinearLayout.LayoutParams(dp(28f), dp(28f)))
 
@@ -1001,13 +1003,13 @@ class BusActivity : BaseActivity() {
         name.text = s.name
         name.textSize = 15f
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         name.setPadding(dp(9f), 0, 0, 0)
         head.addView(name)
 
         val meta = TextView(this)
         meta.textSize = 11.5f
-        meta.setTextColor(getColor(R.color.text_tertiary))
+        meta.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         val m = StringBuilder()
         if (s.platforms.size > 1) m.append(" ").append(s.platforms.size).append(" 个站台")
         if (s.distanceLabel().isNotEmpty()) m.append(" ").append(s.distanceLabel())
@@ -1019,7 +1021,7 @@ class BusActivity : BaseActivity() {
         val arrow = TextView(this)
         arrow.text = "›"
         arrow.textSize = 19f
-        arrow.setTextColor(getColor(R.color.text_tertiary))
+        arrow.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         head.addView(arrow)
         c.addView(head)
 
@@ -1049,7 +1051,7 @@ class BusActivity : BaseActivity() {
             val none = TextView(this)
             none.text = "暂无实时数据"
             none.textSize = 11.5f
-            none.setTextColor(getColor(R.color.text_tertiary))
+            none.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             none.setPadding(dp(2f), 0, 0, dp(12f))
             box.addView(none)
             return
@@ -1070,7 +1072,7 @@ class BusActivity : BaseActivity() {
             val more = TextView(this)
             more.text = if (open) "收起" else "展开全部"
             more.textSize = 12.5f
-            more.setTextColor(getColor(R.color.text_tertiary))
+            more.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             more.gravity = Gravity.CENTER
             more.setPadding(0, dp(10f), 0, dp(10f))
             more.isClickable = true
@@ -1135,7 +1137,7 @@ class BusActivity : BaseActivity() {
         name.text = displayLine(a.lineName)
         name.textSize = 16f
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         name.maxLines = 1
         name.ellipsize = android.text.TextUtils.TruncateAt.END
         left.addView(name)
@@ -1143,7 +1145,7 @@ class BusActivity : BaseActivity() {
         val dest = TextView(this)
         dest.text = "开往 " + (if (a.destination().isEmpty()) "—" else a.destination())
         dest.textSize = 11.5f
-        dest.setTextColor(getColor(R.color.text_tertiary))
+        dest.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         dest.setPadding(0, dp(3f), 0, 0)
         dest.maxLines = 1
         dest.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -1177,7 +1179,7 @@ class BusActivity : BaseActivity() {
         // 「下辆」先占好位置再按需显示，补预测回来时只换字不插行，列表不会跳一下
         val next = TextView(this)
         next.textSize = 12f
-        next.setTextColor(getColor(R.color.text_tertiary))
+        next.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         next.setPadding(0, dp(2f), 0, 0)
         next.gravity = Gravity.END
         next.maxLines = 1
@@ -1236,8 +1238,8 @@ class BusActivity : BaseActivity() {
     /** 大字颜色：常态品牌蓝（和截图一致）；真到站用暖色提醒；完全没数据压成灰色。 */
     private fun etaColor(a: BusModels.Arrival): Int {
         if (a.arrived) return 0xFFE8734A.toInt()
-        if (a.minutes < 0 && a.stopsAway < 0) return getColor(R.color.text_tertiary)
-        return getColor(R.color.brand)
+        if (a.minutes < 0 && a.stopsAway < 0) return ThemeColors.color(this, R.color.text_tertiary)
+        return ThemeColors.resolve(this, R.color.brand)
     }
 
     // ──────────────────────────── 搜索 ────────────────────────────
@@ -1436,14 +1438,14 @@ class BusActivity : BaseActivity() {
         c.setPadding(dp(14f), dp(13f), dp(14f), dp(13f))
         c.orientation = LinearLayout.HORIZONTAL
         c.gravity = Gravity.CENTER_VERTICAL
-        c.background = rippleCard()
+        ThemeRecolor.setRippleCard(c, this)
         c.isClickable = true
         c.setOnClickListener { openStop(this, s, cityId, lat, lng) }
 
         val ic = ImageView(this)
         ic.setImageResource(R.drawable.ic_quick_bus)
-        ic.setColorFilter(getColor(R.color.brand))
-        ic.background = roundRect(getColor(R.color.brand_soft), dp(9f))
+        ic.setColorFilter(ThemeColors.resolve(this, R.color.brand))
+        ic.background = roundRect(ThemeColors.resolve(this, R.color.brand_soft), dp(9f))
         ic.setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
         c.addView(ic, LinearLayout.LayoutParams(dp(28f), dp(28f)))
 
@@ -1453,12 +1455,12 @@ class BusActivity : BaseActivity() {
         t.text = s.name
         t.textSize = 15f
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(this, R.color.text_primary))
         mid.addView(t)
         val d = TextView(this)
         d.text = if (s.distanceLabel().isEmpty()) "公交站点" else "公交站点 · 距你 " + s.distanceLabel()
         d.textSize = 11.5f
-        d.setTextColor(getColor(R.color.text_tertiary))
+        d.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         d.setPadding(0, dp(3f), 0, 0)
         mid.addView(d)
         val mlp = LinearLayout.LayoutParams(
@@ -1470,7 +1472,7 @@ class BusActivity : BaseActivity() {
         val arrow = TextView(this)
         arrow.text = "›"
         arrow.textSize = 20f
-        arrow.setTextColor(getColor(R.color.text_tertiary))
+        arrow.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         c.addView(arrow)
 
         val lp = LinearLayout.LayoutParams(
@@ -1487,7 +1489,7 @@ class BusActivity : BaseActivity() {
         c.orientation = LinearLayout.HORIZONTAL
         c.gravity = Gravity.CENTER_VERTICAL
         c.isClickable = true
-        c.background = rippleCard()
+        ThemeRecolor.setRippleCard(c, this)
         c.setOnClickListener {
             openLine(this, cityId, l.lineId, l.name, l.direction, 0, "", lat, lng)
         }
@@ -1500,13 +1502,13 @@ class BusActivity : BaseActivity() {
         t.text = displayLine(l.name)
         t.textSize = 15f
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(this, R.color.text_primary))
         mid.addView(t)
         if (l.terminusLabel().isNotEmpty()) {
             val d = TextView(this)
             d.text = l.terminusLabel()
             d.textSize = 11.5f
-            d.setTextColor(getColor(R.color.text_tertiary))
+            d.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             d.setPadding(0, dp(3f), 0, 0)
             mid.addView(d)
         }
@@ -1519,7 +1521,7 @@ class BusActivity : BaseActivity() {
         val arrow = TextView(this)
         arrow.text = "›"
         arrow.textSize = 20f
-        arrow.setTextColor(getColor(R.color.text_tertiary))
+        arrow.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         c.addView(arrow)
 
         val lp = LinearLayout.LayoutParams(
@@ -1622,10 +1624,10 @@ class BusActivity : BaseActivity() {
             chip.textSize = 12.5f
             chip.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             chip.gravity = Gravity.CENTER
-            chip.setTextColor(if (on) 0xFFFFFFFF.toInt() else getColor(R.color.text_secondary))
+            chip.setTextColor(if (on) 0xFFFFFFFF.toInt() else ThemeColors.color(this, R.color.text_secondary))
             chip.background = roundRect(
-                if (on) getColor(R.color.brand)
-                else getColor(R.color.bg_sunken), dp(16f)
+                if (on) ThemeColors.resolve(this, R.color.brand)
+                else ThemeColors.color(this, R.color.bg_sunken), dp(16f)
             )
             chip.setPadding(dp(14f), dp(7f), dp(14f), dp(7f))
             if (!on) {
@@ -1649,7 +1651,7 @@ class BusActivity : BaseActivity() {
         val c = card()
         c.setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
         c.isClickable = true
-        c.background = rippleCard()
+        ThemeRecolor.setRippleCard(c, this)
         // 从站点详情点进线路：候车站就是刚才看的这一站，而不是离我最近的那站
         c.setOnClickListener {
             openLine(
@@ -1668,13 +1670,13 @@ class BusActivity : BaseActivity() {
         val dest = TextView(this)
         dest.text = "开往 " + (if (a.destination().isEmpty()) "—" else a.destination())
         dest.textSize = 13f
-        dest.setTextColor(getColor(R.color.text_secondary))
+        dest.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         dest.maxLines = 1
         dest.ellipsize = android.text.TextUtils.TruncateAt.END
         mid.addView(dest)
         val next = TextView(this)
         next.textSize = 11f
-        next.setTextColor(getColor(R.color.text_tertiary))
+        next.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         next.setPadding(0, dp(3f), 0, 0)
         mid.addView(next)
         val mlp = LinearLayout.LayoutParams(
@@ -2014,7 +2016,7 @@ class BusActivity : BaseActivity() {
     private fun heroCard(): LinearLayout {
         val c = LinearLayout(this)
         c.orientation = LinearLayout.VERTICAL
-        c.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, this, R.drawable.card_bg_themed)
         c.setPadding(dp(16f), dp(14f), dp(16f), dp(12f))
         val lp = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -2043,7 +2045,7 @@ class BusActivity : BaseActivity() {
         dlp.topMargin = dp(11f)
         dlp.bottomMargin = dp(9f)
         val div = View(this)
-        div.setBackgroundColor(getColor(R.color.border_subtle))
+        div.setBackgroundColor(ThemeColors.color(this, R.color.border_subtle))
         wrap.addView(div, dlp)
 
         // 单车跟随那张卡上面已经写了「开往 X」，这里就不再重复方向，只留运营信息
@@ -2061,7 +2063,7 @@ class BusActivity : BaseActivity() {
                 else -> "—"
             }
             dir.textSize = 13f
-            dir.setTextColor(getColor(R.color.text_secondary))
+            dir.setTextColor(ThemeColors.color(this, R.color.text_secondary))
             dir.maxLines = 1
             dir.ellipsize = android.text.TextUtils.TruncateAt.END
             row.addView(
@@ -2095,7 +2097,7 @@ class BusActivity : BaseActivity() {
             val meta = TextView(this)
             meta.text = bits.joinToString(" · ")
             meta.textSize = 11.5f
-            meta.setTextColor(getColor(R.color.text_tertiary))
+            meta.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             meta.setPadding(0, dp(3f), 0, 0)
             meta.maxLines = 1
             meta.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -2111,10 +2113,10 @@ class BusActivity : BaseActivity() {
         t.textSize = 13f
         t.typeface = Typeface.DEFAULT_BOLD
         t.gravity = Gravity.CENTER
-        t.setTextColor(getColor(R.color.brand))
+        t.setTextColor(ThemeColors.resolve(this, R.color.brand))
         t.background = RippleDrawable(
-            ColorStateList.valueOf(0x1F0A84FF),
-            outlineBox(getColor(R.color.brand), getColor(R.color.brand_soft), dp(16f)),
+            ColorStateList.valueOf(com.tstc.zstangshi.ui.alphaBrand(this, 0.12f)),
+            outlineBox(ThemeColors.resolve(this, R.color.brand), ThemeColors.resolve(this, R.color.brand_soft), dp(16f)),
             null
         )
         t.setPadding(dp(14f), dp(9f), dp(14f), dp(9f))
@@ -2139,8 +2141,8 @@ class BusActivity : BaseActivity() {
         chip.text = name
         chip.textSize = 15f
         chip.typeface = Typeface.DEFAULT_BOLD
-        chip.setTextColor(getColor(R.color.brand))
-        chip.background = roundRect(getColor(R.color.brand_soft), dp(8f))
+        chip.setTextColor(ThemeColors.resolve(this, R.color.brand))
+        chip.background = roundRect(ThemeColors.resolve(this, R.color.brand_soft), dp(8f))
         chip.setPadding(dp(10f), dp(4f), dp(10f), dp(4f))
         chip.maxWidth = resources.displayMetrics.widthPixels * 55 / 100
         chip.isSingleLine = true
@@ -2156,7 +2158,7 @@ class BusActivity : BaseActivity() {
             val ord = TextView(this)
             ord.text = "第 $order 站"
             ord.textSize = 12f
-            ord.setTextColor(getColor(R.color.text_tertiary))
+            ord.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             top.addView(ord)
         }
         c.addView(top)
@@ -2171,7 +2173,7 @@ class BusActivity : BaseActivity() {
             val f = TextView(this)
             f.text = facts
             f.textSize = 13f
-            f.setTextColor(getColor(R.color.text_secondary))
+            f.setTextColor(ThemeColors.color(this, R.color.text_secondary))
             f.setPadding(0, dp(4f), 0, 0)
             f.maxLines = 1
             f.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -2179,7 +2181,7 @@ class BusActivity : BaseActivity() {
         }
 
         val dv = View(this)
-        dv.setBackgroundColor(getColor(R.color.border_subtle))
+        dv.setBackgroundColor(ThemeColors.color(this, R.color.border_subtle))
         val dlp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.7f))
         )
@@ -2194,7 +2196,7 @@ class BusActivity : BaseActivity() {
         val next = TextView(this)
         next.text = followingText(d, order)
         next.textSize = 13f
-        next.setTextColor(getColor(R.color.text_secondary))
+        next.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         next.isSingleLine = true
         next.ellipsize = android.text.TextUtils.TruncateAt.END
         bottom.addView(next, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -2204,7 +2206,7 @@ class BusActivity : BaseActivity() {
         look.text = if (count > 0) "全线 $count 辆车在途 · 查看" else "全线暂无在途车辆"
         look.textSize = 13f
         look.typeface = Typeface.DEFAULT_BOLD
-        look.setTextColor(if (count > 0) getColor(R.color.brand) else getColor(R.color.text_tertiary))
+        look.setTextColor(if (count > 0) ThemeColors.resolve(this, R.color.brand) else ThemeColors.color(this, R.color.text_tertiary))
         look.setPadding(dp(8f), dp(6f), 0, dp(6f))
         if (count > 0) look.setOnClickListener { openBusList() }
         bottom.addView(look)
@@ -2223,7 +2225,7 @@ class BusActivity : BaseActivity() {
         var unit: String? = null
         var size = 40f
         var unitSize = 17f
-        var tone = getColor(R.color.text_primary)
+        var tone = ThemeColors.color(this, R.color.text_primary)
 
         when {
             d.etaArrived -> {
@@ -2242,7 +2244,7 @@ class BusActivity : BaseActivity() {
             d.etaMinutes in 1..59 -> {
                 value = d.etaMinutes.toString()
                 unit = "分钟"
-                tone = if (d.etaMinutes <= 3) toneGo() else getColor(R.color.text_primary)
+                tone = if (d.etaMinutes <= 3) toneGo() else ThemeColors.color(this, R.color.text_primary)
             }
             d.etaMinutes >= 60 -> {
                 value = BusModels.minutesText(d.etaMinutes)
@@ -2251,17 +2253,17 @@ class BusActivity : BaseActivity() {
             d.etaStops > 0 -> {
                 value = d.etaStops.toString()
                 unit = "站"
-                tone = if (d.etaStops <= 1) toneGo() else getColor(R.color.text_primary)
+                tone = if (d.etaStops <= 1) toneGo() else ThemeColors.color(this, R.color.text_primary)
             }
             d.estArrival.isNotEmpty() -> {
                 value = "下一班 " + d.estArrival
                 size = 24f
-                tone = getColor(R.color.text_secondary)
+                tone = ThemeColors.color(this, R.color.text_secondary)
             }
             else -> {
                 value = if (d.status.isEmpty()) "暂无预测" else d.status
                 size = if (d.status.length > 8) 16f else 22f
-                tone = getColor(R.color.text_secondary)
+                tone = ThemeColors.color(this, R.color.text_secondary)
             }
         }
 
@@ -2355,7 +2357,7 @@ class BusActivity : BaseActivity() {
         title.text = "到「" + name + "」的全部车辆"
         title.textSize = 17f
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(this, R.color.text_primary))
         title.maxLines = 2
         val tlp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         tlp.leftMargin = dp(4f)
@@ -2363,7 +2365,7 @@ class BusActivity : BaseActivity() {
         val cnt = TextView(this)
         cnt.text = "共 " + d.vehicles.size + " 辆"
         cnt.textSize = 13f
-        cnt.setTextColor(getColor(R.color.text_secondary))
+        cnt.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         top.addView(cnt)
         c.addView(top)
 
@@ -2371,7 +2373,7 @@ class BusActivity : BaseActivity() {
             val empty = TextView(this)
             empty.text = "线路上暂无在途车辆"
             empty.textSize = 14f
-            empty.setTextColor(getColor(R.color.text_secondary))
+            empty.setTextColor(ThemeColors.color(this, R.color.text_secondary))
             empty.gravity = Gravity.CENTER
             empty.setPadding(0, dp(24f), 0, dp(24f))
             c.addView(empty)
@@ -2408,7 +2410,7 @@ class BusActivity : BaseActivity() {
         row.gravity = Gravity.CENTER_VERTICAL
         row.background = RippleDrawable(
             ColorStateList.valueOf(0x0F000000),
-            outlineBox(getColor(R.color.border_subtle), getColor(R.color.bg_surface), dp(12f)),
+            outlineBox(ThemeColors.color(this, R.color.border_subtle), ThemeColors.color(this, R.color.bg_surface), dp(12f)),
             null
         )
         row.setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
@@ -2419,12 +2421,12 @@ class BusActivity : BaseActivity() {
         val icon = FrameLayout(this)
         val circle = View(this)
         circle.background = roundRect(
-            if (passed) getColor(R.color.bg_sunken) else getColor(R.color.brand_soft), dp(18f)
+            if (passed) ThemeColors.color(this, R.color.bg_sunken) else ThemeColors.resolve(this, R.color.brand_soft), dp(18f)
         )
         icon.addView(circle, FrameLayout.LayoutParams(dp(36f), dp(36f)))
         val busImg = ImageView(this)
         busImg.setImageResource(R.drawable.ic_quick_bus)
-        busImg.setColorFilter(if (passed) getColor(R.color.text_tertiary) else getColor(R.color.brand))
+        busImg.setColorFilter(if (passed) ThemeColors.color(this, R.color.text_tertiary) else ThemeColors.resolve(this, R.color.brand))
         icon.addView(busImg, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
         row.addView(icon, LinearLayout.LayoutParams(dp(36f), dp(36f)))
 
@@ -2442,7 +2444,7 @@ class BusActivity : BaseActivity() {
         }
         plate.textSize = 15f
         plate.typeface = Typeface.DEFAULT_BOLD
-        plate.setTextColor(if (passed) getColor(R.color.text_tertiary) else getColor(R.color.text_primary))
+        plate.setTextColor(if (passed) ThemeColors.color(this, R.color.text_tertiary) else ThemeColors.color(this, R.color.text_primary))
         plate.isSingleLine = true
         plate.ellipsize = android.text.TextUtils.TruncateAt.END
         l1.addView(plate)
@@ -2450,7 +2452,7 @@ class BusActivity : BaseActivity() {
             val sp = TextView(this)
             sp.text = v.speedKmh.toInt().toString() + " km/h"
             sp.textSize = 11f
-            sp.setTextColor(getColor(R.color.text_secondary))
+            sp.setTextColor(ThemeColors.color(this, R.color.text_secondary))
             sp.setPadding(dp(6f), 0, 0, 0)
             l1.addView(sp)
         }
@@ -2464,7 +2466,7 @@ class BusActivity : BaseActivity() {
             else -> "正在进站"
         }
         st.textSize = 12f
-        st.setTextColor(if (passed) getColor(R.color.text_tertiary) else getColor(R.color.text_secondary))
+        st.setTextColor(if (passed) ThemeColors.color(this, R.color.text_tertiary) else ThemeColors.color(this, R.color.text_secondary))
         st.setPadding(0, dp(2f), 0, 0)
         mid.addView(st)
         row.addView(mid, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -2487,7 +2489,7 @@ class BusActivity : BaseActivity() {
                 val t = TextView(this)
                 t.text = clock + " 到"
                 t.textSize = 11f
-                t.setTextColor(getColor(R.color.text_secondary))
+                t.setTextColor(ThemeColors.color(this, R.color.text_secondary))
                 t.setPadding(0, dp(2f), 0, 0)
                 right.addView(t)
             }
@@ -2501,7 +2503,7 @@ class BusActivity : BaseActivity() {
         val chev = TextView(this)
         chev.text = "›"
         chev.textSize = 18f
-        chev.setTextColor(getColor(R.color.text_tertiary))
+        chev.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         chev.setPadding(dp(4f), 0, 0, 0)
         row.addView(chev)
         return row
@@ -2523,14 +2525,14 @@ class BusActivity : BaseActivity() {
         title.text = "单车跟随 · " + if (v != null && v.plate.isNotEmpty()) v.plate else "指定车辆"
         title.textSize = 17f
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(this, R.color.text_primary))
         title.isSingleLine = true
         title.ellipsize = android.text.TextUtils.TruncateAt.END
         col.addView(title)
         val heading = TextView(this)
         heading.text = "开往  " + (if (d.line.endName.isEmpty()) "终点站" else d.line.endName)
         heading.textSize = 12f
-        heading.setTextColor(getColor(R.color.text_secondary))
+        heading.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         col.addView(heading)
         val clp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         clp.leftMargin = dp(4f)
@@ -2541,7 +2543,7 @@ class BusActivity : BaseActivity() {
             val gone = TextView(this)
             gone.text = "这辆车已不在线上（可能已收班或到站）。"
             gone.textSize = 13f
-            gone.setTextColor(getColor(R.color.text_secondary))
+            gone.setTextColor(ThemeColors.color(this, R.color.text_secondary))
             gone.gravity = Gravity.CENTER
             gone.setPadding(dp(8f), dp(24f), dp(8f), dp(24f))
             c.addView(gone)
@@ -2552,7 +2554,7 @@ class BusActivity : BaseActivity() {
         val toTerminus = if (d.stops.isNotEmpty()) Math.max(0, d.stops.size - v.order) else 0
         val summary = LinearLayout(this)
         summary.orientation = LinearLayout.HORIZONTAL
-        summary.background = roundRect(getColor(R.color.bg_sunken), dp(12f))
+        summary.background = roundRect(ThemeColors.color(this, R.color.bg_sunken), dp(12f))
         summary.setPadding(dp(8f), dp(12f), dp(8f), dp(12f))
         val slp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -2585,7 +2587,7 @@ class BusActivity : BaseActivity() {
             val t = TextView(this)
             t.text = "距候车站 " + dist
             t.textSize = 13f
-            t.setTextColor(getColor(R.color.text_secondary))
+            t.setTextColor(ThemeColors.color(this, R.color.text_secondary))
             t.setPadding(0, dp(8f), 0, 0)
             c.addView(t)
         }
@@ -2594,7 +2596,7 @@ class BusActivity : BaseActivity() {
         flow.text = "全线途经站行程流："
         flow.textSize = 13f
         flow.typeface = Typeface.DEFAULT_BOLD
-        flow.setTextColor(getColor(R.color.text_secondary))
+        flow.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         flow.setPadding(0, dp(12f), 0, dp(2f))
         c.addView(flow)
 
@@ -2642,14 +2644,14 @@ class BusActivity : BaseActivity() {
         val l = TextView(this)
         l.text = label
         l.textSize = 11f
-        l.setTextColor(getColor(R.color.text_tertiary))
+        l.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         col.addView(l)
         if (value != null) {
             val t = TextView(this)
             t.text = value
             t.textSize = 15f
             t.typeface = Typeface.DEFAULT_BOLD
-            t.setTextColor(getColor(R.color.text_primary))
+            t.setTextColor(ThemeColors.color(this, R.color.text_primary))
             t.setPadding(0, dp(3f), 0, 0)
             col.addView(t)
         }
@@ -2678,8 +2680,8 @@ class BusActivity : BaseActivity() {
 
         val rail = FrameLayout(this)
         rail.clipChildren = false
-        val lineColor = if (s.order <= v.order) alphaOf(getColor(R.color.text_tertiary), 0.35f)
-        else getColor(R.color.brand)
+        val lineColor = if (s.order <= v.order) alphaOf(ThemeColors.color(this, R.color.text_tertiary), 0.35f)
+        else ThemeColors.resolve(this, R.color.brand)
         rail.addView(
             TimelineRail(this, first, last, lineColor),
             FrameLayout.LayoutParams(
@@ -2703,7 +2705,7 @@ class BusActivity : BaseActivity() {
         } else {
             val dot = View(this)
             dot.background = roundRect(
-                if (passed) alphaOf(getColor(R.color.text_tertiary), 0.45f) else getColor(R.color.brand),
+                if (passed) alphaOf(ThemeColors.color(this, R.color.text_tertiary), 0.45f) else ThemeColors.resolve(this, R.color.brand),
                 dp(4f)
             )
             rail.addView(dot, FrameLayout.LayoutParams(dp(8f), dp(8f), Gravity.CENTER))
@@ -2717,8 +2719,8 @@ class BusActivity : BaseActivity() {
         ord.setTextColor(
             when {
                 current -> toneGo()
-                passed -> alphaOf(getColor(R.color.text_tertiary), 0.6f)
-                else -> getColor(R.color.brand)
+                passed -> alphaOf(ThemeColors.color(this, R.color.text_tertiary), 0.6f)
+                else -> ThemeColors.resolve(this, R.color.brand)
             }
         )
         val olp = LinearLayout.LayoutParams(dp(30f), ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -2732,8 +2734,8 @@ class BusActivity : BaseActivity() {
         nm.setTextColor(
             when {
                 current -> toneGo()
-                passed -> getColor(R.color.text_tertiary)
-                else -> getColor(R.color.text_primary)
+                passed -> ThemeColors.color(this, R.color.text_tertiary)
+                else -> ThemeColors.color(this, R.color.text_primary)
             }
         )
         nm.isSingleLine = true
@@ -2749,7 +2751,7 @@ class BusActivity : BaseActivity() {
                 val p = TextView(this)
                 p.text = "已过"
                 p.textSize = 11f
-                p.setTextColor(alphaOf(getColor(R.color.text_tertiary), 0.6f))
+                p.setTextColor(alphaOf(ThemeColors.color(this, R.color.text_tertiary), 0.6f))
                 p.setPadding(0, 0, dp(4f), 0)
                 row.addView(p)
             }
@@ -2764,9 +2766,9 @@ class BusActivity : BaseActivity() {
         tv.text = "←"
         tv.textSize = 18f
         tv.gravity = Gravity.CENTER
-        tv.setTextColor(getColor(R.color.text_secondary))
+        tv.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         tv.background = RippleDrawable(
-            ColorStateList.valueOf(0x0F000000), roundRect(getColor(R.color.bg_sunken), dp(16f)), null
+            ColorStateList.valueOf(0x0F000000), roundRect(ThemeColors.color(this, R.color.bg_sunken), dp(16f)), null
         )
         tv.layoutParams = LinearLayout.LayoutParams(dp(32f), dp(32f))
         tv.setOnClickListener { backOneLevel() }
@@ -2780,9 +2782,9 @@ class BusActivity : BaseActivity() {
         v.textSize = 11.5f
         v.typeface = Typeface.DEFAULT_BOLD
         v.gravity = Gravity.CENTER
-        v.setTextColor(if (hot) getColor(R.color.brand) else getColor(R.color.text_secondary))
+        v.setTextColor(if (hot) ThemeColors.resolve(this, R.color.brand) else ThemeColors.color(this, R.color.text_secondary))
         v.background = roundRect(
-            if (hot) getColor(R.color.brand_soft) else getColor(R.color.bg_sunken), dp(8f)
+            if (hot) ThemeColors.resolve(this, R.color.brand_soft) else ThemeColors.color(this, R.color.bg_sunken), dp(8f)
         )
         v.setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
         return v
@@ -2820,7 +2822,7 @@ class BusActivity : BaseActivity() {
     }
 
     /** 到站大字的「绿」：本站有车、马上到，和追客同一个语义色位。 */
-    private fun toneGo(): Int = getColor(R.color.course_2)
+    private fun toneGo(): Int = ThemeColors.color(this, R.color.course_2)
 
     // ── 三态切换 ──
 
@@ -2913,7 +2915,7 @@ class BusActivity : BaseActivity() {
         fab.setPadding(dp(16f), 0, dp(20f), 0)
         fab.background = RippleDrawable(
             ColorStateList.valueOf(0x33FFFFFF),
-            roundRect(getColor(R.color.brand), dp(16f)),
+            roundRect(ThemeColors.resolve(this, R.color.brand), dp(16f)),
             roundRect(android.graphics.Color.WHITE, dp(16f))
         )
         fab.elevation = dp(6f).toFloat()
@@ -3115,13 +3117,13 @@ class BusActivity : BaseActivity() {
         title.text = "首站发车"
         title.textSize = 13f
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(this, R.color.text_primary))
         head.addView(title)
 
         val from = TextView(this)
         from.text = " " + (if (t.startName.isEmpty()) "" else t.startName)
         from.textSize = 11.5f
-        from.setTextColor(getColor(R.color.text_tertiary))
+        from.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         head.addView(from)
 
         head.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
@@ -3129,7 +3131,7 @@ class BusActivity : BaseActivity() {
         val more = TextView(this)
         more.text = "完整时刻表 ›"
         more.textSize = 12.5f
-        more.setTextColor(getColor(R.color.brand))
+        more.setTextColor(ThemeColors.resolve(this, R.color.brand))
         more.setPadding(dp(8f), dp(4f), 0, dp(4f))
         more.isClickable = true
         more.setOnClickListener { showTimetableSheet() }
@@ -3145,11 +3147,11 @@ class BusActivity : BaseActivity() {
         if (t.nextDep.isEmpty()) {
             num.text = "今日已收班"
             num.textSize = 20f
-            num.setTextColor(getColor(R.color.text_secondary))
+            num.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         } else {
             num.text = t.nextDep
             num.textSize = 26f
-            num.setTextColor(getColor(R.color.brand))
+            num.setTextColor(ThemeColors.resolve(this, R.color.brand))
         }
         num.typeface = Typeface.DEFAULT_BOLD
         big.addView(num)
@@ -3165,7 +3167,7 @@ class BusActivity : BaseActivity() {
             src.text = if (wait.isEmpty()) "  下一班 · " + t.nextFrom
             else "  " + wait + " · " + t.nextFrom
             src.textSize = 11.5f
-            src.setTextColor(getColor(R.color.text_tertiary))
+            src.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             src.setPadding(0, 0, 0, dp(4f))
             big.addView(src)
         }
@@ -3180,7 +3182,7 @@ class BusActivity : BaseActivity() {
             val sub = TextView(this)
             sub.text = meta.joinToString(" · ")
             sub.textSize = 11.5f
-            sub.setTextColor(getColor(R.color.text_tertiary))
+            sub.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             sub.setPadding(0, dp(3f), 0, 0)
             c.addView(sub)
         }
@@ -3190,7 +3192,7 @@ class BusActivity : BaseActivity() {
             val warn = TextView(this)
             warn.text = "今日暂无发车预测，按" + t.historyTitle + "推算"
             warn.textSize = 11.5f
-            warn.setTextColor(getColor(R.color.text_tertiary))
+            warn.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             warn.setPadding(0, dp(4f), 0, 0)
             c.addView(warn)
         }
@@ -3222,7 +3224,7 @@ class BusActivity : BaseActivity() {
         name.text = head
         name.textSize = 16f
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         box.addView(name)
 
         val sub = TextView(this)
@@ -3233,7 +3235,7 @@ class BusActivity : BaseActivity() {
         if (t.interval > 0) bits.add("约 " + t.interval + " 分钟一班")
         sub.text = bits.joinToString(" · ")
         sub.textSize = 11.5f
-        sub.setTextColor(getColor(R.color.text_tertiary))
+        sub.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         sub.setPadding(0, dp(4f), 0, dp(2f))
         box.addView(sub)
 
@@ -3248,7 +3250,7 @@ class BusActivity : BaseActivity() {
             val tip = TextView(this)
             tip.text = t.tip
             tip.textSize = 11f
-            tip.setTextColor(getColor(R.color.text_tertiary))
+            tip.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             tip.setPadding(0, dp(14f), 0, 0)
             box.addView(tip)
         }
@@ -3269,14 +3271,14 @@ class BusActivity : BaseActivity() {
         h.text = title
         h.textSize = 13.5f
         h.typeface = Typeface.DEFAULT_BOLD
-        h.setTextColor(getColor(R.color.text_primary))
+        h.setTextColor(ThemeColors.color(this, R.color.text_primary))
         box.addView(h)
 
         if (hint.isNotEmpty()) {
             val t = TextView(this)
             t.text = hint
             t.textSize = 11f
-            t.setTextColor(getColor(R.color.text_tertiary))
+            t.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             t.setPadding(0, dp(2f), 0, 0)
             box.addView(t)
         }
@@ -3287,7 +3289,7 @@ class BusActivity : BaseActivity() {
                 val s = TextView(this)
                 s.text = lab
                 s.textSize = 11.5f
-                s.setTextColor(getColor(R.color.text_secondary))
+                s.setTextColor(ThemeColors.color(this, R.color.text_secondary))
                 s.setPadding(0, dp(12f), 0, dp(6f))
                 box.addView(s)
             }
@@ -3296,7 +3298,7 @@ class BusActivity : BaseActivity() {
                 val tp = TextView(this)
                 tp.text = seg.tips
                 tp.textSize = 11f
-                tp.setTextColor(getColor(R.color.text_tertiary))
+                tp.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
                 tp.setPadding(0, dp(4f), 0, 0)
                 box.addView(tp)
             }
@@ -3322,10 +3324,10 @@ class BusActivity : BaseActivity() {
             chip.textSize = 12.5f
             chip.gravity = Gravity.CENTER
             chip.typeface = if (hit) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            chip.setTextColor(if (hit) 0xFFFFFFFF.toInt() else getColor(R.color.text_primary))
+            chip.setTextColor(if (hit) 0xFFFFFFFF.toInt() else ThemeColors.color(this, R.color.text_primary))
             chip.background = roundRect(
-                if (hit) getColor(R.color.brand)
-                else getColor(R.color.bg_sunken), dp(8f)
+                if (hit) ThemeColors.resolve(this, R.color.brand)
+                else ThemeColors.color(this, R.color.bg_sunken), dp(8f)
             )
             chip.setPadding(0, dp(7f), 0, dp(7f))
             val lp = LinearLayout.LayoutParams(
@@ -3455,7 +3457,7 @@ class BusActivity : BaseActivity() {
         rail.clipChildren = false
         val line = View(this)
         val lg = GradientDrawable()
-        lg.setColor(getColor(R.color.border_subtle))
+        lg.setColor(ThemeColors.color(this, R.color.border_subtle))
         line.background = lg
         // 线条学车来了加粗一档（1.5dp 太细，横排看起来像条虚线）
         val llp = FrameLayout.LayoutParams(
@@ -3471,13 +3473,13 @@ class BusActivity : BaseActivity() {
             // 外圈再套一层会呼吸的淡蓝光晕（追客的 SelectedStationPulseHalo）：
             // 整条线只有这一个点会动，扫一眼就知道自己在等哪站
             rail.addView(
-                PulseHalo(this, alphaOf(getColor(R.color.brand), 0.20f)),
+                PulseHalo(this, alphaOf(ThemeColors.resolve(this, R.color.brand), 0.20f)),
                 FrameLayout.LayoutParams(dp(24f), dp(24f), Gravity.CENTER)
             )
             val badge = FrameLayout(this)
             val bg = GradientDrawable()
             bg.shape = GradientDrawable.OVAL
-            bg.setColor(getColor(R.color.brand))
+            bg.setColor(ThemeColors.resolve(this, R.color.brand))
             badge.background = bg
             // 白箭头用几何路径画：字符「›」受字体基线影响，永远做不到真正居中
             badge.addView(
@@ -3493,7 +3495,7 @@ class BusActivity : BaseActivity() {
             if (s.nearest) {
                 // 家/公司那站：空心圈，永远保留「离我最近」
                 dg.setColor(pageColor())
-                dg.setStroke(Math.max(2, dp(2.2f)), getColor(R.color.brand))
+                dg.setStroke(Math.max(2, dp(2.2f)), ThemeColors.resolve(this, R.color.brand))
             } else {
                 dg.setColor(if (night()) 0xFF39424F.toInt() else 0xFFD7DCE5.toInt())
             }
@@ -3513,19 +3515,19 @@ class BusActivity : BaseActivity() {
         order.gravity = Gravity.CENTER
         order.setTextColor(
             if (s.nearest || picked)
-                getColor(R.color.brand) else getColor(R.color.text_tertiary)
+                ThemeColors.resolve(this, R.color.brand) else ThemeColors.color(this, R.color.text_tertiary)
         )
         order.setPadding(0, dp(4f), 0, 0)
         col.addView(order)
 
-        val nameColor = if (s.nearest || picked) getColor(R.color.brand)
-        else if (s.busHere) getColor(R.color.text_primary) else getColor(R.color.text_secondary)
+        val nameColor = if (s.nearest || picked) ThemeColors.resolve(this, R.color.brand)
+        else if (s.busHere) ThemeColors.color(this, R.color.text_primary) else ThemeColors.color(this, R.color.text_secondary)
         col.addView(stopName(s.name, nameColor, s.nearest || picked))
 
         // 两个标签是两件事，可以同时出现：
         // 「候车」= 你现在看的是到这一站的车（进来的那个站），
         // 「离我最近」= 定位算出来的最近站（不会因为你点了别的站就跑掉）
-        if (picked) col.addView(tinyTag("候车", getColor(R.color.brand), getColor(R.color.brand_soft)))
+        if (picked) col.addView(tinyTag("候车", ThemeColors.resolve(this, R.color.brand), ThemeColors.resolve(this, R.color.brand_soft)))
         if (s.nearest) col.addView(tinyTag("离我最近", 0xFFE8734A.toInt(), 0x1FE8734A))
         return col
     }
@@ -3585,7 +3587,7 @@ class BusActivity : BaseActivity() {
         order.textSize = 11.5f
         order.setTextColor(
             if (s.nearest || picked)
-                getColor(R.color.brand) else getColor(R.color.text_tertiary)
+                ThemeColors.resolve(this, R.color.brand) else ThemeColors.color(this, R.color.text_tertiary)
         )
         order.gravity = Gravity.CENTER
         row.addView(
@@ -3602,9 +3604,9 @@ class BusActivity : BaseActivity() {
         name.ellipsize = android.text.TextUtils.TruncateAt.END
         if (s.nearest || picked) {
             name.typeface = Typeface.DEFAULT_BOLD
-            name.setTextColor(getColor(R.color.brand))
+            name.setTextColor(ThemeColors.resolve(this, R.color.brand))
         } else {
-            name.setTextColor(getColor(R.color.text_primary))
+            name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         }
         val nlp = LinearLayout.LayoutParams(
             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
@@ -3618,7 +3620,7 @@ class BusActivity : BaseActivity() {
         val pills = LinearLayout(this)
         pills.orientation = LinearLayout.HORIZONTAL
         pills.gravity = Gravity.CENTER_VERTICAL
-        if (picked) pills.addView(pill("候车", getColor(R.color.brand), getColor(R.color.brand_soft)))
+        if (picked) pills.addView(pill("候车", ThemeColors.resolve(this, R.color.brand), ThemeColors.resolve(this, R.color.brand_soft)))
         if (s.nearest) {
             if (pills.childCount > 0) {
                 val gp = LinearLayout.LayoutParams(
@@ -3962,7 +3964,7 @@ class BusActivity : BaseActivity() {
     private fun card(): LinearLayout {
         val c = LinearLayout(this)
         c.orientation = LinearLayout.VERTICAL
-        c.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, this, R.drawable.card_bg_themed)
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         )
@@ -3974,7 +3976,7 @@ class BusActivity : BaseActivity() {
     private fun rippleCard(): android.graphics.drawable.Drawable {
         return RippleDrawable(
             ColorStateList.valueOf(0x14000000),
-            getDrawable(R.drawable.card_bg), null
+            getDrawable(R.drawable.card_bg_themed), null
         )
     }
 
@@ -3985,7 +3987,7 @@ class BusActivity : BaseActivity() {
 
     private fun divider(): View {
         val v = View(this)
-        v.setBackgroundColor(getColor(R.color.border_subtle))
+        v.setBackgroundColor(ThemeColors.color(this, R.color.border_subtle))
         v.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.7f))
         )
@@ -3997,7 +3999,7 @@ class BusActivity : BaseActivity() {
         v.text = s
         v.textSize = 13f
         v.typeface = Typeface.DEFAULT_BOLD
-        v.setTextColor(getColor(R.color.text_tertiary))
+        v.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         v.setPadding(dp(4f), dp(13f), 0, dp(7f))
         return v
     }
@@ -4009,8 +4011,8 @@ class BusActivity : BaseActivity() {
         v.textSize = 12.5f
         v.typeface = Typeface.DEFAULT_BOLD
         v.gravity = Gravity.CENTER
-        v.setTextColor(getColor(R.color.brand))
-        v.background = roundRect(getColor(R.color.brand_soft), dp(8f))
+        v.setTextColor(ThemeColors.resolve(this, R.color.brand))
+        v.background = roundRect(ThemeColors.resolve(this, R.color.brand_soft), dp(8f))
         v.minWidth = dp(36f)
         v.setPadding(dp(7f), dp(4f), dp(7f), dp(4f))
         return v
@@ -4028,12 +4030,12 @@ class BusActivity : BaseActivity() {
         c.gravity = Gravity.CENTER
         c.setPadding(dp(16f), dp(30f), dp(16f), dp(30f))
         val pb = ProgressBar(this)
-        pb.indeterminateTintList = ColorStateList.valueOf(getColor(R.color.brand))
+        pb.indeterminateTintList = ColorStateList.valueOf(ThemeColors.resolve(this, R.color.brand))
         c.addView(pb, LinearLayout.LayoutParams(dp(22f), dp(22f)))
         val t = TextView(this)
         t.text = "正在获取实时数据…"
         t.textSize = 12.5f
-        t.setTextColor(getColor(R.color.text_tertiary))
+        t.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         t.gravity = Gravity.CENTER
         t.setPadding(0, dp(10f), 0, 0)
         c.addView(t)
@@ -4048,13 +4050,13 @@ class BusActivity : BaseActivity() {
         a.text = title
         a.textSize = 14f
         a.typeface = Typeface.DEFAULT_BOLD
-        a.setTextColor(getColor(R.color.text_primary))
+        a.setTextColor(ThemeColors.color(this, R.color.text_primary))
         a.gravity = Gravity.CENTER
         c.addView(a)
         val b = TextView(this)
         b.text = sub
         b.textSize = 12f
-        b.setTextColor(getColor(R.color.text_tertiary))
+        b.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         b.gravity = Gravity.CENTER
         b.setPadding(0, dp(8f), 0, 0)
         c.addView(b)
@@ -4068,14 +4070,14 @@ class BusActivity : BaseActivity() {
         val a = TextView(this)
         a.text = msg
         a.textSize = 13f
-        a.setTextColor(getColor(R.color.text_secondary))
+        a.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         a.gravity = Gravity.CENTER
         c.addView(a)
         val retry = TextView(this)
         retry.text = "重试"
         retry.textSize = 13f
         retry.typeface = Typeface.DEFAULT_BOLD
-        retry.setTextColor(getColor(R.color.brand))
+        retry.setTextColor(ThemeColors.resolve(this, R.color.brand))
         retry.gravity = Gravity.CENTER
         retry.setPadding(dp(16f), dp(10f), dp(16f), dp(6f))
         retry.setOnClickListener { reload() }

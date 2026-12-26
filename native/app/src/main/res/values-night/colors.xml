@@ -10,8 +10,7 @@
     <color name="text_tertiary">#8B93A5</color>
     <color name="border_subtle">#2A3446</color>
 
-    <!-- 深色下主色必须比浅色亮才看得清，但比原来的 #2F6BFF 收敛：
-         #2E86E8 在夜底仍有 4.96:1，同时不再刺眼。软底沿用老版 #14294A / #6FA8FF。 -->
+    <!-- 深色默认品牌色（晴空蓝深色版）；运行时由 BaseActivity.getColor() 按用户主题覆盖。 -->
     <color name="brand">#2E86E8</color>
     <color name="brand_deep">#1E6BBE</color>
     <color name="brand_soft">#14294A</color>

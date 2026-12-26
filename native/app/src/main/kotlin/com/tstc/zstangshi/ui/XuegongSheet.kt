@@ -50,7 +50,7 @@ object XuegongSheet {
         t.text = title
         t.textSize = 16f
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.setPadding(dp * 2, dp * 4, 0, dp * 6)
         box.addView(t)
 
@@ -58,7 +58,7 @@ object XuegongSheet {
             val m = TextView(host)
             m.text = message
             m.textSize = 12.5f
-            m.setTextColor(host.getColor(R.color.text_secondary))
+            m.setTextColor(ThemeColors.color(host, R.color.text_secondary))
             m.setLineSpacing(dp * 3f, 1f)
             m.setPadding(dp * 2, 0, dp * 2, dp * 12)
             box.addView(m)
@@ -67,13 +67,13 @@ object XuegongSheet {
         box.addView(fieldLabel(host, "学工账号", dp))
         val userInput = EditText(host)
         userInput.hint = "请输入学工账号"
-        userInput.setHintTextColor(host.getColor(R.color.text_tertiary))
-        userInput.setTextColor(host.getColor(R.color.text_primary))
+        userInput.setHintTextColor(ThemeColors.color(host, R.color.text_tertiary))
+        userInput.setTextColor(ThemeColors.color(host, R.color.text_primary))
         userInput.textSize = 15f
         userInput.isSingleLine = true
         userInput.inputType = InputType.TYPE_CLASS_TEXT
         userInput.imeOptions = EditorInfo.IME_ACTION_NEXT
-        userInput.background = host.getDrawable(R.drawable.input_bg)
+        ThemeRecolor.setBackground(userInput, host, R.drawable.input_bg)
         userInput.setPadding(dp * 14, dp * 11, dp * 14, dp * 11)
         if (user.isNotEmpty()) userInput.setText(user)
         box.addView(
@@ -85,14 +85,14 @@ object XuegongSheet {
         box.addView(fieldLabel(host, "密码", dp))
         val passInput = EditText(host)
         passInput.hint = "请输入学工密码"
-        passInput.setHintTextColor(host.getColor(R.color.text_tertiary))
-        passInput.setTextColor(host.getColor(R.color.text_primary))
+        passInput.setHintTextColor(ThemeColors.color(host, R.color.text_tertiary))
+        passInput.setTextColor(ThemeColors.color(host, R.color.text_primary))
         passInput.textSize = 15f
         // setSingleLine 会重置 inputType，必须先单行再设密码类型
         passInput.isSingleLine = true
         passInput.imeOptions = EditorInfo.IME_ACTION_DONE
         passInput.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        passInput.background = host.getDrawable(R.drawable.input_bg)
+        ThemeRecolor.setBackground(passInput, host, R.drawable.input_bg)
         passInput.setPadding(dp * 14, dp * 11, dp * 14, dp * 11)
         if (pass.isNotEmpty()) passInput.setText(pass)
         box.addView(
@@ -104,7 +104,7 @@ object XuegongSheet {
         val tip = TextView(host)
         tip.text = "账号密码提示：默认密码为身份证号后六位 + 姓名首字母（其中第一个字母大写）+@，比如王菲璐：123456Wfl@，登录账号为学号。"
         tip.textSize = 11.5f
-        tip.setTextColor(host.getColor(R.color.text_tertiary))
+        tip.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         tip.setLineSpacing(dp * 2.5f, 1f)
         tip.setPadding(dp * 2, dp * 4, dp * 2, 0)
         box.addView(tip)
@@ -124,8 +124,8 @@ object XuegongSheet {
             other.text = otherLabel
             other.textSize = 14f
             other.gravity = Gravity.CENTER
-            other.setTextColor(host.getColor(R.color.text_secondary))
-            other.background = host.getDrawable(R.drawable.btn_outline)
+            other.setTextColor(ThemeColors.color(host, R.color.text_secondary))
+            ThemeRecolor.setBackground(other, host, R.drawable.btn_outline)
             other.setPadding(dp * 8, 0, dp * 8, 0)
             other.setOnClickListener {
                 handle[0]?.dismiss()
@@ -142,7 +142,7 @@ object XuegongSheet {
         save.typeface = Typeface.DEFAULT_BOLD
         save.gravity = Gravity.CENTER
         save.setTextColor(0xFFFFFFFF.toInt())
-        save.background = host.getDrawable(R.drawable.btn_primary)
+        ThemeRecolor.setBackground(save, host, R.drawable.btn_primary)
         save.setOnClickListener {
             val u = userInput.text.toString().trim()
             val p = passInput.text.toString()
@@ -174,7 +174,7 @@ object XuegongSheet {
         v.text = text
         v.textSize = 12.5f
         v.typeface = Typeface.DEFAULT_BOLD
-        v.setTextColor(host.getColor(R.color.text_tertiary))
+        v.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         v.setPadding(dp * 2, dp * 8, 0, dp * 6)
         return v
     }

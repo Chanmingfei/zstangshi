@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 import com.tstc.zstangshi.R
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 二级页统一顶栏。
@@ -40,7 +41,7 @@ object HeaderBar {
         back.setPadding(dp(host, 6f), 0, dp(host, 10f), 0)
         back.setOnClickListener(onBack)
         back.addView(
-            Chevron(host, host.getColor(R.color.brand)),
+            Chevron(host, ThemeColors.resolve(host, R.color.brand)),
             LinearLayout.LayoutParams(dp(host, 15f), dp(host, 22f))
         )
 
@@ -49,7 +50,7 @@ object HeaderBar {
         label.setTextSize(13f)
         label.includeFontPadding = false
         label.gravity = Gravity.CENTER_VERTICAL
-        label.setTextColor(host.getColor(R.color.brand))
+        label.setTextColor(ThemeColors.resolve(host, R.color.brand))
         label.setPadding(dp(host, 5f), 0, 0, 0)
         back.addView(
             label,
@@ -66,7 +67,7 @@ object HeaderBar {
         t.typeface = Typeface.DEFAULT_BOLD
         t.includeFontPadding = false
         t.gravity = Gravity.CENTER_VERTICAL
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.setPadding(dp(host, 4f), 0, 0, 0)
         row.addView(t, LinearLayout.LayoutParams(0, dp(host, 40f), 1f))
         return row
@@ -80,7 +81,7 @@ object HeaderBar {
         tv.setTextSize(13f)
         tv.includeFontPadding = false
         tv.gravity = Gravity.CENTER_VERTICAL or Gravity.END
-        tv.setTextColor(host.getColor(R.color.brand))
+        tv.setTextColor(ThemeColors.resolve(host, R.color.brand))
         tv.setPadding(dp(host, 12f), 0, dp(host, 4f), 0)
         tv.minWidth = dp(host, 44f)
         tv.setOnClickListener(onClick)
@@ -112,7 +113,7 @@ object HeaderBar {
         tv.setTextSize(13f)
         tv.includeFontPadding = false
         tv.gravity = Gravity.CENTER_VERTICAL
-        tv.setTextColor(host.getColor(R.color.brand))
+        tv.setTextColor(ThemeColors.resolve(host, R.color.brand))
         box.addView(
             tv,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(host, 40f))
@@ -120,7 +121,7 @@ object HeaderBar {
 
         val cp = LinearLayout.LayoutParams(dp(host, 7f), dp(host, 4f))
         cp.leftMargin = dp(host, 4f)
-        box.addView(Caret(host, host.getColor(R.color.brand)), cp)
+        box.addView(Caret(host, ThemeColors.resolve(host, R.color.brand)), cp)
         box.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(host, 40f)
         )
@@ -136,7 +137,7 @@ object HeaderBar {
         row.setPadding(0, dp(host, 2f), 0, dp(host, 12f))
         row.setOnClickListener(onClick)
         row.addView(
-            Chevron(host, host.getColor(R.color.brand)),
+            Chevron(host, ThemeColors.resolve(host, R.color.brand)),
             LinearLayout.LayoutParams(dp(host, 9f), dp(host, 14f))
         )
 
@@ -145,7 +146,7 @@ object HeaderBar {
         tv.setTextSize(13f)
         tv.includeFontPadding = false
         tv.gravity = Gravity.CENTER_VERTICAL
-        tv.setTextColor(host.getColor(R.color.brand))
+        tv.setTextColor(ThemeColors.resolve(host, R.color.brand))
         tv.setPadding(dp(host, 6f), 0, 0, 0)
         row.addView(
             tv,

@@ -22,7 +22,10 @@ import com.tstc.zstangshi.data.ScheduleSettings
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.data.WeekMath
 import com.tstc.zstangshi.ui.PullRefreshLayout
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.alphaBrand
 import java.util.Calendar
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * 首页：今天还有什么课。
@@ -41,10 +44,10 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
     private val body: LinearLayout
 
     init {
-        setBackgroundColor(if (store.darkNow()) 0xFF0F1520.toInt() else host.getColor(R.color.bg_page))
+        setBackgroundColor(ThemeColors.color(host, R.color.bg_page))
 
         val sc = scrollView()
-        sc.setBackgroundColor(if (store.darkNow()) 0xFF0F1520.toInt() else host.getColor(R.color.bg_page))
+        sc.setBackgroundColor(ThemeColors.color(host, R.color.bg_page))
         sc.setFillViewport(true)
 
         body = LinearLayout(host)
@@ -112,12 +115,12 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         val big = TextView(host)
         big.setTextSize(24f)
         big.typeface = Typeface.DEFAULT_BOLD
-        big.setTextColor(host.getColor(R.color.text_primary))
+        big.setTextColor(ThemeColors.color(host, R.color.text_primary))
         big.text = greeting()
 
         val sub = TextView(host)
         sub.setTextSize(13f)
-        sub.setTextColor(host.getColor(R.color.text_tertiary))
+        sub.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         sub.setPadding(0, dp(6), 0, 0)
         var weekLabel = ""
         if (t != null && Dates.valid(t.semester.startDate)) {
@@ -177,7 +180,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         listTitle.text = "今天的课 · " + items.size + " 门"
         listTitle.setTextSize(13f)
         listTitle.typeface = Typeface.DEFAULT_BOLD
-        listTitle.setTextColor(host.getColor(R.color.text_tertiary))
+        listTitle.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         listTitle.setPadding(dp(4), dp(6), 0, dp(8))
         body.addView(listTitle)
 
@@ -206,7 +209,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         iv.setImageResource(R.drawable.home_campus)
         iv.scaleType = ImageView.ScaleType.FIT_CENTER
         iv.adjustViewBounds = true
-        iv.setColorFilter(host.getColor(R.color.brand))
+        iv.setColorFilter(ThemeColors.resolve(host, R.color.brand))
         iv.contentDescription = "唐山师范学院校园"
         val lp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -222,7 +225,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         v.text = s
         v.setTextSize(13f)
         v.typeface = Typeface.DEFAULT_BOLD
-        v.setTextColor(host.getColor(R.color.text_tertiary))
+        v.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         v.setPadding(dp(4), dp(18), 0, dp(10))
         return v
     }
@@ -238,26 +241,26 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
     private fun quickGrid(): LinearLayout {
         val wrap = LinearLayout(host)
         wrap.orientation = LinearLayout.VERTICAL
-        wrap.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(wrap, host, R.drawable.card_bg_themed)
         wrap.setPadding(dp(7), dp(14), dp(7), dp(8))
 
         val row1 = gridRow()
-        row1.addView(cell(R.drawable.ic_nav_timetable, "我的课表", Runnable { tab(1) }))
-        row1.addView(cell(R.drawable.ic_nav_grades, "成绩", Runnable { tab(2) }))
+        row1.addView(cell(R.drawable.ic_nav_timetable, "我的课表", Runnable { tab(1) }, 0))
+        row1.addView(cell(R.drawable.ic_nav_grades, "成绩", Runnable { tab(2) }, 1))
         row1.addView(cell(R.drawable.ic_quick_gpa, "学分绩点",
-                Runnable { feature(FeatureActivity.T_GPA, "学分绩点") }))
-        row1.addView(cell(R.drawable.ic_nav_calendar, "校历", Runnable { openCalendar() }))
+                Runnable { feature(FeatureActivity.T_GPA, "学分绩点") }, 2))
+        row1.addView(cell(R.drawable.ic_nav_calendar, "校历", Runnable { openCalendar() }, 3))
         wrap.addView(row1)
 
         val row2 = gridRow()
         row2.addView(cell(R.drawable.ic_quick_select, "选课",
-                Runnable { feature(FeatureActivity.T_SELECTION, "自主选课") }))
+                Runnable { feature(FeatureActivity.T_SELECTION, "自主选课") }, 4))
         row2.addView(cell(R.drawable.ic_quick_recommend, "推荐课表",
-                Runnable { feature(FeatureActivity.T_RECOMMEND, "推荐课表") }))
+                Runnable { feature(FeatureActivity.T_RECOMMEND, "推荐课表") }, 5))
         row2.addView(cell(R.drawable.ic_quick_bus, "实时公交",
-                Runnable { com.tstc.zstangshi.BusActivity.open(host) }))
+                Runnable { com.tstc.zstangshi.BusActivity.open(host) }, 6))
         row2.addView(cell(R.drawable.ic_quick_more, "更多功能",
-                Runnable { browse(JWXT, "教务系统") }))
+                Runnable { browse(JWXT, "教务系统") }, 7))
         wrap.addView(row2)
         return wrap
     }
@@ -281,13 +284,13 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         row.orientation = LinearLayout.HORIZONTAL
 
         val tuxi = entryCard(R.drawable.ic_quick_tuxi, "兔喜取件码", "兔喜超市驿站",
-                Runnable { openTuxiPickupCode() })
+                Runnable { openTuxiPickupCode() }, 1)
         val tlp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         tlp.rightMargin = dp(10)
         row.addView(tuxi, tlp)
 
         val pdd = entryCard(R.drawable.ic_quick_pickup, "拼多多取件码", "菜鸟驿站",
-                Runnable { openPickupCode() })
+                Runnable { openPickupCode() }, 7)
         row.addView(pdd, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val rlp = LinearLayout.LayoutParams(
@@ -315,7 +318,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         val c = LinearLayout(host)
         c.orientation = LinearLayout.HORIZONTAL
         c.gravity = Gravity.CENTER_VERTICAL
-        c.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, host, R.drawable.card_bg_themed)
         c.setPadding(dp(14), dp(13), dp(14), dp(13))
         c.isClickable = true
         c.setOnClickListener {
@@ -326,10 +329,10 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         ic.setTextSize(0f)
         ic.gravity = Gravity.CENTER
         val iconDrawable: Drawable = requireNotNull(host.getDrawable(R.drawable.ic_quick_card)).mutate()
-        iconDrawable.setTint(host.getColor(R.color.brand))
+        iconDrawable.setTint(ThemeColors.iconColor(host, 0))
         ic.setCompoundDrawablesWithIntrinsicBounds(null, iconDrawable, null, null)
         ic.setPadding(dp(5), dp(5), dp(5), dp(5))
-        ic.background = roundRect(host.getColor(R.color.brand_soft), dp(10))
+        ic.background = roundRect(ThemeColors.iconSoft(host, 0), dp(10))
         c.addView(ic, LinearLayout.LayoutParams(dp(36), dp(36)))
 
         val text = LinearLayout(host)
@@ -342,7 +345,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         t.ellipsize = android.text.TextUtils.TruncateAt.END
         t.setTextSize(14f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         text.addView(t)
         val d = TextView(host)
         val bal = store.wanxiaoBalance()
@@ -353,7 +356,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
             else -> "点击绑定完美校园"
         }
         d.setTextSize(11f)
-        d.setTextColor(host.getColor(R.color.text_tertiary))
+        d.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         d.setPadding(0, dp(2), 0, 0)
         text.addView(d)
         c.addView(text, tlp)
@@ -364,7 +367,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         code.typeface = Typeface.DEFAULT_BOLD
         code.gravity = Gravity.CENTER
         code.setTextColor(0xFFFFFFFF.toInt())
-        code.background = roundRect(host.getColor(R.color.brand), dp(16))
+        code.background = roundRect(ThemeColors.resolve(host, R.color.brand), dp(16))
         code.setPadding(dp(14), dp(7), dp(14), dp(7))
         code.isClickable = true
         code.setOnClickListener {
@@ -379,7 +382,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         val c = LinearLayout(host)
         c.orientation = LinearLayout.HORIZONTAL
         c.gravity = Gravity.CENTER_VERTICAL
-        c.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, host, R.drawable.card_bg_themed)
         c.setPadding(dp(14), dp(13), dp(14), dp(13))
         c.isClickable = true
         c.setOnClickListener { com.tstc.zstangshi.WebViewActivity.openXuegong(host, XUEGONG, "学工系统") }
@@ -389,8 +392,8 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         ic.setTextSize(18f)
         ic.typeface = Typeface.DEFAULT_BOLD
         ic.gravity = Gravity.CENTER
-        ic.setTextColor(host.getColor(R.color.brand))
-        ic.background = roundRect(host.getColor(R.color.brand_soft), dp(10))
+        ic.setTextColor(ThemeColors.iconColor(host, 5))
+        ic.background = roundRect(ThemeColors.iconSoft(host, 5), dp(10))
         c.addView(ic, LinearLayout.LayoutParams(dp(36), dp(36)))
 
         val text = LinearLayout(host)
@@ -401,12 +404,12 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         t.text = "学工系统"
         t.setTextSize(14f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         text.addView(t)
         val d = TextView(host)
         d.text = "请假·问卷填写"
         d.setTextSize(11f)
-        d.setTextColor(host.getColor(R.color.text_tertiary))
+        d.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         d.setPadding(0, dp(2), 0, 0)
         text.addView(d)
         c.addView(text, tlp)
@@ -414,35 +417,36 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         val arrow = TextView(host)
         arrow.text = "›"
         arrow.setTextSize(22f)
-        arrow.setTextColor(host.getColor(R.color.text_tertiary))
+        arrow.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         c.addView(arrow)
         return c
     }
 
-    /** 一张入口卡：左图标（0 = 用「↗」箭头）+ 右标题 / 小字说明。 */
-    private fun entryCard(iconRes: Int, title: String, sub: String, onClick: Runnable): LinearLayout {
+    /** 一张入口卡：左图标（0 = 用「↗」箭头）+ 右标题 / 小字说明。tone 仅苹果风下决定彩色图标。 */
+    private fun entryCard(iconRes: Int, title: String, sub: String, onClick: Runnable,
+                          tone: Int = 0): LinearLayout {
         val c = LinearLayout(host)
         c.orientation = LinearLayout.HORIZONTAL
         c.gravity = Gravity.CENTER_VERTICAL
-        c.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, host, R.drawable.card_bg_themed)
         c.setPadding(dp(10), dp(13), dp(8), dp(13))
         c.isClickable = true
         c.setOnClickListener { onClick.run() }
 
         val ic = TextView(host)
         ic.gravity = Gravity.CENTER
-        ic.background = roundRect(host.getColor(R.color.brand_soft), dp(10))
+        ic.background = roundRect(ThemeColors.iconSoft(host, tone), dp(10))
         if (iconRes != 0) {
             ic.setTextSize(0f)
             val d: Drawable = requireNotNull(host.getDrawable(iconRes)).mutate()
-            d.setTint(host.getColor(R.color.brand))
+            d.setTint(ThemeColors.iconColor(host, tone))
             ic.setCompoundDrawablesWithIntrinsicBounds(null, d, null, null)
             ic.setPadding(dp(4), dp(4), dp(4), dp(4))
         } else {
             ic.text = "↗"
             ic.setTextSize(17f)
             ic.typeface = Typeface.DEFAULT_BOLD
-            ic.setTextColor(host.getColor(R.color.brand))
+            ic.setTextColor(ThemeColors.iconColor(host, tone))
         }
         c.addView(ic, LinearLayout.LayoutParams(dp(32), dp(32)))
 
@@ -454,14 +458,14 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         t.text = title
         t.setTextSize(13f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.isSingleLine = true
         t.ellipsize = android.text.TextUtils.TruncateAt.END
         text.addView(t)
         val d = TextView(host)
         d.text = sub
         d.setTextSize(10.5f)
-        d.setTextColor(host.getColor(R.color.text_tertiary))
+        d.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         d.setPadding(0, dp(2), 0, 0)
         d.isSingleLine = true
         d.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -533,7 +537,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         return r
     }
 
-    private fun cell(icon: Int, label: String, onClick: Runnable): LinearLayout {
+    private fun cell(icon: Int, label: String, onClick: Runnable, tone: Int = 0): LinearLayout {
         val cell = LinearLayout(host)
         cell.orientation = LinearLayout.VERTICAL
         cell.gravity = Gravity.CENTER_HORIZONTAL
@@ -546,17 +550,17 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         ic.setTextSize(0f)
         ic.gravity = Gravity.CENTER
         val d: Drawable = requireNotNull(host.getDrawable(icon)).mutate()
-        d.setTint(host.getColor(R.color.brand))
+        d.setTint(ThemeColors.iconColor(host, tone))
         ic.setCompoundDrawablesWithIntrinsicBounds(null, d, null, null)
         val pad = dp(11)
         ic.setPadding(pad, pad, pad, pad)
-        ic.background = roundRect(host.getColor(R.color.brand_soft), dp(14))
+        ic.background = roundRect(ThemeColors.iconSoft(host, tone), dp(14))
         cell.addView(ic, LinearLayout.LayoutParams(dp(44), dp(44)))
 
         val t = TextView(host)
         t.text = label
         t.setTextSize(11.5f)
-        t.setTextColor(host.getColor(R.color.text_secondary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         t.gravity = Gravity.CENTER
         t.setPadding(0, dp(8), 0, 0)
         cell.addView(t)
@@ -578,7 +582,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         val g = GradientDrawable()
         g.setColor(0x00000000)
         g.cornerRadius = dp(14).toFloat()
-        return RippleDrawable(ColorStateList.valueOf(0x1A0062CC), g, null)
+        return RippleDrawable(ColorStateList.valueOf(alphaBrand(host, 0.10f)), g, null)
     }
 
     private fun tab(i: Int) {
@@ -601,31 +605,31 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         val card = LinearLayout(host)
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(dp(18), dp(16), dp(18), dp(16))
-        card.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(card, host, R.drawable.card_bg_themed)
 
         val tag = TextView(host)
         tag.text = if (ongoing) "正在上" else "下一节"
         tag.setTextSize(11.5f)
         tag.typeface = Typeface.DEFAULT_BOLD
-        tag.setTextColor(host.getColor(R.color.brand))
+        tag.setTextColor(ThemeColors.resolve(host, R.color.brand))
 
         val name = TextView(host)
         name.text = it.name
         name.setTextSize(19f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(host.getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(host, R.color.text_primary))
         name.setPadding(0, dp(8), 0, 0)
 
         val meta = TextView(host)
         meta.setTextSize(12.5f)
-        meta.setTextColor(host.getColor(R.color.text_secondary))
+        meta.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         meta.setPadding(0, dp(8), 0, 0)
         val loc = if (it.placeLabel().isEmpty()) "" else " · " + it.placeLabel()
         meta.text = it.timeLabel() + loc
 
         val cd = TextView(host)
         cd.setTextSize(12.5f)
-        cd.setTextColor(host.getColor(R.color.brand))
+        cd.setTextColor(ThemeColors.resolve(host, R.color.brand))
         cd.setPadding(0, dp(8), 0, 0)
         val mins = if (ongoing) it.endMin - nowMin else it.startMin - nowMin
         cd.text = if (ongoing) "还剩 " + mins + " 分钟下课" else mins.toString() + " 分钟后上课"
@@ -649,7 +653,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(dp(16), dp(12), dp(16), dp(12))
-        row.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(row, host, R.drawable.card_bg_themed)
 
         // 左侧色条
         val bar = TextView(host)
@@ -664,11 +668,11 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         name.text = it.name
         name.setTextSize(14f)
         name.typeface = if (done) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
-        name.setTextColor(host.getColor(if (done) R.color.text_tertiary else R.color.text_primary))
+        name.setTextColor(if (done) ThemeColors.color(host, R.color.text_tertiary) else ThemeColors.color(host, R.color.text_primary))
 
         val line = TextView(host)
         line.setTextSize(11.5f)
-        line.setTextColor(host.getColor(R.color.text_tertiary))
+        line.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         val loc = if (it.placeLabel().isEmpty()) "" else "  " + it.placeLabel()
         line.text = it.timeLabel() + loc
 
@@ -679,7 +683,7 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
 
         val state = TextView(host)
         state.setTextSize(11f)
-        state.setTextColor(host.getColor(R.color.text_tertiary))
+        state.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         state.text = if (done) "已上完" else if (it.startMin <= nowMin) "进行中" else ""
         row.addView(state)
 
@@ -695,19 +699,19 @@ class HomePage(private val host: Activity, private val store: Store) : PullRefre
         card.orientation = LinearLayout.VERTICAL
         card.gravity = Gravity.CENTER
         card.setPadding(dp(16), dp(36), dp(16), dp(36))
-        card.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(card, host, R.drawable.card_bg_themed)
 
         val a = TextView(host)
         a.text = title
         a.setTextSize(15f)
         a.typeface = Typeface.DEFAULT_BOLD
-        a.setTextColor(host.getColor(R.color.text_primary))
+        a.setTextColor(ThemeColors.color(host, R.color.text_primary))
         a.gravity = Gravity.CENTER
 
         val b = TextView(host)
         b.text = sub
         b.setTextSize(12.5f)
-        b.setTextColor(host.getColor(R.color.text_tertiary))
+        b.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         b.gravity = Gravity.CENTER
         b.setPadding(0, dp(8), 0, 0)
 

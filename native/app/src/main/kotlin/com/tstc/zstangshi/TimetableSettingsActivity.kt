@@ -29,6 +29,8 @@ import com.tstc.zstangshi.ui.TopBlurOverlay
 import com.tstc.zstangshi.ui.WheelSheet
 import java.util.Calendar
 import java.util.Locale
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * 课表设置二级页（学习 HiSchedule 的交互：以「选」为主，不用键盘填表单；
@@ -213,7 +215,7 @@ class TimetableSettingsActivity : BaseActivity() {
         btn.gravity = Gravity.CENTER
         btn.includeFontPadding = false
         btn.setTextColor(0xFFFFFFFF.toInt())
-        btn.background = getDrawable(R.drawable.btn_primary)
+        ThemeRecolor.setBackground(btn, this, R.drawable.btn_primary)
         btn.elevation = dp(6f).toFloat()
         btn.setOnClickListener { onPillClick() }
         return btn
@@ -267,7 +269,7 @@ class TimetableSettingsActivity : BaseActivity() {
             val hint = TextView(this)
             hint.text = "还没有课表"
             hint.setTextSize(14.5f)
-            hint.setTextColor(getColor(R.color.text_tertiary))
+            hint.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             hint.gravity = Gravity.CENTER
             val lp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -300,7 +302,7 @@ class TimetableSettingsActivity : BaseActivity() {
                 head.text = if (key.isEmpty()) "其他课表" else "${key}学年"
                 head.setTextSize(13f)
                 head.typeface = Typeface.DEFAULT_BOLD
-                head.setTextColor(getColor(R.color.text_tertiary))
+                head.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
                 head.setPadding(dp(16f), dp(14f), dp(16f), dp(6f))
                 card.addView(head)
                 for (i in arr.indices) {
@@ -330,7 +332,7 @@ class TimetableSettingsActivity : BaseActivity() {
         name.text = semesterLabel(t)
         name.setTextSize(15.5f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         name.includeFontPadding = false
         line1.addView(name)
         if (active) {
@@ -338,11 +340,11 @@ class TimetableSettingsActivity : BaseActivity() {
             badge.text = "当前"
             badge.setTextSize(10.5f)
             badge.typeface = Typeface.DEFAULT_BOLD
-            badge.setTextColor(getColor(R.color.brand))
+            badge.setTextColor(ThemeColors.resolve(this, R.color.brand))
             badge.gravity = Gravity.CENTER
             badge.includeFontPadding = false
             val bg = GradientDrawable()
-            bg.setColor(getColor(R.color.brand_soft))
+            bg.setColor(ThemeColors.resolve(this, R.color.brand_soft))
             bg.cornerRadius = dp(6f).toFloat()
             badge.background = bg
             badge.setPadding(dp(7f), dp(3f), dp(7f), dp(3f))
@@ -356,7 +358,7 @@ class TimetableSettingsActivity : BaseActivity() {
         val meta = TextView(this)
         meta.text = semesterMeta(t)
         meta.setTextSize(12f)
-        meta.setTextColor(getColor(R.color.text_tertiary))
+        meta.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         meta.setPadding(0, dp(6f), 0, 0)
         left.addView(meta)
         row.addView(left, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -367,14 +369,14 @@ class TimetableSettingsActivity : BaseActivity() {
             val g = GradientDrawable()
             g.setShape(GradientDrawable.OVAL)
             if (on) {
-                g.setColor(getColor(R.color.brand))
+                g.setColor(ThemeColors.resolve(this, R.color.brand))
                 check.text = "✓"
                 check.setTextSize(12f)
                 check.typeface = Typeface.DEFAULT_BOLD
                 check.setTextColor(0xFFFFFFFF.toInt())
             } else {
                 g.setColor(android.graphics.Color.TRANSPARENT)
-                g.setStroke(Math.max(2, dp(1.5f)), getColor(R.color.border_subtle))
+                g.setStroke(Math.max(2, dp(1.5f)), ThemeColors.color(this, R.color.border_subtle))
                 check.text = ""
             }
             check.gravity = Gravity.CENTER
@@ -389,7 +391,7 @@ class TimetableSettingsActivity : BaseActivity() {
             arrow.setTextSize(20f)
             arrow.includeFontPadding = false
             arrow.gravity = Gravity.CENTER_VERTICAL
-            arrow.setTextColor(getColor(R.color.text_tertiary))
+            arrow.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             val alp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             alp.leftMargin = dp(8f)
@@ -423,18 +425,18 @@ class TimetableSettingsActivity : BaseActivity() {
         title.text = (if (t.semester.name.isEmpty()) "未命名课表" else t.semester.name)
         title.setTextSize(17f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(this, R.color.text_primary))
         head.addView(title)
         if (isActive) {
             val badge = TextView(this)
             badge.text = "当前"
             badge.setTextSize(10.5f)
             badge.typeface = Typeface.DEFAULT_BOLD
-            badge.setTextColor(getColor(R.color.brand))
+            badge.setTextColor(ThemeColors.resolve(this, R.color.brand))
             badge.gravity = Gravity.CENTER
             badge.includeFontPadding = false
             val bg = GradientDrawable()
-            bg.setColor(getColor(R.color.brand_soft))
+            bg.setColor(ThemeColors.resolve(this, R.color.brand_soft))
             bg.cornerRadius = dp(6f).toFloat()
             badge.background = bg
             badge.setPadding(dp(7f), dp(3f), dp(7f), dp(3f))
@@ -448,7 +450,7 @@ class TimetableSettingsActivity : BaseActivity() {
         val meta = TextView(this)
         meta.text = semesterMeta(t)
         meta.setTextSize(12f)
-        meta.setTextColor(getColor(R.color.text_tertiary))
+        meta.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         meta.setPadding(0, dp(6f), 0, dp(10f))
         box.addView(meta)
         box.addView(hairline(0))
@@ -472,7 +474,7 @@ class TimetableSettingsActivity : BaseActivity() {
             use.gravity = Gravity.CENTER
             use.includeFontPadding = false
             use.setTextColor(0xFFFFFFFF.toInt())
-            use.background = getDrawable(R.drawable.btn_primary)
+            ThemeRecolor.setBackground(use, this, R.drawable.btn_primary)
             use.setOnClickListener {
                 store.setActiveSemester(t.semester.id)
                 changed = true
@@ -496,19 +498,19 @@ class TimetableSettingsActivity : BaseActivity() {
         val l = TextView(this)
         l.text = label
         l.setTextSize(14.5f)
-        l.setTextColor(getColor(R.color.text_primary))
+        l.setTextColor(ThemeColors.color(this, R.color.text_primary))
         row.addView(l, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val v = TextView(this)
         v.text = value
         v.setTextSize(13.5f)
-        v.setTextColor(getColor(R.color.text_secondary))
+        v.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         row.addView(v)
         val arrow = TextView(this)
         arrow.text = "›"
         arrow.setTextSize(19f)
         arrow.includeFontPadding = false
         arrow.gravity = Gravity.CENTER_VERTICAL
-        arrow.setTextColor(getColor(R.color.text_tertiary))
+        arrow.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         val alp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         alp.leftMargin = dp(6f)
@@ -698,7 +700,7 @@ class TimetableSettingsActivity : BaseActivity() {
         reset.text = "恢复学校默认作息"
         reset.setTextSize(13.5f)
         reset.gravity = Gravity.CENTER
-        reset.setTextColor(getColor(R.color.text_secondary))
+        reset.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         reset.setPadding(0, dp(18f), 0, dp(8f))
         reset.setOnClickListener { confirmResetSchedule() }
         val rlp = LinearLayout.LayoutParams(
@@ -864,7 +866,7 @@ class TimetableSettingsActivity : BaseActivity() {
     private fun card(): LinearLayout {
         val c = LinearLayout(this)
         c.orientation = LinearLayout.VERTICAL
-        c.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, this, R.drawable.card_bg_themed)
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.bottomMargin = dp(12f)
@@ -874,7 +876,7 @@ class TimetableSettingsActivity : BaseActivity() {
 
     private fun hairline(marginHorizontalDp: Int, marginHorizontalDp2: Int = marginHorizontalDp): View {
         val v = View(this)
-        v.setBackgroundColor(getColor(R.color.border_subtle))
+        v.setBackgroundColor(ThemeColors.color(this, R.color.border_subtle))
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.6f)))
         lp.leftMargin = dp(marginHorizontalDp.toFloat())
@@ -892,12 +894,12 @@ class TimetableSettingsActivity : BaseActivity() {
         val l = TextView(this)
         l.text = title
         l.setTextSize(15.5f)
-        l.setTextColor(getColor(R.color.text_primary))
+        l.setTextColor(ThemeColors.color(this, R.color.text_primary))
         row.addView(l, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val v = TextView(this)
         v.text = value
         v.setTextSize(13.5f)
-        v.setTextColor(getColor(R.color.text_secondary))
+        v.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         row.addView(v)
         if (click != null) row.setOnClickListener(click)
         return row
@@ -918,7 +920,7 @@ class TimetableSettingsActivity : BaseActivity() {
             1 -> R.drawable.ic_sun
             else -> R.drawable.ic_moon
         })
-        icon.setColorFilter(getColor(R.color.text_primary))
+        icon.setColorFilter(ThemeColors.color(this, R.color.text_primary))
         val ilp = LinearLayout.LayoutParams(dp(21f), dp(21f))
         ilp.rightMargin = dp(10f)
         row.addView(icon, ilp)
@@ -926,7 +928,7 @@ class TimetableSettingsActivity : BaseActivity() {
         val t = TextView(this)
         t.text = label
         t.setTextSize(15.5f)
-        t.setTextColor(getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(this, R.color.text_primary))
         row.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val minus = TextView(this)
@@ -946,7 +948,7 @@ class TimetableSettingsActivity : BaseActivity() {
         count.setTextSize(15.5f)
         count.gravity = Gravity.CENTER
         count.includeFontPadding = false
-        count.setTextColor(getColor(R.color.text_primary))
+        count.setTextColor(ThemeColors.color(this, R.color.text_primary))
         row.addView(count, LinearLayout.LayoutParams(dp(26f), dp(34f)))
 
         val plus = TextView(this)

@@ -11,10 +11,10 @@
 
 <p>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/Version-4.3.3-006874?style=flat" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-4.3.11-006874?style=flat" alt="Version" />
   </a>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/versionCode-90-006874?style=flat" alt="versionCode" />
+    <img src="https://img.shields.io/badge/versionCode-98-006874?style=flat" alt="versionCode" />
   </a>
   <a href="https://developer.android.com">
     <img src="https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20target%2034-3DDC84?style=flat&logo=android&logoColor=white" alt="Android" />
@@ -97,8 +97,8 @@ adb install -r android/build/app-debug.apk
 只在一处维护 —— `native/version.properties`：
 
 ```properties
-versionCode=90
-versionName=4.3.3
+versionCode=98
+versionName=4.3.11
 ```
 
 改了跑一遍 `build.sh`，`aapt2 link` 会把两个值同时写进 manifest 与包信息。
@@ -117,14 +117,14 @@ BT=C:/Android/sdk/build-tools/34.0.0
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | **4.3.3**（versionCode 90） |
+| 版本 | **4.3.11**（versionCode 98） |
 | 包名 | `com.tstc.zstangshi` |
 | 桌面名 | 掌上唐师 |
 | minSdk | 26（Android 8.0） |
 | targetSdk | 34（Android 14，编译 SDK 同为 34） |
 | 权限 | `INTERNET`、`ACCESS_NETWORK_STATE`、一对定位权限、`REQUEST_INSTALL_PACKAGES` —— 定位只用于实时公交取一次附近站点（拒绝也能手动搜线路）；安装包权限只用于装更新 |
-| 规模 | 80 个 Kotlin 文件 · 34,108 行 · 52 个资源文件 · 0 行 Java |
-| 体积 | 5,656,544 字节（约 5.39 MiB），含 kotlin-stdlib，未做 R8 裁剪 |
+| 规模 | 84 个 Kotlin 文件 · 34,849 行 · 55 个资源文件 · 0 行 Java |
+| 体积 | 5,697,581 字节（约 5.43 MiB），含 kotlin-stdlib，未做 R8 裁剪 |
 
 > API 36 的实况通知接口（`requestPromotedOngoing` 等）编译期不存在，
 > 全部走 `notif/Api36.kt` 反射调用 —— 这是编译 SDK 锁在 34 的代价，也是能在 Android 12~16 上跑同一份包的原因。

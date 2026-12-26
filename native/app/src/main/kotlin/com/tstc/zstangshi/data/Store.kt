@@ -275,16 +275,7 @@ class Store(c: Context) {
     // ---------- 外观（浅色 / 深色 / 跟随系统） ----------
 
     /** 是否要看深色那套资源：明确选深色 → 深；明确选浅色 → 浅；跟随系统 → 看系统 uiMode。 */
-    fun darkNow(): Boolean {
-        val m = themeMode()
-        if (m == THEME_DARK) return true
-        if (m == THEME_LIGHT) return false
-        // 跟随系统：读「交付给本 App 的配置」里的夜间位。
-        // 注意不能用 Resources.getSystem() —— 很多国产 ROM 的深色模式不会动 framework 的
-        // 全局 uiMode，但会给 App 下发的配置设正确的夜间位；用 app 上下文读才拿得到。
-        val sys = app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return sys == Configuration.UI_MODE_NIGHT_YES
-    }
+    fun darkNow(): Boolean = com.tstc.zstangshi.ui.ThemeRuntime.isNight(app)
 
     fun themeMode(): Int {
         if (!sp.contains(KEY_THEME)) {
@@ -299,6 +290,15 @@ class Store(c: Context) {
         sp.edit().putInt(KEY_THEME, m)
             .putBoolean(KEY_NIGHT, m == THEME_DARK)
             .apply()
+        com.tstc.zstangshi.ui.ThemeRuntime.setModeFromStore(m)
+    }
+
+    /** 主题配色 key（见 ui/ThemeColors.kt），未设置时是默认晴空蓝。 */
+    fun themeColor(): String = sp.getString(KEY_THEME_COLOR, "sky_blue") ?: "sky_blue"
+
+    fun setThemeColor(key: String) {
+        sp.edit().putString(KEY_THEME_COLOR, key).apply()
+        com.tstc.zstangshi.ui.ThemeRuntime.setPaletteFromStore(key)
     }
 
     // ---------- 登录信息 ----------
@@ -584,6 +584,7 @@ class Store(c: Context) {
         private const val KEY_SCHEDULE = "schedule_json"
         private const val KEY_NIGHT = "night_mode"
         private const val KEY_THEME = "theme_mode"
+        private const val KEY_THEME_COLOR = "theme_color"
         private const val KEY_LAST_SYNC = "last_sync"
         private const val KEY_LEGAL_ACCEPT = "legal_accept_ver"
 

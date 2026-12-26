@@ -41,7 +41,10 @@ import com.tstc.zstangshi.notif.FocusController
 import com.tstc.zstangshi.notif.FocusPlan
 import com.tstc.zstangshi.ui.ConfirmDialog
 import com.tstc.zstangshi.ui.OptionSheet
+import com.tstc.zstangshi.ui.PaletteSheet
 import com.tstc.zstangshi.ui.SegmentedControl
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.alphaBrand
 import com.tstc.zstangshi.ui.Sheet
 import com.tstc.zstangshi.ui.TimetableBackup
 import com.tstc.zstangshi.ui.WheelSheet
@@ -49,6 +52,7 @@ import com.tstc.zstangshi.ui.UpdateSheet
 import com.tstc.zstangshi.ui.XuegongSheet
 import com.tstc.zstangshi.widget.TodayWidget
 import java.util.Calendar
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * 我的：登录教务、同步课表、开学日期、深色模式、关于。
@@ -83,7 +87,7 @@ class MinePage(private val host: Activity, private val store: Store,
     private var updateValue: TextView? = null
 
     init {
-        setBackgroundColor(if (store.darkNow()) 0xFF0F1520.toInt() else host.getColor(R.color.bg_page))
+        setBackgroundColor(ThemeColors.color(host, R.color.bg_page))
         setFillViewport(true)
 
         body = LinearLayout(host)
@@ -111,7 +115,7 @@ class MinePage(private val host: Activity, private val store: Store,
         accountAvatar.setTextColor(0xFFFFFFFF.toInt())
         val avBg = GradientDrawable()
         avBg.setShape(GradientDrawable.OVAL)
-        avBg.setColor(host.getColor(R.color.brand))
+        avBg.setColor(ThemeColors.resolve(host, R.color.brand))
         accountAvatar.background = avBg
         hero.addView(accountAvatar, LinearLayout.LayoutParams(dp(46), dp(46)))
 
@@ -124,12 +128,12 @@ class MinePage(private val host: Activity, private val store: Store,
         accountTitle = TextView(host)
         accountTitle.setTextSize(16f)
         accountTitle.typeface = Typeface.DEFAULT_BOLD
-        accountTitle.setTextColor(host.getColor(R.color.text_primary))
+        accountTitle.setTextColor(ThemeColors.color(host, R.color.text_primary))
         who.addView(accountTitle)
 
         accountSub = TextView(host)
         accountSub.setTextSize(12f)
-        accountSub.setTextColor(host.getColor(R.color.text_tertiary))
+        accountSub.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         accountSub.setPadding(0, dp(3), 0, 0)
         who.addView(accountSub)
         hero.addView(who, whoLp)
@@ -137,18 +141,18 @@ class MinePage(private val host: Activity, private val store: Store,
         accountTag = TextView(host)
         accountTag.setTextSize(11f)
         accountTag.typeface = Typeface.DEFAULT_BOLD
-        accountTag.setTextColor(host.getColor(R.color.brand))
+        accountTag.setTextColor(ThemeColors.resolve(host, R.color.brand))
         accountTag.setPadding(dp(10), dp(5), dp(10), dp(5))
         val tagBg = GradientDrawable()
         tagBg.cornerRadius = dp(9).toFloat()
-        tagBg.setColor(if (store.darkNow()) 0x332E86E8 else 0x1A0062CC)
+        tagBg.setColor(alphaBrand(host, if (store.darkNow()) 0.20f else 0.10f))
         accountTag.background = tagBg
         hero.addView(accountTag)
         accountCard.addView(hero)
 
         accountMeta = TextView(host)
         accountMeta.setTextSize(11.5f)
-        accountMeta.setTextColor(host.getColor(R.color.text_tertiary))
+        accountMeta.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         accountMeta.setPadding(0, dp(10), 0, 0)
         accountCard.addView(accountMeta)
 
@@ -285,13 +289,20 @@ class MinePage(private val host: Activity, private val store: Store,
         look.addView(seg, segLp)
         seg.setOnChange(object : SegmentedControl.OnChange {
             override fun onChanged(index: Int) {
+                // 落盘后 ThemeRuntime 通知所有界面原地换色，不重建页面、不打断胶囊动画
                 store.setThemeMode(index)
-                // 等胶囊滑到位（260ms）再重建，重建完由 MainActivity 淡入，
-                // 这样看到的是「胶囊滑过去 → 界面换色」两个动作，而不是硬切
-                MainActivity.beginThemeRestart()
-                seg.postDelayed({ host.recreate() }, 260)
             }
         })
+        // 主题配色行：右侧当前主题名在配色弹层里选完后原地改，不必等切页重建再刷新
+        lateinit var themeRowValue: TextView
+        val themeRow = item("主题配色", ThemeColors.preset(store.themeColor()).name,
+                View.OnClickListener {
+                    PaletteSheet.show(host, store.themeColor()) { key ->
+                        themeRowValue.text = ThemeColors.preset(key).name
+                    }
+                })
+        themeRowValue = themeRow.getChildAt(1) as TextView
+        look.addView(themeRow)
 
         // ── 桌面小组件（独立板块，和「关于」区分开） ──
         val widgetCard = card()
@@ -421,7 +432,7 @@ class MinePage(private val host: Activity, private val store: Store,
         val devName = TextView(host)
         devName.text = "陈铭霏"
         devName.setTextSize(12.5f)
-        devName.setTextColor(host.getColor(R.color.text_secondary))
+        devName.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         devName.setSingleLine(true)
         val devLp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -458,7 +469,7 @@ class MinePage(private val host: Activity, private val store: Store,
         val l = TextView(host)
         l.text = label
         l.setTextSize(14f)
-        l.setTextColor(host.getColor(R.color.text_primary))
+        l.setTextColor(ThemeColors.color(host, R.color.text_primary))
         l.setSingleLine(true)
         l.ellipsize = TextUtils.TruncateAt.END
         row.addView(l, LinearLayout.LayoutParams(0,
@@ -480,6 +491,9 @@ class MinePage(private val host: Activity, private val store: Store,
         val logo = ImageView(host)
         logo.setImageResource(iconRes)
         logo.scaleType = ImageView.ScaleType.FIT_CENTER
+        // 矢量图标内部是 ?attr/colorBrand，只在首次加载时取到主题色；
+        // 用 imageTintList 交给 ThemeRecolor 在切换配色时原地重映射
+        logo.imageTintList = ColorStateList.valueOf(ThemeColors.resolve(host, R.color.brand))
         // 与文字等大：按 12.5sp 的实际像素高度取正方形
         val side = Math.round(12.5f * resources.displayMetrics.scaledDensity)
         chip.addView(logo, LinearLayout.LayoutParams(side, side))
@@ -487,7 +501,7 @@ class MinePage(private val host: Activity, private val store: Store,
         val tv = TextView(host)
         tv.text = text
         tv.setTextSize(12.5f)
-        tv.setTextColor(host.getColor(R.color.brand))
+        tv.setTextColor(ThemeColors.resolve(host, R.color.brand))
         tv.setSingleLine(true)
         val tlp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -515,7 +529,7 @@ class MinePage(private val host: Activity, private val store: Store,
         val tv = TextView(host)
         tv.text = text
         tv.setTextSize(12.5f)
-        tv.setTextColor(host.getColor(R.color.brand))
+        tv.setTextColor(ThemeColors.resolve(host, R.color.brand))
         tv.setSingleLine(true)
         chip.addView(tv, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -533,7 +547,7 @@ class MinePage(private val host: Activity, private val store: Store,
         val mask = GradientDrawable()
         mask.setColor(0xFFFFFFFF.toInt())
         mask.cornerRadius = dp(9).toFloat()
-        return RippleDrawable(ColorStateList.valueOf(0x220062CC), null, mask)
+        return RippleDrawable(ColorStateList.valueOf(alphaBrand(host, 0.13f)), null, mask)
     }
 
     // ---------- 学期与教学周（旧版那张「学期与教学周设置」表单） ----------
@@ -567,7 +581,7 @@ class MinePage(private val host: Activity, private val store: Store,
         title.text = "学期与教学周"
         title.setTextSize(16f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(host.getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(host, R.color.text_primary))
         title.setPadding(0, 0, 0, dp(4))
         box.addView(title)
 
@@ -617,7 +631,7 @@ class MinePage(private val host: Activity, private val store: Store,
         val hint = TextView(host)
         hint.text = "非周一自动归到当周周一"
         hint.setTextSize(11.5f)
-        hint.setTextColor(host.getColor(R.color.text_tertiary))
+        hint.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         hint.setLineSpacing(dp(2).toFloat(), 1f)
         hint.setPadding(0, dp(8), 0, dp(14))
         box.addView(hint)
@@ -630,8 +644,8 @@ class MinePage(private val host: Activity, private val store: Store,
         cancel.text = "取消"
         cancel.setTextSize(14f)
         cancel.gravity = Gravity.CENTER
-        cancel.setTextColor(host.getColor(R.color.text_secondary))
-        cancel.background = host.getDrawable(R.drawable.btn_outline)
+        cancel.setTextColor(ThemeColors.color(host, R.color.text_secondary))
+        ThemeRecolor.setBackground(cancel, host, R.drawable.btn_outline)
 
         val save = TextView(host)
         save.text = "保存并生效"
@@ -639,7 +653,7 @@ class MinePage(private val host: Activity, private val store: Store,
         save.typeface = Typeface.DEFAULT_BOLD
         save.gravity = Gravity.CENTER
         save.setTextColor(0xFFFFFFFF.toInt())
-        save.background = host.getDrawable(R.drawable.btn_primary)
+        ThemeRecolor.setBackground(save, host, R.drawable.btn_primary)
 
         val halfLp = LinearLayout.LayoutParams(0, dp(44), 1f)
         actions.addView(cancel, halfLp)
@@ -942,7 +956,7 @@ class MinePage(private val host: Activity, private val store: Store,
         val l = LinearLayout(host)
         l.orientation = LinearLayout.VERTICAL
         l.setPadding(dp(16), dp(16), dp(16), dp(16))
-        l.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(l, host, R.drawable.card_bg_themed)
         val lp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.bottomMargin = dp(12)
@@ -955,7 +969,7 @@ class MinePage(private val host: Activity, private val store: Store,
         v.text = s
         v.setTextSize(13f)
         v.typeface = Typeface.DEFAULT_BOLD
-        v.setTextColor(host.getColor(R.color.text_tertiary))
+        v.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         v.setPadding(0, 0, 0, dp(8))
         return v
     }
@@ -969,14 +983,14 @@ class MinePage(private val host: Activity, private val store: Store,
         val l = TextView(host)
         l.text = label
         l.setTextSize(14f)
-        l.setTextColor(host.getColor(R.color.text_primary))
+        l.setTextColor(ThemeColors.color(host, R.color.text_primary))
         row.addView(l, LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val v = TextView(host)
         v.text = value
         v.setTextSize(13f)
-        v.setTextColor(host.getColor(R.color.text_tertiary))
+        v.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         row.addView(v)
 
         if (click != null) {
@@ -985,7 +999,7 @@ class MinePage(private val host: Activity, private val store: Store,
             arrow.setTextSize(18f)
             arrow.includeFontPadding = false
             arrow.gravity = Gravity.CENTER_VERTICAL
-            arrow.setTextColor(host.getColor(R.color.text_tertiary))
+            arrow.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
             arrow.setPadding(dp(6), 0, 0, 0)
             row.addView(arrow)
             row.setOnClickListener(click)
@@ -1004,8 +1018,8 @@ class MinePage(private val host: Activity, private val store: Store,
         sw.setTextSize(13f)
         sw.gravity = Gravity.CENTER
         sw.setPadding(dp(14), dp(6), dp(14), dp(6))
-        sw.background = host.getDrawable(if (on) R.drawable.pill_on else R.drawable.pill_off)
-        sw.setTextColor(if (on) 0xFFFFFFFF.toInt() else host.getColor(R.color.text_secondary))
+        ThemeRecolor.setBackground(sw, host, if (on) R.drawable.pill_on else R.drawable.pill_off)
+        sw.setTextColor(if (on) 0xFFFFFFFF.toInt() else ThemeColors.color(host, R.color.text_secondary))
     }
 
     // ---------- 焦点通知权限 ----------
@@ -1018,7 +1032,7 @@ class MinePage(private val host: Activity, private val store: Store,
                           click: View.OnClickListener?): LinearLayout {
         val row = item(label, if (ok) "已允许" else badText, click)
         val v = row.getChildAt(1) as? TextView
-        if (!ok) v?.setTextColor(host.getColor(R.color.brand))
+        if (!ok) v?.setTextColor(ThemeColors.resolve(host, R.color.brand))
         return row
     }
 
@@ -1064,7 +1078,7 @@ class MinePage(private val host: Activity, private val store: Store,
         val l = TextView(host)
         l.text = label
         l.setTextSize(14f)
-        l.setTextColor(host.getColor(R.color.text_primary))
+        l.setTextColor(ThemeColors.color(host, R.color.text_primary))
         row.addView(l, LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
@@ -1086,8 +1100,8 @@ class MinePage(private val host: Activity, private val store: Store,
         v.setTextSize(14f)
         v.typeface = Typeface.DEFAULT_BOLD
         v.gravity = Gravity.CENTER
-        v.background = host.getDrawable(if (primary) R.drawable.btn_primary else R.drawable.btn_outline)
-        v.setTextColor(if (primary) 0xFFFFFFFF.toInt() else host.getColor(R.color.brand))
+        ThemeRecolor.setBackground(v, host, if (primary) R.drawable.btn_primary else R.drawable.btn_outline)
+        v.setTextColor(if (primary) 0xFFFFFFFF.toInt() else ThemeColors.resolve(host, R.color.brand))
         return v
     }
 
@@ -1111,7 +1125,7 @@ class MinePage(private val host: Activity, private val store: Store,
     private fun paintUpdateLabel() {
         val v = updateValue ?: return
         v.text = updateLabel ?: "检查是否有新版本"
-        v.setTextColor(host.getColor(if (updateHot) R.color.brand else R.color.text_tertiary))
+        v.setTextColor(if (updateHot) ThemeColors.resolve(host, R.color.brand) else ThemeColors.color(host, R.color.text_tertiary))
     }
 
     private fun ago(ts: Long): String {

@@ -24,6 +24,8 @@ import java.text.SimpleDateFormat
 import java.util.Collections
 import java.util.Date
 import java.util.Locale
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * 底栏「成绩」页：全 App 唯一的成绩页。
@@ -51,10 +53,10 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
     private val loginPoll = Runnable { pollLogin() }
 
     init {
-        setBackgroundColor(if (store.darkNow()) 0xFF0F1520.toInt() else host.getColor(R.color.bg_page))
+        setBackgroundColor(ThemeColors.color(host, R.color.bg_page))
 
         val sc = scrollView()
-        sc.setBackgroundColor(if (store.darkNow()) 0xFF0F1520.toInt() else host.getColor(R.color.bg_page))
+        sc.setBackgroundColor(ThemeColors.color(host, R.color.bg_page))
         sc.setClipToPadding(false)
 
         body = LinearLayout(host)
@@ -183,7 +185,7 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         val c = LinearLayout(host)
         c.orientation = LinearLayout.HORIZONTAL
         c.gravity = Gravity.CENTER_VERTICAL
-        c.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, host, R.drawable.card_bg_themed)
         c.setPadding(dp(15), dp(13), dp(15), dp(13))
 
         val left = LinearLayout(host)
@@ -192,13 +194,13 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         t.text = r.title
         t.setTextSize(14.5f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         left.addView(t)
         if (r.sub.isNotEmpty()) {
             val s = TextView(host)
             s.text = r.sub
             s.setTextSize(11.5f)
-            s.setTextColor(host.getColor(R.color.text_tertiary))
+            s.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
             s.setPadding(0, dp(4), 0, 0)
             left.addView(s)
         }
@@ -213,14 +215,14 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
             v.text = r.value
             v.setTextSize(16f)
             v.typeface = Typeface.DEFAULT_BOLD
-            v.setTextColor(host.getColor(R.color.brand))
+            v.setTextColor(ThemeColors.resolve(host, R.color.brand))
             right.addView(v)
         }
         if (r.extra.isNotEmpty()) {
             val e = TextView(host)
             e.text = r.extra
             e.setTextSize(11f)
-            e.setTextColor(host.getColor(R.color.text_tertiary))
+            e.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
             right.addView(e)
         }
         c.addView(right)
@@ -241,7 +243,7 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         title.text = "成绩"
         title.setTextSize(19f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(host.getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(host, R.color.text_primary))
         h.addView(title, LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
@@ -257,7 +259,7 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         refresh.text = if (loading) "读取中" else "刷新"
         refresh.isEnabled = !loading
         refresh.setTextSize(13f)
-        refresh.setTextColor(host.getColor(R.color.brand))
+        refresh.setTextColor(ThemeColors.resolve(host, R.color.brand))
         refresh.setPadding(dp(10), dp(8), dp(2), dp(8))
         refresh.setOnClickListener { load(true) }
         h.addView(refresh)
@@ -267,28 +269,28 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
     private fun spinner(): ProgressBar {
         val p = ProgressBar(host, null, android.R.attr.progressBarStyleSmall)
         p.isIndeterminate = true
-        p.indeterminateTintList = ColorStateList.valueOf(host.getColor(R.color.brand))
+        p.indeterminateTintList = ColorStateList.valueOf(ThemeColors.resolve(host, R.color.brand))
         return p
     }
 
     private fun overview(d: JwApi.Data): LinearLayout {
         val c = LinearLayout(host)
         c.orientation = LinearLayout.VERTICAL
-        c.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, host, R.drawable.card_bg_themed)
         c.setPadding(dp(16), dp(16), dp(16), dp(16))
 
         val h = TextView(host)
         h.text = d.headline
         h.setTextSize(22f)
         h.typeface = Typeface.DEFAULT_BOLD
-        h.setTextColor(host.getColor(R.color.brand))
+        h.setTextColor(ThemeColors.resolve(host, R.color.brand))
         c.addView(h)
 
         if (d.note.isNotEmpty()) {
             val n = TextView(host)
             n.text = d.note
             n.setTextSize(11.5f)
-            n.setTextColor(host.getColor(R.color.text_tertiary))
+            n.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
             n.setLineSpacing(dp(2).toFloat(), 1f)
             n.setPadding(0, dp(6), 0, 0)
             c.addView(n)
@@ -299,7 +301,7 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         val t = TextView(host)
         t.text = "读取于 " + when0 + " · 下拉刷新"
         t.setTextSize(11f)
-        t.setTextColor(host.getColor(R.color.text_tertiary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         t.setPadding(0, dp(8), 0, 0)
         c.addView(t)
         return c
@@ -309,7 +311,7 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         val c = LinearLayout(host)
         c.orientation = LinearLayout.HORIZONTAL
         c.gravity = Gravity.CENTER_VERTICAL
-        c.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, host, R.drawable.card_bg_themed)
         c.setPadding(dp(14), dp(12), dp(14), dp(12))
 
         val left = LinearLayout(host)
@@ -318,13 +320,13 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         name.text = r.title
         name.setTextSize(14.5f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(host.getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(host, R.color.text_primary))
         left.addView(name)
         if (r.sub.isNotEmpty()) {
             val sub = TextView(host)
             sub.text = r.sub
             sub.setTextSize(11.5f)
-            sub.setTextColor(host.getColor(R.color.text_tertiary))
+            sub.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
             sub.setLineSpacing(dp(2).toFloat(), 1f)
             sub.setPadding(0, dp(4), 0, 0)
             left.addView(sub)
@@ -340,14 +342,14 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         score.text = if (r.value.isEmpty()) "—" else r.value
         score.setTextSize(19f)
         score.typeface = Typeface.DEFAULT_BOLD
-        score.setTextColor(host.getColor(R.color.brand))
+        score.setTextColor(ThemeColors.resolve(host, R.color.brand))
         score.gravity = Gravity.CENTER
         right.addView(score)
         if (r.extra.isNotEmpty()) {
             val point = TextView(host)
             point.text = "绩点 " + r.extra
             point.setTextSize(11f)
-            point.setTextColor(host.getColor(R.color.text_tertiary))
+            point.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
             right.addView(point)
         }
         c.addView(right)
@@ -358,7 +360,7 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         val c = LinearLayout(host)
         c.orientation = LinearLayout.VERTICAL
         c.gravity = Gravity.CENTER_HORIZONTAL
-        c.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, host, R.drawable.card_bg_themed)
         c.setPadding(dp(18), dp(26), dp(18), dp(26))
 
         if (loading) {
@@ -372,7 +374,7 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
         t.text = text
         t.setTextSize(13.5f)
         t.gravity = Gravity.CENTER
-        t.setTextColor(host.getColor(R.color.text_secondary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         t.setLineSpacing(dp(3).toFloat(), 1f)
         c.addView(t)
 
@@ -382,8 +384,8 @@ class GradesPage(private val host: Activity, private val store: Store) : PullRef
             retry.setTextSize(14f)
             retry.typeface = Typeface.DEFAULT_BOLD
             retry.gravity = Gravity.CENTER
-            retry.setTextColor(host.getColor(R.color.brand))
-            retry.background = host.getDrawable(R.drawable.btn_outline)
+            retry.setTextColor(ThemeColors.resolve(host, R.color.brand))
+            ThemeRecolor.setBackground(retry, host, R.drawable.btn_outline)
             val rp = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
             rp.topMargin = dp(16)

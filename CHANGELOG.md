@@ -1,12 +1,29 @@
 # 掌上唐师 更新日志
 
 > **对比基线**：v2.0.1（versionCode 15）· 2.x 最后一个版本
-> **当前版本**：标准版 v4.3.3（versionCode 90）/ 鸿蒙专版 v4.1.16-harmony（versionCode 77）· **2026-12-23 发布**
-> **上一个版本**：标准版 v4.1.9（78）/ 鸿蒙专版 v4.1.15-harmony（76）
+> **当前版本**：标准版 v4.3.11（versionCode 98）/ 鸿蒙专版 v4.1.16-harmony（versionCode 77）· **2026-12-26 发布**
+> **上一个版本**：标准版 v4.3.3（90）· 鸿蒙专版不变（v4.1.16-harmony / 77）
 >
 > **发布状态说明**：v4.0.0 的各轮修补先在真机上逐条实测，全部通过后才发布。
 > 下方各条修补日志里出现的「测试版 / 未发布 / 未推 GitHub」，是当时那一轮的真实状态，
 > 保留原样作为时间线记录，不代表最终发布状态。
+
+---
+
+## v4.3.11 · 主题外观与全 App 全面换肤（versionCode 98）· 2026-12-26 发布
+
+**新增「我的 → 主题外观」：6 款预设主题色 + 苹果风彩色图标主题；切换主题色或深浅色在页面内原地换色，不重建页面、不跳动；全 App 颜色统一跟随。**
+
+- **预设主题色**（`ui/ThemeColors.kt`、`ui/PaletteSheet.kt`、`res/values/styles.xml`）：晴空蓝（默认蓝）、唐师红（取校徽主色 `#B5121B` 系）、暮山紫、樱花粉、落日橙、森野绿，共 6 套主题色 × 浅色/深色 = 12 套调色板（`PaletteSkyBlue` … `PaletteForest` 及 `*Night`），外加「苹果风」彩色图标主题（`PaletteApple` / `PaletteAppleNight`）：界面主色仍为蓝与常规配色，首页宫格 / 快捷入口 / 我的页图标改用彩色图标。选取面板只保留色点 + 名称 + 选中勾，不带小字说明。
+- **主题色选择面板**：点「主题配色」弹出底部面板，6 个色点 + 「苹果风」一项，点选即刻生效。
+- **原地静态切换**（`ui/ThemeRuntime.kt`、`BaseActivity.kt`、`ui/ThemeRecolor.kt`、`MainActivity.kt`）：主题状态从 `Configuration` 移入进程内 `ThemeRuntime`；切换主题色/深浅色时 `BaseActivity.applyThemeInPlace()` 对当前 Activity 重新套用调色板，`ThemeRecolor` 递归遍历 View 树重映射背景、文字、提示、链接、复合图标、ImageView tint、Ripple、ProgressBar 与自绘控件颜色；底部 `CapsuleDock`、`SegmentedControl`、`TimetableGridView`、`PullRefreshLayout` 箭头在绘制时实时读取主题色；不再延时重建四个页面，切换过程不闪屏、不跳动。
+- **全 App 换色修复**：`card_bg_themed.xml`、`btn_primary.xml`、`btn_outline.xml`、`pill_on.xml`、`pill_off.xml`、`input_bg.xml`、`sheet_bg.xml`、`ic_github.xml`、`ic_gitee.xml`、`ic_eye*.xml` 等 drawable 改为 `?attr/color*` 属性引用；`ThemeRecolor.themedDrawable()` 绕开 `Resources` 缓存直接按当前调色板覆写填充/描边，根治切主题后「深色卡片 + 浅色字」的偶发错乱；`@color/brand*` 保留具体色值避免 `setTheme` 阶段解析 `?attr` 闪退。
+- **我的页即时换色**：主题配色行名称即时更新；开关、按钮、图标（含 GitHub / Gitee 矢量图标）、分段控件走 `ThemeRecolor`，不再需要进入其他页面再返回。
+- **成绩页下拉刷新适配**：`PullRefreshLayout` 的旋转箭头与 `ProgressBar.indeterminateTintList` 纳入换色范围。
+- **课表页底部层级**：页面（0）< 顶部毛玻璃（1）< 底栏（100）显式分层并置顶，课表页底部留白补齐 `dockBand + safeBottom()`，滑动课表不再与底栏打架。
+- **深色模式底栏修复**：`CapsuleDock` 深浅判断改读 `ThemeRuntime.isNight()`，不再受旧 `Configuration` 影响。
+- **桌面小组件配色**：`widget_row.xml` / `widget_today_preview.xml` 与 `widget/RowsService.kt` 按当前主题写入具体颜色。
+- 其余功能与 v4.3.3 相同：协议同意弹窗与内置协议文档、一卡通 / 约澡、课表、成绩、实时公交、课程实况窗等。
 
 ---
 

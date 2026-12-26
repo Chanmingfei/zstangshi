@@ -35,6 +35,8 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * App 内的教务功能页：成绩 / 学分绩点 / 自主选课 / 推荐课表。
@@ -208,7 +210,7 @@ class FeatureActivity : BaseActivity() {
         fab.gravity = Gravity.CENTER
         fab.setTextColor(0xFFFFFFFF.toInt())
         val bg = GradientDrawable()
-        bg.setColor(getColor(R.color.brand))
+        bg.setColor(ThemeColors.resolve(this, R.color.brand))
         bg.cornerRadius = dp(22f).toFloat()
         fab.background = bg
         fab.setPadding(dp(16f), 0, dp(16f), 0)
@@ -405,7 +407,7 @@ class FeatureActivity : BaseActivity() {
         val v = TextView(this)
         v.text = text
         v.textSize = 13f
-        v.setTextColor(getColor(R.color.text_tertiary))
+        v.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         v.gravity = Gravity.CENTER
         v.setPadding(0, dp(60f), 0, dp(60f))
         body.addView(v)
@@ -418,13 +420,13 @@ class FeatureActivity : BaseActivity() {
         val c = LinearLayout(this)
         c.orientation = LinearLayout.VERTICAL
         c.gravity = Gravity.CENTER_HORIZONTAL
-        c.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, this, R.drawable.card_bg_themed)
         c.setPadding(dp(18f), dp(24f), dp(18f), dp(24f))
 
         val t = TextView(this)
         t.text = msg
         t.textSize = 14f
-        t.setTextColor(getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(this, R.color.text_primary))
         t.gravity = Gravity.CENTER
         t.setLineSpacing(dp(3f).toFloat(), 1f)
         c.addView(t)
@@ -434,8 +436,8 @@ class FeatureActivity : BaseActivity() {
         btn.textSize = 14f
         btn.typeface = Typeface.DEFAULT_BOLD
         btn.gravity = Gravity.CENTER
-        btn.setTextColor(getColor(R.color.brand))
-        btn.background = getDrawable(R.drawable.btn_outline)
+        btn.setTextColor(ThemeColors.resolve(this, R.color.brand))
+        ThemeRecolor.setBackground(btn, this, R.drawable.btn_outline)
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)
         )
@@ -529,7 +531,7 @@ class FeatureActivity : BaseActivity() {
         val t = TextView(this)
         t.text = "继续下滑加载更多"
         t.textSize = 12f
-        t.setTextColor(getColor(R.color.text_tertiary))
+        t.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         t.gravity = Gravity.CENTER
         t.setPadding(0, dp(10f), 0, dp(6f))
         body.addView(t)
@@ -562,7 +564,7 @@ class FeatureActivity : BaseActivity() {
         val pullTip = if (T_GPA == type || T_GRADES == type) " · 下拉刷新" else ""
         t.text = "更新于 " + whenText + pullTip
         t.textSize = 11.5f
-        t.setTextColor(getColor(R.color.text_tertiary))
+        t.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         t.gravity = Gravity.CENTER
         t.setPadding(0, 0, 0, dp(10f))
         return t
@@ -658,7 +660,7 @@ class FeatureActivity : BaseActivity() {
 
         val grid = LinearLayout(this)
         grid.orientation = LinearLayout.VERTICAL
-        grid.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(grid, this, R.drawable.card_bg_themed)
         grid.setPadding(dp(12f), dp(14f), dp(12f), dp(14f))
         for (row in 0 until 2) {
             val line = LinearLayout(this)
@@ -689,7 +691,7 @@ class FeatureActivity : BaseActivity() {
         query.typeface = Typeface.DEFAULT_BOLD
         query.gravity = Gravity.CENTER
         query.setTextColor(0xFFFFFFFF.toInt())
-        query.background = getDrawable(R.drawable.btn_primary)
+        ThemeRecolor.setBackground(query, this, R.drawable.btn_primary)
         query.setOnClickListener { loadQuery() }
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(46f)
@@ -713,14 +715,14 @@ class FeatureActivity : BaseActivity() {
         val tv = TextView(this)
         tv.text = label + "：" + value + "  ▾"
         tv.textSize = 12.5f
-        tv.setTextColor(getColor(R.color.text_primary))
+        tv.setTextColor(ThemeColors.color(this, R.color.text_primary))
         tv.gravity = Gravity.CENTER_VERTICAL
         tv.setPadding(dp(10f), 0, dp(8f), 0)
         tv.maxLines = 1
         tv.ellipsize = TextUtils.TruncateAt.END
         val g = GradientDrawable()
-        g.setColor(getColor(R.color.bg_surface))
-        g.setStroke(1, getColor(R.color.border_subtle))
+        g.setColor(ThemeColors.color(this, R.color.bg_surface))
+        g.setStroke(1, ThemeColors.color(this, R.color.border_subtle))
         g.cornerRadius = dp(9f).toFloat()
         tv.background = g
         return tv
@@ -915,21 +917,21 @@ class FeatureActivity : BaseActivity() {
     private fun headCard(d: JwApi.Data): LinearLayout {
         val c = LinearLayout(this)
         c.orientation = LinearLayout.VERTICAL
-        c.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, this, R.drawable.card_bg_themed)
         c.setPadding(dp(18f), dp(18f), dp(18f), dp(18f))
 
         val h = TextView(this)
         h.text = d.headline
         h.textSize = 21f
         h.typeface = Typeface.DEFAULT_BOLD
-        h.setTextColor(getColor(R.color.text_primary))
+        h.setTextColor(ThemeColors.color(this, R.color.text_primary))
         c.addView(h)
 
         if (d.note.isNotEmpty()) {
             val n = TextView(this)
             n.text = d.note
             n.textSize = 11.5f
-            n.setTextColor(getColor(R.color.text_tertiary))
+            n.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             n.setLineSpacing(dp(2f).toFloat(), 1f)
             n.setPadding(0, dp(8f), 0, 0)
             c.addView(n)
@@ -945,14 +947,14 @@ class FeatureActivity : BaseActivity() {
     private fun bigCard(d: JwApi.Data): LinearLayout {
         val c = LinearLayout(this)
         c.orientation = LinearLayout.VERTICAL
-        c.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, this, R.drawable.card_bg_themed)
         c.setPadding(dp(18f), dp(18f), dp(18f), dp(18f))
 
         val h = TextView(this)
         h.text = "学分绩点"
         h.textSize = 13f
         h.typeface = Typeface.DEFAULT_BOLD
-        h.setTextColor(getColor(R.color.text_tertiary))
+        h.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         c.addView(h)
 
         val big = TextView(this)
@@ -960,7 +962,7 @@ class FeatureActivity : BaseActivity() {
         big.textSize = 52f
         big.typeface = Typeface.DEFAULT_BOLD
         big.gravity = Gravity.CENTER
-        big.setTextColor(getColor(R.color.brand))
+        big.setTextColor(ThemeColors.resolve(this, R.color.brand))
         big.setPadding(0, dp(10f), 0, dp(4f))
         c.addView(big)
 
@@ -968,14 +970,14 @@ class FeatureActivity : BaseActivity() {
         label.text = "平均学分绩点（GPA）"
         label.textSize = 12.5f
         label.gravity = Gravity.CENTER
-        label.setTextColor(getColor(R.color.text_secondary))
+        label.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         c.addView(label)
 
         val note = TextView(this)
         note.text = d.note
         note.textSize = 11.5f
         note.gravity = Gravity.CENTER
-        note.setTextColor(getColor(R.color.text_tertiary))
+        note.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         note.setPadding(0, dp(12f), 0, 0)
         note.setLineSpacing(dp(2f).toFloat(), 1f)
         c.addView(note)
@@ -992,7 +994,7 @@ class FeatureActivity : BaseActivity() {
         val c = LinearLayout(this)
         c.orientation = LinearLayout.HORIZONTAL
         c.gravity = Gravity.CENTER_VERTICAL
-        c.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, this, R.drawable.card_bg_themed)
         c.setPadding(dp(15f), dp(13f), dp(15f), dp(13f))
 
         val left = LinearLayout(this)
@@ -1001,13 +1003,13 @@ class FeatureActivity : BaseActivity() {
         t.text = r.title
         t.textSize = 14.5f
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(this, R.color.text_primary))
         left.addView(t)
         if (r.sub.isNotEmpty()) {
             val s = TextView(this)
             s.text = r.sub
             s.textSize = 11.5f
-            s.setTextColor(getColor(R.color.text_tertiary))
+            s.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             s.setPadding(0, dp(4f), 0, 0)
             left.addView(s)
         }
@@ -1026,14 +1028,14 @@ class FeatureActivity : BaseActivity() {
             v.text = r.value
             v.textSize = 16f
             v.typeface = Typeface.DEFAULT_BOLD
-            v.setTextColor(getColor(R.color.brand))
+            v.setTextColor(ThemeColors.resolve(this, R.color.brand))
             right.addView(v)
         }
         if (r.extra.isNotEmpty()) {
             val e = TextView(this)
             e.text = r.extra
             e.textSize = 11f
-            e.setTextColor(getColor(R.color.text_tertiary))
+            e.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             right.addView(e)
         }
         c.addView(right)
@@ -1117,8 +1119,8 @@ class FeatureActivity : BaseActivity() {
             imp.textSize = 14f
             imp.typeface = Typeface.DEFAULT_BOLD
             imp.gravity = Gravity.CENTER
-            imp.setTextColor(getColor(R.color.brand))
-            imp.background = getDrawable(R.drawable.btn_outline)
+            imp.setTextColor(ThemeColors.resolve(this, R.color.brand))
+            ThemeRecolor.setBackground(imp, this, R.drawable.btn_outline)
             imp.setOnClickListener { pickImportMode(t) }
             val ilp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)
@@ -1322,9 +1324,9 @@ class FeatureActivity : BaseActivity() {
         kbWeekLabel = label
         label.textSize = 13f
         label.gravity = Gravity.CENTER
-        label.setTextColor(getColor(R.color.text_primary))
+        label.setTextColor(ThemeColors.color(this, R.color.text_primary))
         val weekBg = GradientDrawable()
-        weekBg.setColor(getColor(R.color.brand_soft))
+        weekBg.setColor(ThemeColors.resolve(this, R.color.brand_soft))
         weekBg.cornerRadius = dp(9f).toFloat()
         label.background = weekBg
         // 高度固定 dp(34)，与箭头同高，模块整体一条中线（与个人课表同规格）
@@ -1344,7 +1346,7 @@ class FeatureActivity : BaseActivity() {
         v.gravity = Gravity.CENTER
         // 单引号字形在字体里天然偏上，关掉字体 padding 才能光学居中
         v.includeFontPadding = false
-        v.setTextColor(getColor(R.color.text_primary))
+        v.setTextColor(ThemeColors.color(this, R.color.text_primary))
         v.contentDescription = if (delta < 0) "上一周" else "下一周"
         v.layoutParams = LinearLayout.LayoutParams(dp(36f), dp(34f))
         v.setOnClickListener {
@@ -1367,14 +1369,14 @@ class FeatureActivity : BaseActivity() {
         t.text = "选择周次"
         t.textSize = 16f
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(this, R.color.text_primary))
         t.setPadding(0, 0, 0, dp(4f))
         box.addView(t)
 
         val hint = TextView(this)
         hint.text = "当前第 " + kbWeek + " 周 · 共 " + kbTotalWeeks + " 周"
         hint.textSize = 11.5f
-        hint.setTextColor(getColor(R.color.text_tertiary))
+        hint.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         hint.setPadding(0, 0, 0, dp(10f))
         box.addView(hint)
 
@@ -1395,12 +1397,12 @@ class FeatureActivity : BaseActivity() {
                     val bg = GradientDrawable()
                     bg.cornerRadius = dp(10f).toFloat()
                     if (picked) {
-                        bg.setColor(getColor(R.color.brand))
+                        bg.setColor(ThemeColors.resolve(this, R.color.brand))
                         cell.setTextColor(0xFFFFFFFF.toInt())
                         cell.typeface = Typeface.DEFAULT_BOLD
                     } else {
-                        bg.setColor(if (night()) 0x18FFFFFF else 0x140062CC)
-                        cell.setTextColor(getColor(R.color.text_primary))
+                        bg.setColor(com.tstc.zstangshi.ui.alphaBrand(this, 0.08f))
+                        cell.setTextColor(ThemeColors.color(this, R.color.text_primary))
                     }
                     cell.background = bg
                     cell.setOnClickListener {
@@ -1434,14 +1436,14 @@ class FeatureActivity : BaseActivity() {
         val dot = android.view.View(this)
         val dg = android.graphics.drawable.GradientDrawable()
         dg.shape = android.graphics.drawable.GradientDrawable.OVAL
-        dg.setColor(getColor(R.color.brand))
+        dg.setColor(ThemeColors.resolve(this, R.color.brand))
         dot.background = dg
         head.addView(dot, LinearLayout.LayoutParams(dp(10f), dp(10f)))
         val name = TextView(this)
         name.text = c.name
         name.textSize = 17f
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         name.setPadding(dp(10f), 0, 0, 0)
         head.addView(name)
         box.addView(head)
@@ -1452,7 +1454,7 @@ class FeatureActivity : BaseActivity() {
                 " · 第 " + s.startSection + "-" + s.endSection + " 节" +
                 (if (teacher.isEmpty()) "" else " · " + teacher)
         sub.textSize = 12f
-        sub.setTextColor(getColor(R.color.text_tertiary))
+        sub.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         sub.setPadding(0, dp(6f), 0, dp(12f))
         box.addView(sub)
 
@@ -1495,7 +1497,7 @@ class FeatureActivity : BaseActivity() {
         val kk = TextView(this)
         kk.text = k
         kk.textSize = 13f
-        kk.setTextColor(getColor(R.color.text_tertiary))
+        kk.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         r.addView(
             kk, LinearLayout.LayoutParams(
                 0,
@@ -1506,7 +1508,7 @@ class FeatureActivity : BaseActivity() {
         vv.text = v
         vv.textSize = 13f
         vv.typeface = Typeface.DEFAULT_BOLD
-        vv.setTextColor(getColor(R.color.text_primary))
+        vv.setTextColor(ThemeColors.color(this, R.color.text_primary))
         r.addView(vv)
         return r
     }
@@ -1514,12 +1516,12 @@ class FeatureActivity : BaseActivity() {
     private fun showErrorKeepBack(msg: String) {
         val c = LinearLayout(this)
         c.orientation = LinearLayout.VERTICAL
-        c.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, this, R.drawable.card_bg_themed)
         c.setPadding(dp(18f), dp(18f), dp(18f), dp(18f))
         val t = TextView(this)
         t.text = msg
         t.textSize = 14f
-        t.setTextColor(getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(this, R.color.text_primary))
         c.addView(t)
         body.addView(c)
     }

@@ -1,4 +1,4 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/bg_sunken" />
+    <solid android:color="?attr/colorBgSunken" />
     <corners android:radius="99dp" />
 </shape>

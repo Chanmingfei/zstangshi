@@ -261,8 +261,8 @@ class WheelView(context: Context) : View(context) {
         val h = height.toFloat()
         if (w <= 0f || h <= 0f || values.isEmpty()) return
         val centerY = h / 2f
-        val ink = context.getColor(R.color.text_primary)
-        val sub = context.getColor(R.color.text_tertiary)
+        val ink = ThemeColors.color(context, R.color.text_primary)
+        val sub = ThemeColors.color(context, R.color.text_tertiary)
         val limit = visibleRows / 2f + 0.9f
         for (i in values.indices) {
             val d = i - pos

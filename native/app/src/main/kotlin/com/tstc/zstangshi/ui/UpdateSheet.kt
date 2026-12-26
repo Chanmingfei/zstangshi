@@ -17,6 +17,7 @@ import android.widget.TextView
 import com.tstc.zstangshi.R
 import com.tstc.zstangshi.WebViewActivity
 import com.tstc.zstangshi.update.Updater
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 「我的 → 关于 → 检查更新」的底部弹层。
@@ -100,14 +101,14 @@ class UpdateSheet private constructor(
         title.text = "软件更新"
         title.setTextSize(17f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(host.getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(host, R.color.text_primary))
         title.setPadding(d(2), d(4), 0, d(3))
         box.addView(title)
 
         val sub = TextView(host)
         sub.text = "当前版本 " + currentVersion
         sub.setTextSize(12f)
-        sub.setTextColor(host.getColor(R.color.text_tertiary))
+        sub.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         sub.setPadding(d(2), 0, 0, d(10))
         box.addView(sub)
 
@@ -219,7 +220,7 @@ class UpdateSheet private constructor(
         val t = TextView(host)
         t.text = "正在连接 GitHub…"
         t.setTextSize(13.5f)
-        t.setTextColor(host.getColor(R.color.text_secondary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.leftMargin = d(10)
@@ -234,14 +235,14 @@ class UpdateSheet private constructor(
         t.text = "已是最新版本"
         t.setTextSize(17f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.setPadding(d(2), d(20), 0, d(4))
         mid.addView(t)
 
         val s = TextView(host)
         s.text = "当前 " + currentVersion + "，不用更新。新版本发布后会在这里提示。"
         s.setTextSize(13f)
-        s.setTextColor(host.getColor(R.color.text_secondary))
+        s.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         s.setLineSpacing(d(3).toFloat(), 1f)
         s.setPadding(d(2), 0, d(2), d(10))
         mid.addView(s)
@@ -257,7 +258,7 @@ class UpdateSheet private constructor(
         ver.text = "v" + r.version
         ver.setTextSize(22f)
         ver.typeface = Typeface.DEFAULT_BOLD
-        ver.setTextColor(host.getColor(R.color.brand))
+        ver.setTextColor(ThemeColors.resolve(host, R.color.brand))
         ver.setPadding(d(2), d(6), 0, d(2))
         mid.addView(ver)
 
@@ -269,12 +270,12 @@ class UpdateSheet private constructor(
         if (size.isNotEmpty()) bits.add(size)
         meta.text = bits.joinToString(" · ")
         meta.setTextSize(12f)
-        meta.setTextColor(host.getColor(R.color.text_tertiary))
+        meta.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         meta.setPadding(d(2), 0, 0, d(8))
         mid.addView(meta)
 
         val divider = View(host)
-        divider.setBackgroundColor(host.getColor(R.color.border_subtle))
+        divider.setBackgroundColor(ThemeColors.color(host, R.color.border_subtle))
         val dlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp / 3))
         dlp.bottomMargin = d(8)
         mid.addView(divider, dlp)
@@ -282,7 +283,7 @@ class UpdateSheet private constructor(
         val notes = TextView(host)
         notes.text = plainNotes(r.notes)
         notes.setTextSize(12.5f)
-        notes.setTextColor(host.getColor(R.color.text_secondary))
+        notes.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         notes.setLineSpacing(d(3).toFloat(), 1f)
         notes.setPadding(d(2), 0, d(2), d(8))
         mid.addView(notes)
@@ -303,14 +304,14 @@ class UpdateSheet private constructor(
         t.text = "检查失败"
         t.setTextSize(16f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.setPadding(d(2), d(20), 0, d(4))
         mid.addView(t)
 
         val s = TextView(host)
         s.text = msg
         s.setTextSize(13f)
-        s.setTextColor(host.getColor(R.color.text_secondary))
+        s.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         s.setLineSpacing(d(3).toFloat(), 1f)
         s.setPadding(d(2), 0, d(2), d(10))
         mid.addView(s)
@@ -369,7 +370,7 @@ class UpdateSheet private constructor(
         t.text = "正在选择下载线路"
         t.setTextSize(16f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.setPadding(d(2), d(20), 0, d(10))
         mid.addView(t)
 
@@ -380,7 +381,7 @@ class UpdateSheet private constructor(
         val s = TextView(host)
         s.text = "会自动挑 Gitee 与 GitHub 里响应最快的一条，不用你选。"
         s.setTextSize(12f)
-        s.setTextColor(host.getColor(R.color.text_tertiary))
+        s.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         s.setPadding(d(2), d(10), d(2), d(8))
         mid.addView(s)
 
@@ -395,7 +396,7 @@ class UpdateSheet private constructor(
         t.text = "正在下载 v" + r.version
         t.setTextSize(16f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.setPadding(d(2), d(20), 0, d(10))
         mid.addView(t)
 
@@ -409,7 +410,7 @@ class UpdateSheet private constructor(
         val line = TextView(host)
         line.text = "0%"
         line.setTextSize(12.5f)
-        line.setTextColor(host.getColor(R.color.text_secondary))
+        line.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         line.setPadding(d(2), d(8), 0, d(8))
         mid.addView(line)
         barText = line
@@ -417,7 +418,7 @@ class UpdateSheet private constructor(
         val hint = TextView(host)
         hint.text = "下载在后台进行，关掉这个弹层也不会中断；完成后会直接打开安装程序。"
         hint.setTextSize(12f)
-        hint.setTextColor(host.getColor(R.color.text_tertiary))
+        hint.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         hint.setLineSpacing(d(3).toFloat(), 1f)
         hint.setPadding(d(2), 0, d(2), d(8))
         mid.addView(hint)
@@ -532,10 +533,10 @@ class UpdateSheet private constructor(
         if (primaryStyle) {
             v.typeface = Typeface.DEFAULT_BOLD
             v.setTextColor(0xFFFFFFFF.toInt())
-            v.background = host.getDrawable(R.drawable.btn_primary)
+            ThemeRecolor.setBackground(v, host, R.drawable.btn_primary)
         } else {
-            v.setTextColor(host.getColor(R.color.text_secondary))
-            v.background = host.getDrawable(R.drawable.btn_outline)
+            v.setTextColor(ThemeColors.color(host, R.color.text_secondary))
+            ThemeRecolor.setBackground(v, host, R.drawable.btn_outline)
         }
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, d(44))

@@ -1,0 +1,29 @@
+<resources>
+    <!--
+      主题外观：所有随「主题配色 / 浅色深色」变化的颜色都做成主题属性。
+      @color/brand* 在资源表里保留具体色值（保证 Activity.setTheme 阶段系统读取
+      android:colorPrimary 不报错）；运行时由 ThemeColors.color() 读这里的属性，
+      XML drawable 则直接用 ?attr/colorXxx，从而支持不重建 Activity 的原地换肤。
+    -->
+    <attr name="colorBrand" format="color" />
+    <attr name="colorBrandDeep" format="color" />
+    <attr name="colorBrandSoft" format="color" />
+    <attr name="colorBrandOnSoft" format="color" />
+
+    <attr name="colorBgPage" format="color" />
+    <attr name="colorBgSurface" format="color" />
+    <attr name="colorBgSunken" format="color" />
+    <attr name="colorTextPrimary" format="color" />
+    <attr name="colorTextSecondary" format="color" />
+    <attr name="colorTextTertiary" format="color" />
+    <attr name="colorBorderSubtle" format="color" />
+
+    <attr name="colorCourse0Soft" format="color" />
+    <attr name="colorCourse1Soft" format="color" />
+    <attr name="colorCourse2Soft" format="color" />
+    <attr name="colorCourse3Soft" format="color" />
+    <attr name="colorCourse4Soft" format="color" />
+    <attr name="colorCourse5Soft" format="color" />
+    <attr name="colorCourse6Soft" format="color" />
+    <attr name="colorCourse7Soft" format="color" />
+</resources>

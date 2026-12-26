@@ -32,7 +32,7 @@ object ConfirmDialog {
         t.setText(title)
         t.setTextSize(15f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(a.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(a, R.color.text_primary))
         t.setPadding(dp * 2, dp * 4, 0, dp * 10)
         box.addView(t)
 
@@ -40,7 +40,7 @@ object ConfirmDialog {
             val m = TextView(a)
             m.setText(message)
             m.setTextSize(13f)
-            m.setTextColor(a.getColor(R.color.text_secondary))
+            m.setTextColor(ThemeColors.color(a, R.color.text_secondary))
             m.setLineSpacing((dp * 3).toFloat(), 1f)
             m.setPadding(dp * 2, 0, dp * 2, dp * 14)
             box.addView(m)
@@ -78,7 +78,7 @@ object ConfirmDialog {
     }
 
     private fun getColorSafe(a: Activity, res: Int): Int {
-        return a.getColor(res)
+        return ThemeColors.resolve(a, res)
     }
 
     private fun row(a: Activity, text: String?, bg: Int, fg: Int,

@@ -162,11 +162,11 @@ open class TimetableGridView @JvmOverloads constructor(
         if (w <= 0 || h <= 0) return
         blocks.clear()
 
-        val bgPage = if (night) 0xFF0F1520.toInt() else resources.getColor(R.color.bg_page, null)
-        val surface = if (night) 0xFF1A2230.toInt() else resources.getColor(R.color.bg_surface, null)
-        val line = if (night) 0x1FFFFFFF else resources.getColor(R.color.border_subtle, null)
-        val tMain = if (night) 0xFFF2F5FA.toInt() else resources.getColor(R.color.text_primary, null)
-        val tSub = if (night) 0xFF8B93A5.toInt() else resources.getColor(R.color.text_tertiary, null)
+        val bgPage = ThemeColors.color(context, R.color.bg_page)
+        val surface = ThemeColors.color(context, R.color.bg_surface)
+        val line = ThemeColors.color(context, R.color.border_subtle)
+        val tMain = ThemeColors.color(context, R.color.text_primary)
+        val tSub = ThemeColors.color(context, R.color.text_tertiary)
 
         canvas.drawColor(bgPage)
 
@@ -185,10 +185,10 @@ open class TimetableGridView @JvmOverloads constructor(
         for (i in 1..7) {
             val cx = slotW + (i - 0.5f) * cw
             val isToday = i == todayDow
-            text.setColor(if (isToday) resources.getColor(R.color.brand, null) else tMain)
+            text.setColor(if (isToday) ThemeColors.resolve(context, R.color.brand) else tMain)
             canvas.drawText("周" + DAY_NAMES[i - 1], cx, headH * 0.52f, text)
             text.setTextSize(9.5f * density)
-            text.setColor(if (isToday) resources.getColor(R.color.brand, null) else tSub)
+            text.setColor(if (isToday) ThemeColors.resolve(context, R.color.brand) else tSub)
             val wd = weekDates
             val d = if (wd != null && wd.size >= i) wd[i - 1] else ""
             if (d.isNotEmpty()) canvas.drawText(d, cx, headH * 0.86f, text)
@@ -274,7 +274,7 @@ open class TimetableGridView @JvmOverloads constructor(
         val right = left + cellW()
 
         nowPaint.style = Paint.Style.STROKE
-        nowPaint.color = resources.getColor(R.color.brand, null)
+        nowPaint.color = ThemeColors.resolve(context, R.color.brand)
         canvas.drawLine(left, y, right, y, nowPaint)
         nowPaint.style = Paint.Style.FILL
         canvas.drawCircle(left + 1f * density, y, 3.5f * density, nowPaint)
@@ -327,11 +327,11 @@ open class TimetableGridView @JvmOverloads constructor(
                 r.top += inset
                 r.bottom -= inset
 
-                val soft = resources.getColor(courseSoft(idx), null)
+                val soft = ThemeColors.color(context, courseSoft(idx))
                 p.setColor(if (night) withAlpha(soft, 0x2E) else soft)
                 canvas.drawRoundRect(r, radius, radius, p)
                 // 左侧色条
-                p.setColor(resources.getColor(courseColor(idx), null))
+                p.setColor(ThemeColors.color(context, courseColor(idx)))
                 rect.set(r.left, r.top, r.left + 2.5f * density, r.bottom)
                 canvas.drawRoundRect(rect, 1.5f * density, 1.5f * density, p)
 
@@ -339,7 +339,7 @@ open class TimetableGridView @JvmOverloads constructor(
                 text.setTextAlign(Paint.Align.LEFT)
                 text.setTypeface(Typeface.DEFAULT_BOLD)
                 text.setTextSize(10f * density)
-                text.setColor(resources.getColor(courseColor(idx), null))
+                text.setColor(ThemeColors.color(context, courseColor(idx)))
                 val tx = r.left + 6f * density
                 val maxW = r.width() - 9f * density
                 val lines = wrap(c.name, maxW, 2)
@@ -353,7 +353,7 @@ open class TimetableGridView @JvmOverloads constructor(
                 if (r.height() > 34f * density && s.location.isNotEmpty()) {
                     text.setTypeface(Typeface.DEFAULT)
                     text.setTextSize(8.5f * density)
-                    text.setColor(resources.getColor(R.color.text_secondary, null))
+                    text.setColor(ThemeColors.color(context, R.color.text_secondary))
                     val loc = wrap(s.location, maxW, 1)
                     if (loc.isNotEmpty()) canvas.drawText(loc[0], tx, ty + 1f * density, text)
                 }

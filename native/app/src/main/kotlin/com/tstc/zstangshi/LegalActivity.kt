@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import com.tstc.zstangshi.ui.BackGestures
 import com.tstc.zstangshi.ui.HeaderBar
 import com.tstc.zstangshi.ui.PageSlide
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 应用内阅读《用户协议》/《隐私政策》。
@@ -78,12 +79,12 @@ class LegalActivity : BaseActivity() {
         val html = resources.openRawResource(resId).bufferedReader(Charsets.UTF_8).use { it.readText() }
         return html
             .replace("__BG__", hex(pageColor()))
-            .replace("__SURFACE__", hex(getColor(R.color.bg_surface)))
-            .replace("__SUNKEN__", hex(getColor(R.color.bg_sunken)))
-            .replace("__BORDER__", hex(getColor(R.color.border_subtle)))
-            .replace("__TEXT_SECONDARY__", hex(getColor(R.color.text_secondary)))
-            .replace("__TEXT__", hex(getColor(R.color.text_primary)))
-            .replace("__BRAND__", hex(getColor(R.color.brand)))
+            .replace("__SURFACE__", hex(ThemeColors.color(this, R.color.bg_surface)))
+            .replace("__SUNKEN__", hex(ThemeColors.color(this, R.color.bg_sunken)))
+            .replace("__BORDER__", hex(ThemeColors.color(this, R.color.border_subtle)))
+            .replace("__TEXT_SECONDARY__", hex(ThemeColors.color(this, R.color.text_secondary)))
+            .replace("__TEXT__", hex(ThemeColors.color(this, R.color.text_primary)))
+            .replace("__BRAND__", hex(ThemeColors.resolve(this, R.color.brand)))
     }
 
     private fun hex(c: Int): String = String.format("#%06X", 0xFFFFFF and c)

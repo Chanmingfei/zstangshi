@@ -1,0 +1,4 @@
+<resources>
+    <!-- 原地换肤时记录 View 的背景来自哪个主题属性 drawable，换肤后按当前主题重新 inflate。 -->
+    <item name="theme_drawable_res" type="id" />
+</resources>

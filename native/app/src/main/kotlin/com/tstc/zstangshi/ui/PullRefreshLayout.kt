@@ -17,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 import com.tstc.zstangshi.R
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 轻量下拉刷新容器（项目零第三方依赖，不能用 androidx SwipeRefreshLayout）。
@@ -62,10 +63,11 @@ open class PullRefreshLayout(c: Context) : LinearLayout(c) {
 
         val icon = Math.round(22 * d)
         val iconHost = FrameLayout(c)
-        arrow = ArrowView(c, c.getColor(R.color.brand))
+        // 箭头不再在构造时把主题色写死进 Paint：onDraw 时实时读，换主题配色原地生效
+        arrow = ArrowView(c)
         spinner = ProgressBar(c, null, android.R.attr.progressBarStyleSmall)
         spinner.isIndeterminate = true
-        spinner.indeterminateTintList = ColorStateList.valueOf(c.getColor(R.color.brand))
+        spinner.indeterminateTintList = ColorStateList.valueOf(ThemeColors.resolve(c, R.color.brand))
         spinner.visibility = View.GONE
         iconHost.addView(arrow, FrameLayout.LayoutParams(icon, icon, Gravity.CENTER))
         iconHost.addView(spinner, FrameLayout.LayoutParams(icon, icon, Gravity.CENTER))
@@ -74,7 +76,7 @@ open class PullRefreshLayout(c: Context) : LinearLayout(c) {
         label = TextView(c)
         label.gravity = Gravity.CENTER_VERTICAL
         label.setTextSize(12.5f)
-        label.setTextColor(c.getColor(R.color.text_secondary))
+        label.setTextColor(ThemeColors.color(c, R.color.text_secondary))
         label.includeFontPadding = false
         label.setText("下拉刷新")
         label.setPadding(Math.round(9 * d), 0, 0, 0)
@@ -195,12 +197,12 @@ open class PullRefreshLayout(c: Context) : LinearLayout(c) {
     }
 
     /** Canvas 画的向下箭头：几何居中，旋转 180° 就是「松开刷新」的向上箭头。 */
-    private class ArrowView(c: Context, color: Int) : View(c) {
+    private class ArrowView(c: Context) : View(c) {
+        private val ctx = c
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val path = Path()
 
         init {
-            paint.setColor(color)
             paint.setStyle(Paint.Style.STROKE)
             paint.setStrokeWidth(
                 TypedValue.applyDimension(
@@ -213,6 +215,7 @@ open class PullRefreshLayout(c: Context) : LinearLayout(c) {
         }
 
         override fun onDraw(canvas: Canvas) {
+            paint.setColor(ThemeColors.resolve(ctx, R.color.brand))
             val cx = width / 2f
             val cy = height / 2f
             val arm = Math.min(width, height) * 0.24f

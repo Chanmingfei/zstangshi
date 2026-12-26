@@ -26,6 +26,8 @@ import com.tstc.zstangshi.ui.Sheet
 import com.tstc.zstangshi.TimetableSettingsActivity
 import com.tstc.zstangshi.ui.TimetableGridView
 import java.util.regex.Pattern
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * 课表页。
@@ -58,7 +60,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
     private var totalWeeks = 20
 
     init {
-        setBackgroundColor(if (store.darkNow()) 0xFF0F1520.toInt() else host.getColor(R.color.bg_page))
+        setBackgroundColor(ThemeColors.color(host, R.color.bg_page))
 
         val col = LinearLayout(host)
         col.orientation = LinearLayout.VERTICAL
@@ -75,7 +77,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         title = TextView(host)
         title.setTextSize(17f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(host.getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(host, R.color.text_primary))
         header.addView(title, LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
@@ -84,10 +86,10 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         weekLabel = TextView(host)
         weekLabel.setTextSize(13f)
         weekLabel.gravity = Gravity.CENTER
-        weekLabel.setTextColor(host.getColor(R.color.text_primary))
+        weekLabel.setTextColor(ThemeColors.color(host, R.color.text_primary))
         // 旧版：点周次文字直接弹「选择周次」格子，不用一格格按 ‹ ›
         val weekBg = GradientDrawable()
-        weekBg.setColor(host.getColor(R.color.brand_soft))
+        weekBg.setColor(ThemeColors.resolve(host, R.color.brand_soft))
         weekBg.cornerRadius = dp(9).toFloat()
         weekLabel.background = weekBg
         // 高度固定成 dp(34)，与左右箭头、加号完全同高同行高，不再靠 padding 撑
@@ -104,7 +106,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         addBtn.gravity = Gravity.CENTER
         // ‹ › ＋ 三个符号字形在字体里高低不一，关掉字体 padding 让可见字形真正居中
         addBtn.setIncludeFontPadding(false)
-        addBtn.setTextColor(host.getColor(R.color.brand))
+        addBtn.setTextColor(ThemeColors.resolve(host, R.color.brand))
         addBtn.contentDescription = "新增课程"
         addBtn.layoutParams = LinearLayout.LayoutParams(dp(40), dp(34))
         addBtn.setOnClickListener {
@@ -120,7 +122,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         manageBtn.setTextSize(18f)
         manageBtn.gravity = Gravity.CENTER
         manageBtn.setIncludeFontPadding(false)
-        manageBtn.setTextColor(host.getColor(R.color.text_secondary))
+        manageBtn.setTextColor(ThemeColors.color(host, R.color.text_secondary))
         manageBtn.contentDescription = "课表管理"
         manageBtn.layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
         manageBtn.setOnClickListener {
@@ -163,12 +165,12 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         t1.text = "还没有课表"
         t1.setTextSize(16f)
         t1.typeface = Typeface.DEFAULT_BOLD
-        t1.setTextColor(host.getColor(R.color.text_primary))
+        t1.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t1.gravity = Gravity.CENTER
         val t2 = TextView(host)
         t2.text = "点右上角「⋯」新建，或去「我的」同步"
         t2.setTextSize(13f)
-        t2.setTextColor(host.getColor(R.color.text_tertiary))
+        t2.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         t2.gravity = Gravity.CENTER
         emptyBox.addView(t1)
         emptyBox.addView(t2, LinearLayout.LayoutParams(
@@ -188,7 +190,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         todayFab.gravity = Gravity.CENTER
         todayFab.setTextColor(0xFFFFFFFF.toInt())
         val fabBg = GradientDrawable()
-        fabBg.setColor(host.getColor(R.color.brand))
+        fabBg.setColor(ThemeColors.resolve(host, R.color.brand))
         fabBg.cornerRadius = dp(22).toFloat()
         todayFab.background = fabBg
         todayFab.setPadding(dp(16), 0, dp(16), 0)
@@ -214,7 +216,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         v.gravity = Gravity.CENTER
         // 单引号字形（‹ ›）在字体里天然偏上，关掉字体 padding 才能光学居中
         v.setIncludeFontPadding(false)
-        v.setTextColor(host.getColor(R.color.text_primary))
+        v.setTextColor(ThemeColors.color(host, R.color.text_primary))
         v.contentDescription = if (delta < 0) "上一周" else "下一周"
         val lp = LinearLayout.LayoutParams(dp(36), dp(34))
         v.layoutParams = lp
@@ -292,14 +294,14 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         t.text = "选择周次"
         t.setTextSize(16f)
         t.typeface = Typeface.DEFAULT_BOLD
-        t.setTextColor(host.getColor(R.color.text_primary))
+        t.setTextColor(ThemeColors.color(host, R.color.text_primary))
         t.setPadding(0, 0, 0, dp(4))
         box.addView(t)
 
         val hint = TextView(host)
         hint.text = "当前第 " + week + " 周"
         hint.setTextSize(11.5f)
-        hint.setTextColor(host.getColor(R.color.text_tertiary))
+        hint.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         hint.setPadding(0, 0, 0, dp(10))
         box.addView(hint)
 
@@ -320,12 +322,12 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
                     val bg = GradientDrawable()
                     bg.cornerRadius = dp(10).toFloat()
                     if (picked) {
-                        bg.setColor(host.getColor(R.color.brand))
+                        bg.setColor(ThemeColors.resolve(host, R.color.brand))
                         cell.setTextColor(0xFFFFFFFF.toInt())
                         cell.typeface = Typeface.DEFAULT_BOLD
                     } else {
-                        bg.setColor(if (store.darkNow()) 0x18FFFFFF else 0x140062CC)
-                        cell.setTextColor(host.getColor(R.color.text_primary))
+                        bg.setColor(com.tstc.zstangshi.ui.alphaBrand(host, 0.08f))
+                        cell.setTextColor(ThemeColors.color(host, R.color.text_primary))
                     }
                     cell.background = bg
                     cell.setOnClickListener {
@@ -436,7 +438,7 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         name.text = course.name
         name.setTextSize(18f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(host.getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(host, R.color.text_primary))
         head.addView(name, LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         box.addView(head)
@@ -452,14 +454,14 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         val subView = TextView(host)
         subView.text = sub.toString()
         subView.setTextSize(12.5f)
-        subView.setTextColor(host.getColor(R.color.text_tertiary))
+        subView.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         subView.setPadding(0, dp(8), 0, dp(16))
         box.addView(subView)
 
         // ── 字段：一行一个，左标签右值（旧版的「分组」在这里按信息类型分组）──
         val info = LinearLayout(host)
         info.orientation = LinearLayout.VERTICAL
-        info.background = host.getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(info, host, R.drawable.card_bg_themed)
         info.setPadding(dp(14), dp(6), dp(14), dp(6))
 
         info.addView(field("时间", schedule.startTime(session.startSection) +
@@ -481,8 +483,8 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         edit.setTextSize(14f)
         edit.typeface = Typeface.DEFAULT_BOLD
         edit.gravity = Gravity.CENTER
-        edit.setTextColor(host.getColor(R.color.brand))
-        edit.background = host.getDrawable(R.drawable.btn_outline)
+        edit.setTextColor(ThemeColors.resolve(host, R.color.brand))
+        ThemeRecolor.setBackground(edit, host, R.drawable.btn_outline)
         val editLp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
         editLp.topMargin = dp(14)
@@ -513,14 +515,14 @@ class TimetablePage(private val host: Activity, private val store: Store) : Fram
         val l = TextView(host)
         l.text = label
         l.setTextSize(12.5f)
-        l.setTextColor(host.getColor(R.color.text_tertiary))
+        l.setTextColor(ThemeColors.color(host, R.color.text_tertiary))
         row.addView(l, LinearLayout.LayoutParams(dp(52),
                 ViewGroup.LayoutParams.WRAP_CONTENT))
 
         val v = TextView(host)
         v.text = value
         v.setTextSize(13.5f)
-        v.setTextColor(host.getColor(R.color.text_primary))
+        v.setTextColor(ThemeColors.color(host, R.color.text_primary))
         row.addView(v, LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         return row

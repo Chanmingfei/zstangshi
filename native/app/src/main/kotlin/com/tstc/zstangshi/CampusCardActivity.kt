@@ -19,7 +19,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.tstc.zstangshi.data.Store
@@ -30,6 +29,7 @@ import com.tstc.zstangshi.ui.ConfirmDialog
 import com.tstc.zstangshi.ui.HeaderBar
 import com.tstc.zstangshi.ui.OptionSheet
 import com.tstc.zstangshi.ui.PageSlide
+import com.tstc.zstangshi.ui.PullRefreshLayout
 import com.tstc.zstangshi.ui.Sheet
 import com.tstc.zstangshi.ui.TopBlurScaffold
 import com.tstc.zstangshi.wanxiao.BathClient
@@ -42,6 +42,8 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
+import com.tstc.zstangshi.ui.ThemeColors
+import com.tstc.zstangshi.ui.ThemeRecolor
 
 /**
  * 校园卡（完美校园 + 智慧用水/约澡）二级页。
@@ -60,6 +62,7 @@ class CampusCardActivity : BaseActivity() {
 
     private var slide: PageSlide? = null
     private var topBlur: TopBlurScaffold? = null
+    private var pull: PullRefreshLayout? = null
     private lateinit var store: Store
     private lateinit var body: LinearLayout
     private var busy = false
@@ -98,15 +101,24 @@ class CampusCardActivity : BaseActivity() {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        val sc = ScrollView(this)
-        sc.setBackgroundColor(pageColor())
-        sc.setFillViewport(true)
+        val p = PullRefreshLayout(this)
+        p.setBackgroundColor(pageColor())
+        p.setRefreshText("正在刷新余额、约澡与消费明细…")
+        p.setOnRefresh {
+            if (busy || !store.wanxiaoLoggedIn()) {
+                p.setRefreshing(false)
+            } else {
+                reload(false)
+            }
+        }
+        pull = p
+        val sc = p.scrollView()
         body = LinearLayout(this)
         body.orientation = LinearLayout.VERTICAL
         body.setPadding(dp(16f), dp(12f), dp(16f), dp(28f))
         sc.addView(body, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        root.addView(sc, FrameLayout.LayoutParams(
+        root.addView(p, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         setContentView(root)
@@ -143,13 +155,13 @@ class CampusCardActivity : BaseActivity() {
         title.text = "绑定完美校园"
         title.setTextSize(17f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(this, R.color.text_primary))
         card.addView(title)
 
         val desc = TextView(this)
         desc.text = "绑定后可查余额、交易明细，并预约浴室。"
         desc.setTextSize(12f)
-        desc.setTextColor(getColor(R.color.text_tertiary))
+        desc.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         desc.setPadding(0, dp(6f), 0, dp(14f))
         card.addView(desc)
 
@@ -157,9 +169,9 @@ class CampusCardActivity : BaseActivity() {
         phoneInput!!.hint = "手机号"
         phoneInput!!.inputType = InputType.TYPE_CLASS_PHONE
         phoneInput!!.setTextSize(15f)
-        phoneInput!!.setTextColor(getColor(R.color.text_primary))
-        phoneInput!!.setHintTextColor(getColor(R.color.text_tertiary))
-        phoneInput!!.setBackgroundResource(R.drawable.input_bg)
+        phoneInput!!.setTextColor(ThemeColors.color(this, R.color.text_primary))
+        phoneInput!!.setHintTextColor(ThemeColors.color(this, R.color.text_tertiary))
+        ThemeRecolor.setBackgroundResource(phoneInput!!, R.drawable.input_bg)
         phoneInput!!.setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
         phoneInput!!.setText(store.wanxiaoMobile())
         card.addView(phoneInput!!, LinearLayout.LayoutParams(
@@ -172,9 +184,9 @@ class CampusCardActivity : BaseActivity() {
         codeInput!!.hint = "短信验证码"
         codeInput!!.inputType = InputType.TYPE_CLASS_NUMBER
         codeInput!!.setTextSize(15f)
-        codeInput!!.setTextColor(getColor(R.color.text_primary))
-        codeInput!!.setHintTextColor(getColor(R.color.text_tertiary))
-        codeInput!!.setBackgroundResource(R.drawable.input_bg)
+        codeInput!!.setTextColor(ThemeColors.color(this, R.color.text_primary))
+        codeInput!!.setHintTextColor(ThemeColors.color(this, R.color.text_tertiary))
+        ThemeRecolor.setBackgroundResource(codeInput!!, R.drawable.input_bg)
         codeInput!!.setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
         codeRow.addView(codeInput!!, LinearLayout.LayoutParams(
             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -184,8 +196,8 @@ class CampusCardActivity : BaseActivity() {
         codeBtn!!.setTextSize(13f)
         codeBtn!!.typeface = Typeface.DEFAULT_BOLD
         codeBtn!!.gravity = Gravity.CENTER
-        codeBtn!!.setTextColor(getColor(R.color.brand))
-        codeBtn!!.background = round(getColor(R.color.brand_soft), dp(10f))
+        codeBtn!!.setTextColor(ThemeColors.resolve(this, R.color.brand))
+        codeBtn!!.background = round(ThemeColors.resolve(this, R.color.brand_soft), dp(10f))
         codeBtn!!.setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
         codeBtn!!.setOnClickListener { sendCode() }
         val blp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -196,7 +208,7 @@ class CampusCardActivity : BaseActivity() {
 
         val status = TextView(this)
         status.setTextSize(11.5f)
-        status.setTextColor(getColor(R.color.brand))
+        status.setTextColor(ThemeColors.resolve(this, R.color.brand))
         status.setPadding(dp(2f), dp(8f), 0, 0)
         val hasPendingSession = store.wanxiaoSession().isNotEmpty() && store.wanxiaoMobile().isNotEmpty()
         status.text = if (hasPendingSession) "验证码已获取，请输入短信验证码登录" else ""
@@ -210,7 +222,7 @@ class CampusCardActivity : BaseActivity() {
         loginBtn.typeface = Typeface.DEFAULT_BOLD
         loginBtn.gravity = Gravity.CENTER
         loginBtn.setTextColor(Color.WHITE)
-        loginBtn.background = getDrawable(R.drawable.btn_primary)
+        ThemeRecolor.setBackground(loginBtn, this, R.drawable.btn_primary)
         loginBtn.setPadding(0, dp(12f), 0, dp(12f))
         loginBtn.setOnClickListener { doLogin() }
         val llp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -222,7 +234,7 @@ class CampusCardActivity : BaseActivity() {
         val tip = TextView(this)
         tip.text = "完美校园不支持多端登录，绑定后官方 App 会被挤下线；校园码从本页跳转支付宝小程序使用。"
         tip.setTextSize(11.5f)
-        tip.setTextColor(getColor(R.color.text_tertiary))
+        tip.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         tip.setPadding(dp(4f), dp(12f), dp(4f), 0)
         body.addView(tip)
     }
@@ -278,7 +290,7 @@ class CampusCardActivity : BaseActivity() {
         val meta = TextView(this)
         meta.text = parts.joinToString(" · ")
         meta.setTextSize(11.5f)
-        meta.setTextColor(getColor(R.color.text_tertiary))
+        meta.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         meta.setPadding(dp(4f), dp(10f), dp(4f), 0)
         body.addView(meta, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -292,7 +304,7 @@ class CampusCardActivity : BaseActivity() {
         codeBtn.typeface = Typeface.DEFAULT_BOLD
         codeBtn.gravity = Gravity.CENTER
         codeBtn.setTextColor(Color.WHITE)
-        codeBtn.background = getDrawable(R.drawable.btn_primary)
+        ThemeRecolor.setBackground(codeBtn, this, R.drawable.btn_primary)
         codeBtn.setPadding(0, dp(11f), 0, dp(11f))
         codeBtn.setOnClickListener { WanxiaoClient.openAlipayCampusCode(this) }
         actions.addView(codeBtn, LinearLayout.LayoutParams(0,
@@ -303,8 +315,8 @@ class CampusCardActivity : BaseActivity() {
         recharge.setTextSize(14f)
         recharge.typeface = Typeface.DEFAULT_BOLD
         recharge.gravity = Gravity.CENTER
-        recharge.setTextColor(getColor(R.color.brand))
-        recharge.background = getDrawable(R.drawable.btn_outline)
+        recharge.setTextColor(ThemeColors.resolve(this, R.color.brand))
+        ThemeRecolor.setBackground(recharge, this, R.drawable.btn_outline)
         recharge.setPadding(0, dp(11f), 0, dp(11f))
         recharge.setOnClickListener { showRechargeGuide() }
         val rlp = LinearLayout.LayoutParams(0,
@@ -319,7 +331,7 @@ class CampusCardActivity : BaseActivity() {
         val tip = TextView(this)
         tip.text = "校园码走支付宝「完美校园」小程序，可与官方 App 登录态并存；充值走工商银行 App 微应用「一卡通」。"
         tip.setTextSize(11f)
-        tip.setTextColor(getColor(R.color.text_tertiary))
+        tip.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         tip.setPadding(dp(4f), dp(10f), dp(4f), 0)
         body.addView(tip)
 
@@ -327,7 +339,7 @@ class CampusCardActivity : BaseActivity() {
         unbind.text = "解绑完美校园"
         unbind.setTextSize(12f)
         unbind.gravity = Gravity.CENTER
-        unbind.setTextColor(getColor(R.color.text_tertiary))
+        unbind.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         unbind.setPadding(0, dp(12f), 0, dp(4f))
         unbind.setOnClickListener {
             ConfirmDialog.show(this, "解绑完美校园",
@@ -360,7 +372,7 @@ class CampusCardActivity : BaseActivity() {
         title.text = "约澡 · 智慧用水"
         title.setTextSize(14f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(this, R.color.text_primary))
         head.addView(title, LinearLayout.LayoutParams(0,
             ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
@@ -372,8 +384,8 @@ class CampusCardActivity : BaseActivity() {
         pill.setTextSize(12.5f)
         pill.typeface = Typeface.DEFAULT_BOLD
         pill.gravity = Gravity.CENTER
-        pill.setTextColor(getColor(R.color.brand))
-        pill.background = round(getColor(R.color.brand_soft), dp(10f))
+        pill.setTextColor(ThemeColors.resolve(this, R.color.brand))
+        pill.background = round(ThemeColors.resolve(this, R.color.brand_soft), dp(10f))
         pill.setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
         pill.setOnClickListener { showLimitSheet() }
         head.addView(pill)
@@ -396,7 +408,7 @@ class CampusCardActivity : BaseActivity() {
                     val err = TextView(this)
                     err.text = "使用情况可能不是最新：" + bathErr
                     err.setTextSize(11f)
-                    err.setTextColor(getColor(R.color.text_tertiary))
+                    err.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
                     err.setPadding(dp(4f), dp(2f), dp(4f), dp(6f))
                     body.addView(err)
                 }
@@ -410,7 +422,7 @@ class CampusCardActivity : BaseActivity() {
     private fun orderCard(o: BathClient.Order): LinearLayout {
         val card = LinearLayout(this)
         card.orientation = LinearLayout.VERTICAL
-        card.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(card, this, R.drawable.card_bg_themed)
         card.setPadding(dp(14f), dp(14f), dp(14f), dp(14f))
 
         val top = LinearLayout(this)
@@ -420,14 +432,14 @@ class CampusCardActivity : BaseActivity() {
         name.text = o.bathroomName.ifEmpty { "已预约" }
         name.setTextSize(15f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         top.addView(name, LinearLayout.LayoutParams(0,
             ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val valid = TextView(this)
         valid.text = "当日有效"
         valid.setTextSize(11f)
-        valid.setTextColor(getColor(R.color.brand))
-        valid.background = round(getColor(R.color.brand_soft), dp(8f))
+        valid.setTextColor(ThemeColors.resolve(this, R.color.brand))
+        valid.background = round(ThemeColors.resolve(this, R.color.brand_soft), dp(8f))
         valid.setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
         top.addView(valid)
         card.addView(top)
@@ -439,7 +451,7 @@ class CampusCardActivity : BaseActivity() {
         val meta = TextView(this)
         meta.text = metaBits.joinToString(" · ")
         meta.setTextSize(11.5f)
-        meta.setTextColor(getColor(R.color.text_tertiary))
+        meta.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         meta.setPadding(0, dp(4f), 0, 0)
         card.addView(meta)
 
@@ -447,18 +459,18 @@ class CampusCardActivity : BaseActivity() {
         val codeBox = LinearLayout(this)
         codeBox.orientation = LinearLayout.HORIZONTAL
         codeBox.gravity = Gravity.CENTER_VERTICAL
-        codeBox.background = round(getColor(R.color.bg_sunken), dp(12f))
+        codeBox.background = round(ThemeColors.color(this, R.color.bg_sunken), dp(12f))
         codeBox.setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
         val codeLabel = TextView(this)
         codeLabel.text = "验证码"
         codeLabel.setTextSize(12f)
-        codeLabel.setTextColor(getColor(R.color.text_secondary))
+        codeLabel.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         codeBox.addView(codeLabel)
         val codeVal = TextView(this)
         codeVal.text = o.code.ifEmpty { "------" }
         codeVal.setTextSize(26f)
         codeVal.typeface = Typeface.DEFAULT_BOLD
-        codeVal.setTextColor(getColor(R.color.brand))
+        codeVal.setTextColor(ThemeColors.resolve(this, R.color.brand))
         codeVal.letterSpacing = 0.12f
         codeVal.gravity = Gravity.CENTER
         codeBox.addView(codeVal, LinearLayout.LayoutParams(0,
@@ -472,7 +484,7 @@ class CampusCardActivity : BaseActivity() {
         note.text = "到浴室设备上按任意键 → 输入验证码 → 按“确认”即可开阀。\n" +
                 "限时和限额从开阀那一刻起累计；用完后重新输入同一个验证码可以再开。"
         note.setTextSize(11f)
-        note.setTextColor(getColor(R.color.text_tertiary))
+        note.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         note.setLineSpacing(dp(2f).toFloat(), 1f)
         note.setPadding(0, dp(8f), 0, 0)
         card.addView(note)
@@ -481,8 +493,8 @@ class CampusCardActivity : BaseActivity() {
         cancelBtn.text = "取消预约"
         cancelBtn.setTextSize(13f)
         cancelBtn.gravity = Gravity.CENTER
-        cancelBtn.setTextColor(getColor(R.color.text_secondary))
-        cancelBtn.background = getDrawable(R.drawable.btn_outline)
+        cancelBtn.setTextColor(ThemeColors.color(this, R.color.text_secondary))
+        ThemeRecolor.setBackground(cancelBtn, this, R.drawable.btn_outline)
         cancelBtn.setPadding(0, dp(9f), 0, dp(9f))
         cancelBtn.setOnClickListener {
             if (bathBusy) return@setOnClickListener
@@ -507,7 +519,7 @@ class CampusCardActivity : BaseActivity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(row, this, R.drawable.card_bg_themed)
         row.setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
 
         val left = LinearLayout(this)
@@ -520,13 +532,13 @@ class CampusCardActivity : BaseActivity() {
         name.text = r.name.ifEmpty { "浴室 " + r.code }
         name.setTextSize(14f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         nameRow.addView(name)
         val tag = TextView(this)
         tag.text = if (r.sex == 1) "男" else "女"
         tag.setTextSize(10.5f)
-        tag.setTextColor(getColor(R.color.brand))
-        tag.background = round(getColor(R.color.brand_soft), dp(6f))
+        tag.setTextColor(ThemeColors.resolve(this, R.color.brand))
+        tag.background = round(ThemeColors.resolve(this, R.color.brand_soft), dp(6f))
         tag.setPadding(dp(6f), dp(1f), dp(6f), dp(1f))
         val tlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -540,8 +552,8 @@ class CampusCardActivity : BaseActivity() {
         val info = TextView(this)
         info.text = "空闲 " + r.free + " / " + r.total + " · 空闲率 " + pct + "%"
         info.setTextSize(11.5f)
-        info.setTextColor(if (r.free > 0) getColor(R.color.text_secondary)
-        else getColor(R.color.text_tertiary))
+        info.setTextColor(if (r.free > 0) ThemeColors.color(this, R.color.text_secondary)
+        else ThemeColors.color(this, R.color.text_tertiary))
         info.setPadding(0, dp(4f), 0, 0)
         left.addView(info)
 
@@ -549,8 +561,8 @@ class CampusCardActivity : BaseActivity() {
         bar.max = total
         bar.progress = free
         bar.progressTintList = ColorStateList.valueOf(
-            if (r.free > 0) getColor(R.color.brand) else getColor(R.color.border_subtle))
-        bar.progressBackgroundTintList = ColorStateList.valueOf(getColor(R.color.border_subtle))
+            if (r.free > 0) ThemeColors.resolve(this, R.color.brand) else ThemeColors.color(this, R.color.border_subtle))
+        bar.progressBackgroundTintList = ColorStateList.valueOf(ThemeColors.color(this, R.color.border_subtle))
         bar.minHeight = dp(5f)
         bar.maxHeight = dp(5f)
         val blp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(5f))
@@ -560,7 +572,7 @@ class CampusCardActivity : BaseActivity() {
         val hours = TextView(this)
         hours.text = "营业 " + hoursText(r)
         hours.setTextSize(11f)
-        hours.setTextColor(getColor(R.color.text_tertiary))
+        hours.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         hours.setPadding(0, dp(5f), 0, 0)
         left.addView(hours)
 
@@ -576,18 +588,18 @@ class CampusCardActivity : BaseActivity() {
         btn.setPadding(dp(14f), dp(8f), dp(14f), dp(8f))
         if (booked) {
             btn.text = "已预约"
-            btn.setTextColor(getColor(R.color.text_tertiary))
-            btn.background = getDrawable(R.drawable.btn_outline)
+            btn.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
+            ThemeRecolor.setBackground(btn, this, R.drawable.btn_outline)
             btn.isEnabled = false
         } else if (!open) {
             btn.text = "已关门"
-            btn.setTextColor(getColor(R.color.text_tertiary))
-            btn.background = getDrawable(R.drawable.btn_outline)
+            btn.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
+            ThemeRecolor.setBackground(btn, this, R.drawable.btn_outline)
             btn.isEnabled = false
         } else {
             btn.text = "预约"
             btn.setTextColor(Color.WHITE)
-            btn.background = getDrawable(R.drawable.btn_primary)
+            ThemeRecolor.setBackground(btn, this, R.drawable.btn_primary)
             btn.setOnClickListener { confirmBook(r) }
         }
         val brp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -705,14 +717,14 @@ class CampusCardActivity : BaseActivity() {
         title.text = "洗浴限时 / 限额"
         title.setTextSize(15f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(this, R.color.text_primary))
         title.setPadding(dp(2f), dp(4f), 0, dp(8f))
         box.addView(title)
 
         val desc = TextView(this)
         desc.text = "限时和限额从开阀那一刻起累计，超限后重新输入同一验证码可以再开。修改后需要重新预约，只对新的预约生效。"
         desc.setTextSize(12f)
-        desc.setTextColor(getColor(R.color.text_tertiary))
+        desc.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         desc.setLineSpacing(dp(2f).toFloat(), 1f)
         desc.setPadding(dp(2f), 0, dp(2f), dp(12f))
         box.addView(desc)
@@ -720,7 +732,7 @@ class CampusCardActivity : BaseActivity() {
         val lbTime = TextView(this)
         lbTime.text = "限时（分钟，1–120）"
         lbTime.setTextSize(12f)
-        lbTime.setTextColor(getColor(R.color.text_secondary))
+        lbTime.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         lbTime.setPadding(dp(2f), 0, 0, dp(6f))
         box.addView(lbTime)
 
@@ -728,9 +740,9 @@ class CampusCardActivity : BaseActivity() {
         timeInput.hint = "如 30"
         timeInput.inputType = InputType.TYPE_CLASS_NUMBER
         timeInput.setTextSize(15f)
-        timeInput.setTextColor(getColor(R.color.text_primary))
-        timeInput.setHintTextColor(getColor(R.color.text_tertiary))
-        timeInput.setBackgroundResource(R.drawable.input_bg)
+        timeInput.setTextColor(ThemeColors.color(this, R.color.text_primary))
+        timeInput.setHintTextColor(ThemeColors.color(this, R.color.text_tertiary))
+        ThemeRecolor.setBackgroundResource(timeInput, R.drawable.input_bg)
         timeInput.setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
         timeInput.setText(curTime.toString())
         box.addView(timeInput, LinearLayout.LayoutParams(
@@ -739,7 +751,7 @@ class CampusCardActivity : BaseActivity() {
         val lbFare = TextView(this)
         lbFare.text = "限额（元，1.00–20.00，0.05 的整数倍；填 0 表示不限）"
         lbFare.setTextSize(12f)
-        lbFare.setTextColor(getColor(R.color.text_secondary))
+        lbFare.setTextColor(ThemeColors.color(this, R.color.text_secondary))
         lbFare.setPadding(dp(2f), dp(12f), 0, dp(6f))
         box.addView(lbFare)
 
@@ -747,9 +759,9 @@ class CampusCardActivity : BaseActivity() {
         fareInput.hint = "如 2.35，填 0 表示不限"
         fareInput.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         fareInput.setTextSize(15f)
-        fareInput.setTextColor(getColor(R.color.text_primary))
-        fareInput.setHintTextColor(getColor(R.color.text_tertiary))
-        fareInput.setBackgroundResource(R.drawable.input_bg)
+        fareInput.setTextColor(ThemeColors.color(this, R.color.text_primary))
+        fareInput.setHintTextColor(ThemeColors.color(this, R.color.text_tertiary))
+        ThemeRecolor.setBackgroundResource(fareInput, R.drawable.input_bg)
         fareInput.setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
         fareInput.setText(if (curFen >= 500000) "0"
         else if (curFen % 100 == 0) (curFen / 100).toString()
@@ -765,7 +777,7 @@ class CampusCardActivity : BaseActivity() {
         save.typeface = Typeface.DEFAULT_BOLD
         save.gravity = Gravity.CENTER
         save.setTextColor(Color.WHITE)
-        save.background = getDrawable(R.drawable.btn_primary)
+        ThemeRecolor.setBackground(save, this, R.drawable.btn_primary)
         save.setPadding(0, dp(11f), 0, dp(11f))
         save.setOnClickListener {
             val t = timeInput.text.toString().trim().toIntOrNull()
@@ -802,8 +814,8 @@ class CampusCardActivity : BaseActivity() {
         cancel.text = "取消"
         cancel.setTextSize(13.5f)
         cancel.gravity = Gravity.CENTER
-        cancel.setTextColor(getColor(R.color.text_secondary))
-        cancel.background = getDrawable(R.drawable.btn_outline)
+        cancel.setTextColor(ThemeColors.color(this, R.color.text_secondary))
+        ThemeRecolor.setBackground(cancel, this, R.drawable.btn_outline)
         cancel.setPadding(0, dp(10f), 0, dp(10f))
         cancel.setOnClickListener { handleBox[0]?.dismiss() }
         val clp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -930,7 +942,7 @@ class CampusCardActivity : BaseActivity() {
         title.text = "交易明细"
         title.setTextSize(14f)
         title.typeface = Typeface.DEFAULT_BOLD
-        title.setTextColor(getColor(R.color.text_primary))
+        title.setTextColor(ThemeColors.color(this, R.color.text_primary))
         head.addView(title, LinearLayout.LayoutParams(0,
             ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
@@ -939,8 +951,8 @@ class CampusCardActivity : BaseActivity() {
         pill.setTextSize(12.5f)
         pill.typeface = Typeface.DEFAULT_BOLD
         pill.gravity = Gravity.CENTER
-        pill.setTextColor(getColor(R.color.brand))
-        pill.background = round(getColor(R.color.brand_soft), dp(10f))
+        pill.setTextColor(ThemeColors.resolve(this, R.color.brand))
+        pill.background = round(ThemeColors.resolve(this, R.color.brand_soft), dp(10f))
         pill.setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
         pill.setOnClickListener { pickMonth() }
         head.addView(pill)
@@ -960,10 +972,10 @@ class CampusCardActivity : BaseActivity() {
                 else -> "该月暂无交易记录"
             }
             empty.setTextSize(12.5f)
-            empty.setTextColor(getColor(R.color.text_tertiary))
+            empty.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
             empty.gravity = Gravity.CENTER
             empty.setPadding(0, dp(28f), 0, dp(28f))
-            empty.background = getDrawable(R.drawable.card_bg)
+            ThemeRecolor.setBackground(empty, this, R.drawable.card_bg_themed)
             val elp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT)
             elp.topMargin = dp(10f)
@@ -1019,7 +1031,7 @@ class CampusCardActivity : BaseActivity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
-        row.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(row, this, R.drawable.card_bg_themed)
 
         val left = LinearLayout(this)
         left.orientation = LinearLayout.VERTICAL
@@ -1027,7 +1039,7 @@ class CampusCardActivity : BaseActivity() {
         name.text = t.desc.ifEmpty { "校园卡交易" }
         name.setTextSize(14f)
         name.typeface = Typeface.DEFAULT_BOLD
-        name.setTextColor(getColor(R.color.text_primary))
+        name.setTextColor(ThemeColors.color(this, R.color.text_primary))
         left.addView(name)
         val sub = TextView(this)
         val bits = ArrayList<String>()
@@ -1035,7 +1047,7 @@ class CampusCardActivity : BaseActivity() {
         if (t.time.isNotEmpty()) bits.add(t.time)
         sub.text = bits.joinToString(" · ")
         sub.setTextSize(11f)
-        sub.setTextColor(getColor(R.color.text_tertiary))
+        sub.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         sub.setPadding(0, dp(3f), 0, 0)
         left.addView(sub)
         row.addView(left, LinearLayout.LayoutParams(0,
@@ -1046,7 +1058,7 @@ class CampusCardActivity : BaseActivity() {
         amt.text = sign + "¥" + String.format(Locale.CHINA, "%.2f", t.amount)
         amt.setTextSize(14f)
         amt.typeface = Typeface.DEFAULT_BOLD
-        amt.setTextColor(if (t.flag == "1") getColor(R.color.text_primary) else getColor(R.color.brand))
+        amt.setTextColor(if (t.flag == "1") ThemeColors.color(this, R.color.text_primary) else ThemeColors.resolve(this, R.color.brand))
         row.addView(amt)
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -1239,6 +1251,7 @@ class CampusCardActivity : BaseActivity() {
                 bathLoading = false
                 if (seq == tradesSeq) tradesLoading = false
                 build()
+                pull?.setRefreshing(false)
                 if (expired) showExpired()
                 else if (msg.isNotEmpty() && !silent) {
                     Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
@@ -1361,7 +1374,7 @@ class CampusCardActivity : BaseActivity() {
     private fun cardBox(): LinearLayout {
         val c = LinearLayout(this)
         c.orientation = LinearLayout.VERTICAL
-        c.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(c, this, R.drawable.card_bg_themed)
         c.setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -1375,10 +1388,10 @@ class CampusCardActivity : BaseActivity() {
         val tv = TextView(this)
         tv.text = text
         tv.setTextSize(12.5f)
-        tv.setTextColor(getColor(R.color.text_tertiary))
+        tv.setTextColor(ThemeColors.color(this, R.color.text_tertiary))
         tv.gravity = Gravity.CENTER
         tv.setPadding(dp(12f), dp(20f), dp(12f), dp(20f))
-        tv.background = getDrawable(R.drawable.card_bg)
+        ThemeRecolor.setBackground(tv, this, R.drawable.card_bg_themed)
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.bottomMargin = dp(10f)

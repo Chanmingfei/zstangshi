@@ -16,5 +16,26 @@
         <item name="android:windowSplashScreenBackground">@color/bg_page</item>
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@color/bg_page</item>
+
+        <item name="colorBrand">#0062CC</item>
+        <item name="colorBrandDeep">#004C9E</item>
+        <item name="colorBrandSoft">#E8F1FC</item>
+        <item name="colorBrandOnSoft">#0062CC</item>
+
+        <item name="colorBgPage">#F3F5F9</item>
+        <item name="colorBgSurface">#FFFFFF</item>
+        <item name="colorBgSunken">#EDEFF4</item>
+        <item name="colorTextPrimary">#141821</item>
+        <item name="colorTextSecondary">#5A6273</item>
+        <item name="colorTextTertiary">#8B93A5</item>
+        <item name="colorBorderSubtle">#E3E7EF</item>
+        <item name="colorCourse0Soft">#E7EFFC</item>
+        <item name="colorCourse1Soft">#FCEDE7</item>
+        <item name="colorCourse2Soft">#E7F5EF</item>
+        <item name="colorCourse3Soft">#F4EBFB</item>
+        <item name="colorCourse4Soft">#FBF3DE</item>
+        <item name="colorCourse5Soft">#E7F3F8</item>
+        <item name="colorCourse6Soft">#FAE9EF</item>
+        <item name="colorCourse7Soft">#EDF0F6</item>
     </style>
 </resources>

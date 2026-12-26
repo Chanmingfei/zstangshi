@@ -7,7 +7,9 @@ import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import com.tstc.zstangshi.R
+import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.data.WidgetDay
+import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 小组件里那一列课程行。
@@ -59,6 +61,8 @@ class RowsService : RemoteViewsService() {
 
             val hasTag = ch.tag.isNotEmpty()
             v.setTextViewText(R.id.wr_tag, if (hasTag) ch.tag else "")
+            // RemoteViews 由桌面宿主渲染，拿不到本 App 的主题；直接按偏好写入具体主色
+            v.setInt(R.id.wr_tag, "setTextColor", ThemeColors.swatch(c, Store(c).themeColor()))
             v.setViewVisibility(R.id.wr_tag, if (hasTag) View.VISIBLE else View.GONE)
 
             // ListView 结构的小组件，行要能点必须给 fill-in intent —— 只有

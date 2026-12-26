@@ -19,7 +19,8 @@ import com.tstc.zstangshi.R
  * 原地换肤：把 View 树里的语义色直接重映射成当前主题的目标色，
  * 不重建任何页面、不打断胶囊动画、不动滚动位置和焦点。
  *
- * 映射表由全部 14 套调色板（7 套浅色 + 7 套深色）的 19 个语义色反查生成：
+ * 映射表由全部 84 套调色板（7 个种子 × 鲜明/氛围/柔和/单色 × 明暗 / 纯黑）的
+ * 19 个语义色反查生成：
  * 「任意旧主题里的某个具体色 → 当前主题下同一语义的值」。因此不依赖上一次生效的
  * 调色板状态，后台 Activity、新创建的 View、深浅色交叉切换都不会错位。
  *
@@ -123,23 +124,46 @@ object ThemeRecolor {
     /** 主题已通过 theme.applyStyle 切到新调色板后调用。 */
     fun refresh(root: View, context: Context) {
         val target = snapshot(context)
-        val map = HashMap<Int, Int>()
-        for (p in ThemeColors.presets()) {
-            for (night in booleanArrayOf(false, true)) {
-                val wrapped = ContextThemeWrapper(
-                    context, if (night) p.nightStyleRes else p.styleRes
-                )
-                val colors = snapshot(wrapped)
-                for (i in IDS.indices) {
-                    map[colors[i] and 0xFFFFFF] = target[i] and 0xFFFFFF
-                }
-            }
+        val sources = sourceIndex(context)
+        val map = HashMap<Int, Int>(sources.size)
+        for ((color, index) in sources) {
+            map[color] = target[index] and 0xFFFFFF
         }
         walk(root, map)
     }
 
-    private fun snapshot(context: Context): IntArray =
-        IntArray(IDS.size) { ThemeColors.color(context, IDS[it]) }
+    /**
+     * 所有调色板里出现过的具体色 → 在 IDS 中的语义下标。
+     * 调色板是静态资源，首次换肤时建一次即可；本次切主题只重新读取 target。
+     */
+    private var sourceIndex: HashMap<Int, Int>? = null
+
+    private fun sourceIndex(context: Context): HashMap<Int, Int> {
+        sourceIndex?.let { return it }
+        val out = HashMap<Int, Int>()
+        for (p in ThemeColors.presets()) {
+            for (style in ThemeColors.STYLE_KEYS) {
+                for (night in booleanArrayOf(false, true)) {
+                    addSource(context, out, ThemeStyles.styleRes(p.key, style, night, false))
+                    if (night) {
+                        addSource(context, out, ThemeStyles.styleRes(p.key, style, true, true))
+                    }
+                }
+            }
+        }
+        sourceIndex = out
+        return out
+    }
+
+    private fun addSource(context: Context, out: HashMap<Int, Int>, styleRes: Int) {
+        val wrapped = ContextThemeWrapper(context, styleRes)
+        val colors = snapshot(wrapped)
+        for (i in IDS.indices) {
+            out[colors[i] and 0xFFFFFF] = i
+        }
+    }
+
+    private fun snapshot(context: Context): IntArray = ThemeColors.colors(context, IDS)
 
     private fun remap(color: Int, map: HashMap<Int, Int>): Int {
         val to = map[color and 0xFFFFFF] ?: return color

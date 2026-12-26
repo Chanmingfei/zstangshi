@@ -301,6 +301,34 @@ class Store(c: Context) {
         com.tstc.zstangshi.ui.ThemeRuntime.setPaletteFromStore(key)
     }
 
+    /** 配色风格：鲜明 / 氛围 / 柔和 / 单色。 */
+    fun colorStyle(): Int {
+        val style = sp.getInt(KEY_COLOR_STYLE, com.tstc.zstangshi.ui.ThemeColors.STYLE_VIVID)
+        return if (style in com.tstc.zstangshi.ui.ThemeColors.STYLE_KEYS) {
+            style
+        } else {
+            com.tstc.zstangshi.ui.ThemeColors.STYLE_VIVID
+        }
+    }
+
+    fun setColorStyle(style: Int) {
+        val value = if (style in com.tstc.zstangshi.ui.ThemeColors.STYLE_KEYS) {
+            style
+        } else {
+            com.tstc.zstangshi.ui.ThemeColors.STYLE_VIVID
+        }
+        sp.edit().putInt(KEY_COLOR_STYLE, value).apply()
+        com.tstc.zstangshi.ui.ThemeRuntime.setColorStyleFromStore(value)
+    }
+
+    /** 纯黑只影响深色资源，浅色下保持原样。 */
+    fun pureBlack(): Boolean = sp.getBoolean(KEY_PURE_BLACK, false)
+
+    fun setPureBlack(enabled: Boolean) {
+        sp.edit().putBoolean(KEY_PURE_BLACK, enabled).apply()
+        com.tstc.zstangshi.ui.ThemeRuntime.setPureBlackFromStore(enabled)
+    }
+
     // ---------- 登录信息 ----------
 
     fun user(): String = sp.getString(KEY_LOGIN_USER, "") ?: ""
@@ -585,6 +613,8 @@ class Store(c: Context) {
         private const val KEY_NIGHT = "night_mode"
         private const val KEY_THEME = "theme_mode"
         private const val KEY_THEME_COLOR = "theme_color"
+        private const val KEY_COLOR_STYLE = "color_style"
+        private const val KEY_PURE_BLACK = "pure_black"
         private const val KEY_LAST_SYNC = "last_sync"
         private const val KEY_LEGAL_ACCEPT = "legal_accept_ver"
 

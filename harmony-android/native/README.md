@@ -11,7 +11,7 @@
 
 <p>
   <img src="https://img.shields.io/badge/Version-4.1.16--harmony-CF0A2C?style=flat" alt="Version" />
-  <img src="https://img.shields.io/badge/versionCode-75-CF0A2C?style=flat" alt="versionCode" />
+  <img src="https://img.shields.io/badge/versionCode-77-CF0A2C?style=flat" alt="versionCode" />
   <img src="https://img.shields.io/badge/Kotlin%20files-64-7F52FF?style=flat&logo=kotlin&logoColor=white" alt="Kotlin" />
   <img src="https://img.shields.io/badge/Runtime%20deps-0-3DA639?style=flat" alt="Runtime dependencies" />
 </p>
@@ -37,7 +37,7 @@ cd harmony-android
 bash native/build.sh
 ```
 
-产物：`harmony-android/android/build/app-debug.apk`（往上一层的 `android/`，不是仓库根的 `android/`）。
+产物：`harmony-android/android/build/app-debug.apk`（本目录内，与仓库根 `android/` 标准版产物互不影响）。
 
 需要 JDK 17 + Android SDK `build-tools;34.0.0` + `platforms;android-34` + Kotlin 编译器 1.9.24。
 
@@ -52,7 +52,7 @@ bash native/typecheck.sh     # 只做类型检查
 唯一真源是 [`version.properties`](version.properties)：
 
 ```properties
-versionCode=75
+versionCode=77
 versionName=4.1.16-harmony
 ```
 
@@ -77,8 +77,8 @@ native/
 ├── version.properties        4.1.16-harmony (77)
 └── app/src/main/
     ├── AndroidManifest.xml   android:name=".harmony.ZstsApp"
-    ├── res/                  字符串 / 颜色 / 图标 / 布局（41 个文件）
-    └── kotlin/com/tstc/zstangshi/   64 个 .kt，24,725 行
+    ├── res/                  字符串 / 颜色 / 图标 / 布局（48 个文件）
+    └── kotlin/com/tstc/zstangshi/   77 个 .kt，31,190 行
         ├── *.kt              Activity 壳（8 个）
         ├── harmony/          CrashGuard + ZstsApp（本版新增）
         ├── notif/            课程实况窗：HarmonyLive / Api36 / 计划 / 构建 / 调度
@@ -87,7 +87,7 @@ native/
 ```
 
 模块级行数分布与自绘控件实现见标准版源码说明
-[`../../native/README.md`](../../native/README.md) —— 两份业务代码同源。
+[`../../android/README.md`](../../android/README.md) —— 两版业务逻辑同源、平台实现独立。
 
 ---
 

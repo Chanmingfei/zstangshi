@@ -22,7 +22,7 @@
   <a href="https://kotlinlang.org">
     <img src="https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?style=flat&logo=kotlin&logoColor=white" alt="Kotlin" />
   </a>
-  <a href="native/build.sh">
+  <a href="android/build.sh">
     <img src="https://img.shields.io/badge/Runtime%20deps-0-3DA639?style=flat" alt="Runtime dependencies" />
   </a>
   <a href="LICENSE">
@@ -39,9 +39,9 @@
 ---
 
 > An academic-systems client, a student-affairs entrance and a real-time bus tracker,
-> packed into a **3.5 MB** APK. The build is hand-written against the Android framework only —
+> packed into a **5.4 MB** APK. The build is hand-written against the Android framework only —
 > no AndroidX, no Gradle, zero third-party runtime dependencies.
-> One command builds an installable package: `bash native/build.sh`.
+> One command builds an installable package: `bash android/build.sh`.
 >
 > **Current**: Standard **v4.3.11** (98) · HarmonyOS **v4.1.16-harmony** (77).
 > New in this release: **Themes & Appearance** — six preset theme colors (Sky Blue, Tangshan Red, Dusk Purple, Sakura Pink, Sunset Orange, Forest Green) plus an **Apple-style** theme with colorful icons; light/dark mode and accent-color switches now **recolor in place with no page reload**, and every page, the dock, sheets and pull-to-refresh follow the theme. Also includes the first-launch consent dialog with bundled policy documents, the Wanmei Campus card (SMS login, balance, monthly transaction history, Alipay campus code, ICBC recharge guide) and bathhouse booking.
@@ -90,7 +90,7 @@ because the HarmonyOS compatibility layer has a different capability surface.
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
 | Live Updates | Android 16 protocol | **protocol + persistent-countdown fallback** |
 | HarmonyOS login crash | present | fixed |
-| Source | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
+| Source | [`android/`](android/) | [`harmony-android/`](harmony-android/) |
 | Size | 5.43 MiB | 2.40 MiB |
 
 > **⚠️ The two builds share a package name but not a signature**, so they cannot overwrite each other.
@@ -148,8 +148,16 @@ No splash ads, no feed, no permissions beyond what the features need.
 - Component breakdown (coursework / final) with weights, plus the data source and fetch time.
 - A separate GPA page aggregates by term.
 
+### Themes & appearance
+- Six preset accent colours under **Profile → Theme colour**: Sky Blue (default), Tangshan Red, Dusk Purple, Sakura Pink, Sunset Orange, Forest Green, plus an **Apple-style** theme with colorful icons.
+- Light/dark and accent-colour switches recolour every page, dock, sheet and refresh control in place — no page reload, no jump.
+
 ### Academic calendar
 - Month view with teaching weeks, public holidays and make-up days, sourced from the university calendar.
+
+### Campus card & bathhouse
+- Wanmei Campus card: SMS login, balance, monthly transaction history, Alipay campus code, ICBC recharge guide.
+- Bathhouse booking: live room availability, reservations, persistent verification-code notification, time/amount limits; unbind from Profile.
 
 ### Live bus
 - **Nearby stops** with per-stop arrival predictions, including multi-platform stops.
@@ -175,7 +183,10 @@ Chinese README section **「课程实况窗的实现」** — the code is langua
 - Zhengfang (正方) login with RSA-encrypted password; timetable sync, grades, GPA, course selection, recommended schedule.
 - Optional auto-login and password saving. On returning devices the app opens immediately and auto-login runs in the background; the login screen appears only when an academic feature is actually opened (and is skipped if background login already succeeded).
 - Switching accounts replaces everything; manual sync writes into the selected timetable with an overwrite/merge choice.
-- Student-affairs pages open in an in-app WebView; nothing is parsed or stored.
+- Student-affairs pages open in an in-app WebView; nothing is parsed or stored. Optional remembered password is supported in Student Affairs settings.
+
+### Legal & privacy
+- First launch requires accepting the User Agreement and Privacy Policy, bundled for offline reading in-app; asked once, then never again. Two side-by-side reader entries sit at the bottom of **Profile → About**.
 
 ### Updates
 - **Checked once per launch, in the background** — 2.6 s after the first screen, on a low-priority thread,
@@ -193,23 +204,27 @@ Chinese README section **「课程实况窗的实现」** — the code is langua
 
 ```text
 .
-├── native/            ★ Standard Android build (mainline, Kotlin + framework only)
+├── android/           ★ Standard Android build (mainline, Kotlin + framework only)
 │   ├── app/src/main/kotlin/com/tstc/zstangshi/
-│   │   ├── MainActivity.kt …   Activity shell & lifecycle (9 files)
+│   │   ├── MainActivity.kt …   Activity shell & lifecycle
 │   │   ├── jw/                 Zhengfang: login / timetable / grades / GPA / selection
 │   │   ├── bus/                Live bus: Chelaile + Mygolbs protocols
 │   │   ├── data/               Timetable model / calendar / periods / weeks / merge / storage
 │   │   ├── notif/              Course Live Updates: plan / notification / scheduler / receiver
 │   │   ├── pages/              Four main pages and editors
-│   │   ├── ui/                 Hand-drawn widgets (capsule dock, grid, page deck, sheets)
+│   │   ├── ui/                 Hand-drawn widgets + theme system (colors / runtime / recolor)
+│   │   ├── update/             Update check, multi-source download, auto check
+│   │   ├── wanxiao/            Wanmei Campus card & bathhouse
 │   │   └── widget/             Home-screen widget
 │   ├── build.sh                aapt2 + kotlinc + d8 + apksigner → APK
-│   └── typecheck.sh            Type check only
+│   ├── typecheck.sh            Type check only
+│   ├── version.properties      single source of truth for version
+│   └── README.md               build, layout and implementation notes
 │
 ├── harmony-android/   ★ HarmonyOS build (Live View adaptation, compatibility hardening)
-├── docs/              Architecture, PRD, protocol notes, screenshots, calendar
-├── web/ · android/ · tools/ · server.js   legacy v2 (H5 + WebView shell)
-└── reference/         Xiaoai timetable parser adapter (reference only, not built)
+├── docs/              Screenshots, policy docs, release process and release-notes archive
+├── tools/             Maintenance scripts (Gitee release sync, legal asset builder)
+└── old/               Archived legacy v2 (H5 frontend + WebView shell, old tooling & docs)
 ```
 
 Conventions:
@@ -237,15 +252,15 @@ Conventions:
 **Zero third-party runtime dependencies** on Android. Nothing beyond the Kotlin standard library.
 
 ```text
-72 Kotlin files · 29,516 lines
-jw/ 4 · bus/ 7 · data/ 16 · notif/ 5 · pages/ 6 · ui/ 20 · widget/ 3 · update/ 2 · root 9
+84 Kotlin files · 34,849 lines
+jw/ 4 · bus/ 7 · data/ 16 · notif/ 6 · pages/ 6 · ui/ 26 · update/ 2 · wanxiao/ 3 · widget/ 3 · root 11
 ```
 
 Not using AndroidX or Gradle is not a stunt: the build machine cannot reach `maven.google.com`,
 so Gradle cannot resolve AGP or AndroidX. Everything was rewritten against the framework.
 
-Upside: **3.7 MiB APK** (comparable apps ship 8–15 MiB), **20-second builds**, no dependency conflicts.
-Downside: every widget is hand-drawn — hence those 5,524 lines in `ui/`.
+Upside: **~5.4 MiB APK** (comparable apps ship 8–15 MiB), **tens-of-seconds builds**, no dependency conflicts.
+Downside: every widget is hand-drawn — hence those 6,664 lines in `ui/` (theme system included).
 
 ---
 
@@ -255,8 +270,8 @@ Requires **JDK 17**, **Android SDK** (build-tools 34.0.0 + platform android-34) 
 
 ```bash
 # Standard build
-bash native/typecheck.sh
-bash native/build.sh          # → android/build/app-debug.apk
+bash android/typecheck.sh
+bash android/build.sh         # → android/build/app-debug.apk
 
 # HarmonyOS build
 cd harmony-android
@@ -264,7 +279,15 @@ bash native/build.sh
 node scripts/check-java-api.js native/build/dex/classes.dex   # scan for Java 9+ APIs
 ```
 
-Version numbers are maintained in one place: `native/version.properties`.
+Version numbers are maintained in one place: `android/version.properties`.
+
+Legacy v2 (archived under `old/`) still runs:
+
+```bash
+cd old
+node server.js                # local preview at http://127.0.0.1:5173
+npm run verify                # v2 tests + rule guards
+```
 
 > **⚠️ The project path must not contain non-ASCII characters** — `aapt2` fails with `failed to open directory`.
 
@@ -287,7 +310,7 @@ Useful if you build a similar campus app. Constants live at the top of
 
 1. `jw/JwClient.kt` → `HOST` for your academic system.
 2. `res/values/strings.xml` → app name and university name.
-3. `native/version.properties`, launcher icon, login-page crest.
+3. `android/version.properties`, launcher icon, login-page crest.
 4. `data/AcademicCalendar.kt` → term start, exam weeks, holidays.
 
 If your school also runs Zhengfang, the field names (`kcmc`, `xqj`, `jcor`, `zcd`) and login flow apply unchanged.
@@ -326,11 +349,12 @@ City ids are listed at `https://web.chelaile.net.cn/wwd/ncitylist`.
 - [docs/legal/用户协议.md](docs/legal/用户协议.md) — User Agreement (Chinese; also readable offline in-app under 我的 → 关于 → 协议)
 - [docs/legal/隐私政策.md](docs/legal/隐私政策.md) — Privacy Policy (Chinese)
 - [CHANGELOG.md](CHANGELOG.md) — full per-version history
-- [native/README.md](native/README.md) — standard build internals
+- [android/README.md](android/README.md) — standard build internals, hand-drawn widgets and theme system
 - [harmony-android/README.md](harmony-android/README.md) — HarmonyOS compatibility work
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — architecture, data model and motion
+- [docs/release-notes/](docs/release-notes/) — archived release notes
 - [docs/RELEASE.md](docs/RELEASE.md) — release flow: auto-sync to Gitee after GitHub release
 - [docs/remote-api-map.md](docs/remote-api-map.md) — measured academic-system API notes
+- [old/](old/) — archived legacy v2 (H5 + WebView shell) source and old docs
 - [Releases](https://github.com/Chanmingfei/zstangshi/releases) — packages and release notes
 
 <div align="center">

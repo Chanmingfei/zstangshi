@@ -22,7 +22,7 @@
   <a href="https://kotlinlang.org">
     <img src="https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?style=flat&logo=kotlin&logoColor=white" alt="Kotlin" />
   </a>
-  <a href="native/build.sh">
+  <a href="android/build.sh">
     <img src="https://img.shields.io/badge/Runtime%20deps-0-3DA639?style=flat" alt="Runtime dependencies" />
   </a>
   <a href="LICENSE">
@@ -38,9 +38,9 @@
 
 ---
 
-> 把教务系统、学工系统和校门口的实时公交，装进一个 **3.5 MB** 的 APK。
+> 把教务系统、学工系统和校门口的实时公交，装进一个 **5.4 MB** 的 APK。
 > 纯 Android framework 手写，不引 androidx、不引 Gradle、运行时零第三方依赖，
-> 一条 `bash native/build.sh` 直接出可安装包。
+> 一条 `bash android/build.sh` 直接出可安装包。
 >
 > **当前版本**：标准版 **v4.3.11**（98）· 鸿蒙专版 **v4.1.16-harmony**（77）·
 > 新增**主题外观**：6 款预设主题色（晴空蓝、唐师红、暮山紫、樱花粉、落日橙、森野绿）+ 「苹果风」彩色图标主题，浅色 / 深色与主题色切换**原地即时换色、不重载页面**，全 App 页面、底栏、弹窗、刷新控件统一跟随；
@@ -93,7 +93,7 @@
 | 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（故意相同，保留课表与登录态） |
 | 课程实况窗 | Android 实况通知协议 | **实况窗协议 + 常驻倒计时双档降级** |
 | 鸿蒙登录兼容 | 会闪退 | 已修复 |
-| 源码 | [`native/`](native/) | [`harmony-android/`](harmony-android/) |
+| 源码 | [`android/`](android/) | [`harmony-android/`](harmony-android/) |
 | 体积 | 5.43 MiB | 2.40 MiB |
 
 ### 安装
@@ -160,10 +160,20 @@ sha256sum zstangshi-v4.3.11.apk                   # macOS / Linux
 - 明细分项（平时 / 期末）与占比一并显示，成绩来源与查询时间写在顶部。
 - 学分绩点页单独汇总，支持按学期看变化。
 
+### 主题外观
+
+- 「我的 → 主题配色」内置 6 款预设主题色：晴空蓝（默认）、唐师红、暮山紫、樱花粉、落日橙、森野绿，另有「苹果风」彩色图标主题。
+- 浅色 / 深色与主题色切换全部原地即时生效，不重建页面、不跳动；首页、课表、成绩、我的、底栏、弹窗与刷新控件统一跟随。
+
 ### 校历
 
 - 月视图 + 教学周次，法定节假日与调休补课日标注。
 - 校历数据来自教务处公开校历，学期开始日、考试周都能对上。
+
+### 校园卡与约澡
+
+- 完美校园「一卡通」：短信登录、余额、交易明细按月查询、支付宝校园码、工行充值引导。
+- 浴室预约：澡堂使用情况、预约、验证码常驻通知、限时限额；在「我的」可解绑完美校园。
 
 ### 实时公交
 
@@ -193,6 +203,10 @@ sha256sum zstangshi-v4.3.11.apk                   # macOS / Linux
 - 切账号整体覆盖；手动同步写入当前课表，由用户选择覆盖或合并导入。
 - 学工系统走应用内 WebView 打开原页面；支持**记住密码**（首次进入弹窗填写，可选「拒绝且不再询问」），保存后下次打开自动填充并登录；「我的 → 学工系统设置」可更新账号密码或关闭记住密码。
 
+### 协议与隐私
+
+- 首次启动须同意《用户协议》《隐私政策》并内置离线可读，同意一次后不再弹出；「我的 → 关于」底部并排两个协议入口。
+
 ### 更新
 
 - **启动自动检查**：每次打开 App、且有网络时，在后台查一次 —— 延后 2.6 秒、低优先级线程，
@@ -210,24 +224,27 @@ sha256sum zstangshi-v4.3.11.apk                   # macOS / Linux
 
 ```text
 .
-├── native/            ★ Android 标准版（主线，纯 Kotlin + 纯 framework）
+├── android/           ★ Android 标准版（主线，纯 Kotlin + 纯 framework）
 │   ├── app/src/main/kotlin/com/tstc/zstangshi/
-│   │   ├── MainActivity.kt …       Activity 壳与生命周期（8 文件）
+│   │   ├── MainActivity.kt …       Activity 壳与生命周期
 │   │   ├── jw/                     正方教务：登录 / 课表 / 成绩 / 绩点 / 选课
 │   │   ├── bus/                    实时公交：车来了 + 掌上公交两套协议
 │   │   ├── data/                   课表模型 / 校历 / 作息 / 周次 / 合并 / 存储
 │   │   ├── notif/                  课程实况窗：计划 / 通知 / 调度 / 广播 / 反射
 │   │   ├── pages/                  四个主页面与各类编辑器
-│   │   ├── ui/                     自绘控件（胶囊 Dock / 课表网格 / 页面带 / 弹层）
+│   │   ├── ui/                     自绘控件与主题换肤（ThemeColors / ThemeRuntime / ThemeRecolor）
 │   │   ├── update/                 检查更新 / 多源测速下载 / 启动自动检查
+│   │   ├── wanxiao/                完美校园一卡通 / 约澡
 │   │   └── widget/                 桌面小组件
 │   ├── build.sh                    出 APK（aapt2 + kotlinc + d8 + apksigner）
-│   └── typecheck.sh                只做类型检查
+│   ├── typecheck.sh                只做类型检查
+│   ├── version.properties          版本号唯一真源
+│   └── README.md                   标准版构建、目录与踩坑
 │
 ├── harmony-android/   ★ 鸿蒙专版（实况窗适配 + 兼容层加固，独立演进）
-├── docs/              架构、PRD、接口实测、截图素材、校历
-├── web/ · android/ · tools/ · server.js   legacy · v2 的 H5 与 WebView 壳
-└── reference/         小爱课程表学校适配脚本（设计参考，不参与构建）
+├── docs/              截图素材、协议文档、发版流程、发布说明归档（release-notes/）
+├── tools/             维护脚本（Gitee Release 同步、协议文档生成）
+└── old/               旧版归档（v2 H5 前端 + WebView 壳、旧工具与旧文档）
 ```
 
 约定：
@@ -255,17 +272,18 @@ sha256sum zstangshi-v4.3.11.apk                   # macOS / Linux
 **运行时依赖：0。** 除 Kotlin 标准库外没有任何第三方库。
 
 ```text
-72 个 Kotlin 文件 · 29,516 行
+84 个 Kotlin 文件 · 34,849 行
 
-jw/        4 文件  1,915 行   正方教务接口
+jw/        4 文件  1,987 行   正方教务接口
 bus/       7 文件  4,543 行   实时公交（两套协议）
-data/     16 文件  3,275 行   课表 / 校历 / 作息 / 周次 / 存储
-notif/     5 文件    953 行   课程实况窗
-pages/     6 文件  3,626 行   主页面与编辑器
-ui/       20 文件  5,524 行   自绘控件
-widget/    3 文件    337 行   桌面小组件
+data/     16 文件  3,466 行   课表 / 校历 / 作息 / 周次 / 存储
+notif/     6 文件  1,141 行   课程实况窗
+pages/     6 文件  4,030 行   主页面与编辑器
+ui/       26 文件  6,664 行   自绘控件与主题换肤
 update/    2 文件    607 行   检查更新 / 启动自动检查
-根目录      9 文件  8,736 行   Activity 壳与生命周期
+widget/    3 文件    341 行   桌面小组件
+wanxiao/   3 文件  1,191 行   完美校园一卡通 / 约澡
+根目录     11 文件 10,879 行   Activity 壳与生命周期
 ```
 
 ### 为什么不用 androidx / Gradle
@@ -273,8 +291,8 @@ update/    2 文件    607 行   检查更新 / 启动自动检查
 不是「秀技术」，是构建环境的硬约束：开发机访问不了 `maven.google.com`，Gradle 拉不到 AGP 和 androidx。
 既然拉不到，就全部用 framework API 重写。
 
-意外的好处：**APK 只有 3.5 MiB**（同类 App 通常 8–15 MiB）、**20 秒出包**、**没有依赖冲突**。
-代价是所有控件都得自己画 —— 这就是 `ui/` 那 2,754 行的由来。
+意外的好处：**APK 约 5.4 MiB**（同类 App 通常 8–15 MiB）、**几十秒出包**、**没有依赖冲突**。
+代价是所有控件都得自己画 —— 这也是 `ui/` 那 6,664 行（含主题换肤）的由来。
 
 ---
 
@@ -284,8 +302,8 @@ update/    2 文件    607 行   检查更新 / 启动自动检查
 
 ```bash
 # 标准版
-bash native/typecheck.sh                      # 只做类型检查，快
-bash native/build.sh                          # → android/build/app-debug.apk
+bash android/typecheck.sh                     # 只做类型检查，快
+bash android/build.sh                         # → android/build/app-debug.apk
 
 # 鸿蒙专版
 cd harmony-android
@@ -293,13 +311,14 @@ bash native/build.sh
 node scripts/check-java-api.js native/build/dex/classes.dex   # 扫 Java 9+ API 引用
 ```
 
-版本号只在 `native/version.properties` 一处维护（`versionCode=78` / `versionName=4.1.9`）。
+版本号只在 `android/version.properties` 一处维护（`versionCode=98` / `versionName=4.3.11`）。
 
 > **⚠️ 工程路径不能含中文** —— `aapt2` 会报 `failed to open directory`。两个版本都要放在纯 ASCII 路径下编译。
 
-legacy（v2）仍可运行：
+旧版（v2，已归档到 `old/`）仍可运行：
 
 ```bash
+cd old
 node server.js                                # 本地预览 http://127.0.0.1:5173
 npm run verify                                # v2 单测 + 规则守卫
 ```
@@ -440,7 +459,7 @@ if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
 
 ### 套用到自己的项目（约 30 分钟）
 
-1. **拷 5 个文件**：`native/app/src/main/kotlin/com/tstc/zstangshi/notif/`
+1. **拷 5 个文件**：`android/app/src/main/kotlin/com/tstc/zstangshi/notif/`
    （`Api36` / `FocusPlan` / `FocusNotification` / `FocusController` / `FocusReceiver`，鸿蒙版再加 `HarmonyLive`）
 2. **改数据入口**：`FocusPlan.build()` 里把 `DayPlan.of(...)` 换成你的课表模型，
    输出 `Reminder{title, place, detail, phase, deadline, lessonEnd}`
@@ -501,7 +520,7 @@ if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
 | --- | --- | --- |
 | 1 | `jw/JwClient.kt` 顶部 | `HOST` 改成你学校教务的主机名 |
 | 2 | `res/values/strings.xml` | `app_name`、学校名 |
-| 3 | `native/version.properties` | `versionCode` / `versionName` |
+| 3 | `android/version.properties` | `versionCode` / `versionName` |
 | 4 | `res/mipmap-xxxhdpi/ic_launcher.png` | 应用图标 |
 | 5 | `res/drawable-nodpi/login_badge.png` | 登录页校徽 |
 | 6 | `data/AcademicCalendar.kt` | 学期开始日、考试周、节假日 |
@@ -619,11 +638,12 @@ const val DEFAULT_CITY_ID: String = "056"   // 唐山；换成你所在城市的
 - [docs/legal/用户协议.md](docs/legal/用户协议.md) — 用户协议（应用内「我的 → 关于 → 协议」亦可离线阅读）
 - [docs/legal/隐私政策.md](docs/legal/隐私政策.md) — 隐私政策
 - [CHANGELOG.md](CHANGELOG.md) — 逐版本、逐条修补的完整更新日志
-- [native/README.md](native/README.md) — 标准版：构建、目录、自绘控件与踩坑
+- [android/README.md](android/README.md) — 标准版：构建、目录、自绘控件、主题换肤与踩坑
 - [harmony-android/README.md](harmony-android/README.md) — 鸿蒙专版：兼容性问题分析、加固清单、构建与自检
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 架构、数据结构与动效系统
+- [docs/release-notes/](docs/release-notes/) — 各版本发布说明归档
 - [docs/RELEASE.md](docs/RELEASE.md) — 发版流程：GitHub 发布后自动同步 Gitee（含 `GITEE_TOKEN` 配置）
 - [docs/remote-api-map.md](docs/remote-api-map.md) — 教务接口实测记录
+- [old/](old/) — 旧版（v2 H5 + WebView 壳）源码与旧文档归档
 - [Releases](https://github.com/Chanmingfei/zstangshi/releases) — 安装包与更新说明
 - [English README](README.en.md) — English version
 

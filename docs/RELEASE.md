@@ -30,13 +30,13 @@ Release 是平台侧的另一套数据（标题、说明、附件），**镜像�
    名字 **`GITEE_TOKEN`**，值粘贴上一步的令牌。
 
 > 令牌只放在 Actions Secret 里，不要写进代码或 README。
-> Gitee 单附件上限 100 MB，本项目 APK 约 3.7 MB，远低于上限。
+> Gitee 单附件上限 100 MB，本项目 APK 约 5.4 MB，远低于上限。
 
 ## 发版流程
 
 ```bash
 # 1. 改版本号 + 编译（版本号只在 version.properties 里维护）
-#    native/version.properties               标准版
+#    android/version.properties               标准版
 #    harmony-android/native/version.properties 鸿蒙版
 
 # 2. 打 tag 并推上去
@@ -45,7 +45,7 @@ git push origin v4.0.6
 
 # 3. 在 GitHub 建 Release（附件上传 APK）
 gh release create v4.0.6 android/build/app-debug.apk \
-  --title "v4.0.6 · …" --notes-file release-notes-v4.0.6.md
+  --title "v4.0.6 · …" --notes-file docs/release-notes/release-notes-v4.0.6.md
 
 # 4. 之后会自动发生：
 #    镜像拉代码+tag → Actions 触发 → 脚本在 Gitee 建同名 Release 并上传同样的 APK

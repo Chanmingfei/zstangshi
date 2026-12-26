@@ -1,63 +1,168 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- minSdk 26 / targetSdk 34 / compileSdk 34 以 app/build.gradle 为准（权威声明）。
-         AGP 会忽略 manifest 的 uses-sdk；此处留一份同值声明，便于人工检索核对。 -->
-    <uses-sdk
-        android:minSdkVersion="26"
-        android:targetSdkVersion="34" />
-
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 「我的 → 关于 → 检查更新」：下载完新版本后交给系统安装器。
+         Android 8 起装 APK 还需要用户在系统里单独允许「安装未知应用」，
+         这个权限只声明意图，开关由用户自己给（代码里会先引导） -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 实时公交的「附近站点」用一次定位。只在前台取一帧坐标，不后台定位、不上传；
+         用户拒绝授权时页面仍可用（搜索线路、收藏、看站表） -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
-    <!-- targetSdk 34 默认走 OnBackInvokedDispatcher；显式关掉，保证 MainActivity.onBackPressed()
-         一定被调用，硬件返回键才能先交给 window.__appBack()（T14 验收项 ⑤）。 -->
+    <!-- 课程焦点通知（超级岛 / 灵动岛）：Android 16 的实况通知 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- 在「课前 N 分钟 / 上课 / 下课 / 课间」几个准确时刻切换通知 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- 开机后重新对齐闹钟 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Android 11（API 30）起，包可见性默认是「看不见」：不声明 queries 时，
+         startActivity 的隐式 intent 解析不到别的 App，getPackageInfo /
+         getLaunchIntentForPackage 也一律抛 NameNotFoundException。
+         表现就是乘车码点了没反应（支付宝、云闪付跳不动）。
+         这里列出两个要唤起的 App。 -->
+    <queries>
+        <package android:name="com.eg.android.AlipayGphone" />
+        <package android:name="com.unionpay" />
+        <!-- 首页「拼多多取件码」：需要看见拼多多，并用私有 scheme 直达取件页 -->
+        <package android:name="com.xunmeng.pinduoduo" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="pinduoduo" />
+        </intent>
+        <!-- 首页「兔喜取件码」：支付宝小程序 scheme（alipays://platformapi/startapp?...），
+             与乘车码同样拉起支付宝，这里补上 scheme 查询更稳妥 -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="alipays" />
+        </intent>
+        <!-- 校园卡「一卡通充值」：拉起工商银行 App（com.icbc.androidclient://startType=...） -->
+        <package android:name="com.icbc" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="com.icbc.androidclient" />
+        </intent>
+    </queries>
+
     <application
-        android:allowBackup="false"
-        android:enableOnBackInvokedCallback="false"
-        android:hardwareAccelerated="true"
+        android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme"
-        android:usesCleartextTraffic="true">
+        android:debuggable="true"
+        android:enableOnBackInvokedCallback="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/AppTheme">
 
+        <!-- 点桌面图标先到加载页：开了自动登录就在这儿自动登，没开就去登录页 -->
         <activity
-            android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|uiMode"
+            android:name=".SplashActivity"
             android:exported="true"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize">
+            android:theme="@style/AppTheme"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- 应用内浏览器：承载学工系统等外链（openWebView 启动），关闭即回主页 -->
         <activity
-            android:name=".WebActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|uiMode"
+            android:name=".LoginActivity"
             android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- 桌面小组件「今日课程」。
-             exported=false：APPWIDGET_UPDATE 由系统（AppWidgetService）投递，不需要对外暴露；
-             自己安排的刷新广播走 PendingIntent，同样不受 exported 影响。
-             WIDGET_TICK 也要写进 intent-filter，AlarmManager 才能把广播解析到这个 receiver。 -->
-        <receiver
-            android:name=".ClassWidget"
+        <!-- 小组件直接跳这里，不经过登录：断网时也得能看本地课表 -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".WebViewActivity"
             android:exported="false"
-            android:label="@string/widget_title">
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".CalendarActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <!-- 课表设置二级页：课表管理（按学年分组、滚轮新建、多选删除）与上课时间（滚轮选时长/起止时间） -->
+        <activity
+            android:name=".TimetableSettingsActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".FeatureActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <!-- 实时公交：首页/站点/线路三个层级共用这一个 Activity，
+             同样走 AppTheme.SlidePage，进出场与其它二级页一致 -->
+        <activity
+            android:name=".BusActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 校园卡（完美校园）：余额 / 消费流水 / 支付宝校园码直达 -->
+        <activity
+            android:name=".CampusCardActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 应用内阅读《用户协议》《隐私政策》（正文打包在 res/raw，离线可看） -->
+        <activity
+            android:name=".LegalActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <receiver
+            android:name=".widget.TodayWidget"
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.tstc.zstangshi.action.WIDGET_TICK" />
+                <action android:name="com.tstc.zstangshi.widget.TICK" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today_info" />
         </receiver>
-    </application>
 
+        <!-- 课程焦点通知：边界闹钟、划掉、开机/更新/改时间后重新对齐 -->
+        <receiver
+            android:name=".notif.FocusReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".widget.RowsService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
+    </application>
 </manifest>

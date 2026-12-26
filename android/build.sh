@@ -5,18 +5,18 @@
 # 构建环境访问不了 maven.google.com，因此本工程**零第三方依赖**，
 # 只用 Android framework API（不含 androidx）。
 #
-# 4.0.0 起源码是**纯 Kotlin**（native/app/src/main/kotlin），不再有 Java 源码。
+# 4.0.0 起源码是**纯 Kotlin**（android/app/src/main/kotlin），不再有 Java 源码。
 # Kotlin 编译器：C:/Android/kotlinc19（embeddable 1.9.24 + coroutines 1.7.3），
 # 通过 `java -cp lib/*.jar org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 调用。
 # 选 1.9.24 而不是 2.x：build-tools 34 自带的 R8 8.2.2 读不懂 2.0 的 kotlin.Metadata，
 # d8 阶段会刷一屏 stacktrace。
 #
-# 用法：bash native/build.sh
+# 用法：bash android/build.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/native/app/src/main"
-OUT="$ROOT/native/build"
+APP="$ROOT/android/app/src/main"
+OUT="$ROOT/android/build"
 KOTLIN_SRC="$APP/kotlin"
 
 # ---- JDK ----
@@ -44,7 +44,7 @@ KC_CP="$(ls "$KC_DIR"/*.jar | tr "\n" ";")"
 KOTLIN_STDLIB="$KC_DIR/kotlin-stdlib-1.9.24.jar"
 : "${KC_CP:?未找到 Kotlin 编译器}"
 
-VP="$ROOT/native/version.properties"
+VP="$ROOT/android/version.properties"
 VERSION_CODE="$(sed -nE 's/^versionCode=([0-9]+).*/\1/p' "$VP" | head -1)"
 VERSION_NAME="$(sed -nE 's/^versionName=(.+)$/\1/p' "$VP" | head -1)"
 : "${VERSION_CODE:?version.properties 缺 versionCode}"

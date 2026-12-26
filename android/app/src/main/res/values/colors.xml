@@ -1,13 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  与 web/styles/tokens.css 同值（§8 共享知识第 2 条）：
-  改这里必须同步 tokens.css 里的品牌色与页面底色变量，反之亦然。
-  brand_primary_dark 对应 web/index.html 的 theme-color-dark meta。
--->
 <resources>
-    <color name="brand_primary">#1B3A6B</color>
-    <color name="brand_primary_dark">#0F1520</color>
-    <color name="bg_page">#F6F7F9</color>
-    <color name="ic_launcher_background">#1B3A6B</color>
-    <color name="ic_launcher_foreground_tint">#FFFFFF</color>
+    <!-- 品牌色：这里必须是具体色值，不能写 ?attr/colorBrand。
+         Activity.setTheme 阶段系统会先读 android:colorPrimary，若此时 @color/brand
+         还是未定值的属性引用会直接抛 UnsupportedOperationException 闪退。
+         运行时换肤由 BaseActivity.getColor() 拦截这四个 id、读取当前主题调色板实现。 -->
+    <color name="brand">#0062CC</color>
+    <color name="brand_deep">#004C9E</color>
+    <color name="brand_soft">#E8F1FC</color>
+    <color name="brand_on_soft">#0062CC</color>
+
+    <!-- 浅色 -->
+    <color name="bg_page">#F3F5F9</color>
+    <color name="bg_surface">#FFFFFF</color>
+    <color name="bg_sunken">#EDEFF4</color>
+    <color name="text_primary">#141821</color>
+    <color name="text_secondary">#5A6273</color>
+    <color name="text_tertiary">#8B93A5</color>
+    <color name="border_subtle">#E3E7EF</color>
+
+    <!-- 课表色板（与 CourseColorAssigner 的 8 色一一对应） -->
+    <color name="course_0">#3B7BE8</color>
+    <color name="course_1">#E8734A</color>
+    <color name="course_2">#3FA37A</color>
+    <color name="course_3">#B06BDA</color>
+    <color name="course_4">#D9A21B</color>
+    <color name="course_5">#4FA8C7</color>
+    <color name="course_6">#C9527A</color>
+    <color name="course_7">#6E7FA8</color>
+
+    <color name="course_0_soft">#E7EFFC</color>
+    <color name="course_1_soft">#FCEDE7</color>
+    <color name="course_2_soft">#E7F5EF</color>
+    <color name="course_3_soft">#F4EBFB</color>
+    <color name="course_4_soft">#FBF3DE</color>
+    <color name="course_5_soft">#E7F3F8</color>
+    <color name="course_6_soft">#FAE9EF</color>
+    <color name="course_7_soft">#EDF0F6</color>
 </resources>

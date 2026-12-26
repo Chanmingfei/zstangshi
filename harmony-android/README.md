@@ -31,7 +31,7 @@
 </p>
 
 <p>
-  <a href="../README.md">项目主页</a> · <a href="../README.en.md">English</a> · <a href="../native/">标准版源码</a>
+  <a href="../README.md">项目主页</a> · <a href="../README.en.md">English</a> · <a href="../android/">标准版源码</a>
 </p>
 
 </div>
@@ -66,7 +66,7 @@
 | 你的手机 | 下载 | 说明 |
 | --- | --- | --- |
 | **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版](../releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | 就是本目录这版，登录问题已修 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星等 | **[⬇ 标准版](../releases/tag/v4.1.9)**<br>`zstangshi-v4.1.9.apk` | 走 Android 16 实况通知协议 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星等 | **[⬇ 标准版](../releases/tag/v4.3.11)**<br>`zstangshi-v4.3.11.apk` | 走 Android 16 实况通知协议 |
 
 两版都内置**启动自动检查更新**：有新版会在进 App 后提示，可「忽略此版本」（只跳过这个版本号，更高的版本照样提醒）。
 换机、重装后不必再手动找包。
@@ -91,7 +91,7 @@
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 桌面图标下的名字 | 掌上唐师 | **掌上唐师·鸿蒙版** |
-| 关于 → 版本 | 4.1.9 | **4.1.16-harmony** |
+| 关于 → 版本 | 4.3.11 | **4.1.16-harmony** |
 | 关于 → 版本类型 | 无此行 | **鸿蒙专版 · HarmonyOS 适配** |
 
 看到「鸿蒙专版」就说明下对了。
@@ -351,11 +351,11 @@ harmony-android/
 
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
-| 源码 | [`../native/`](../native/) | 本目录 |
-| 版本 | 4.1.9（78） | 4.1.16-harmony（77） |
+| 源码 | [`../android/`](../android/) | 本目录 |
+| 版本 | 4.3.11（98） | 4.1.16-harmony（77） |
 | 实况窗 | Android 实况通知协议 | 实时协议 + 常驻倒计时**双档降级** |
 | 鸿蒙登录兼容 | 会闪退 | 已修复 |
-| 体积 | 4.41 MiB | 2.40 MiB |
+| 体积 | 5.43 MiB | 2.40 MiB |
 
 ---
 
@@ -386,9 +386,9 @@ A：发 Issue，附上 `Android/data/com.tstc.zstangshi/files/crash/` 里的日�
 | --- | --- |
 | [主 README](../README.md) | 功能、下载、构建、实况窗实现原理（可直接套用） |
 | [README.en.md](../README.en.md) | English version |
-| [native/](../native/) | 标准版源码与自绘控件说明 |
+| [android/](../android/) | 标准版源码与自绘控件说明 |
 | [CHANGELOG.md](../CHANGELOG.md) | 逐版本改动 |
-| [release-notes-harmony-v4.1.16.md](../release-notes-harmony-v4.1.16.md) | 本版发布说明 |
+| [release-notes-harmony-v4.1.16.md](../docs/release-notes/release-notes-harmony-v4.1.16.md) | 本版发布说明 |
 
 ---
 

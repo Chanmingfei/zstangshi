@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # 只跑 kotlinc 类型检查，不打包（用于快速迭代）。
-# 依赖 native/build/classes 里已经生成的 R.class（先跑过一次 build.sh 即可）。
-# 用法：bash native/typecheck.sh
+# 依赖 android/build/classes 里已经生成的 R.class（先跑过一次 build.sh 即可）。
+# 用法：bash android/typecheck.sh
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/native/app/src/main"
-OUT="$ROOT/native/build"
+APP="$ROOT/android/app/src/main"
+OUT="$ROOT/android/build"
 
 if [ -d "C:/Android/jdk17" ]; then
   JDK_HOME="$(ls -d C:/Android/jdk17/zulu* 2>/dev/null | head -1)"
@@ -22,7 +22,7 @@ OUTW="$(cygpath -m "$OUT")"
 
 # 清掉上一轮 Kotlin 产物，避免旧 class 掩盖编译错误；只保留 R.class / R$*.class
 if [ ! -f "$OUT/classes/com/tstc/zstangshi/R.class" ]; then
-  echo "!! 缺 R.class，请先完整跑一次 bash native/build.sh" >&2
+  echo "!! 缺 R.class，请先完整跑一次 bash android/build.sh" >&2
   exit 1
 fi
 mkdir -p "$OUT/.rkeep"

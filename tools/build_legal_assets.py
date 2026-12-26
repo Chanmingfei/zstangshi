@@ -5,7 +5,7 @@
 - 只做「够用的」Markdown 子集：标题、段落、粗体/斜体/行内代码、链接、无序/有序列表、
   引用块、表格、分隔线；不引第三方库。
 - 颜色用 __BG__ / __TEXT__ 等占位符，由 LegalActivity 按当前浅色/深色主题替换。
-用法：python _tools/build_legal_assets.py
+用法：python tools/build_legal_assets.py
 """
 import html
 import io
@@ -14,7 +14,7 @@ import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "docs", "legal")
-OUT = os.path.join(ROOT, "native", "app", "src", "main", "res", "raw")
+OUT = os.path.join(ROOT, "android", "app", "src", "main", "res", "raw")
 
 TEMPLATE = """<!DOCTYPE html>
 <html lang="zh-CN">

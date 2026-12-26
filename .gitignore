@@ -1,6 +1,6 @@
 # 构建产物
 android/build/
-native/build/
+old/android/build/
 harmony-android/build/
 harmony-android/android/build/
 harmony-android/native/build/

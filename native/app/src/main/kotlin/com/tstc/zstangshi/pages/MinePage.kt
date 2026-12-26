@@ -46,6 +46,7 @@ import com.tstc.zstangshi.ui.SegmentedControl
 import com.tstc.zstangshi.ui.ThemeColors
 import com.tstc.zstangshi.ui.alphaBrand
 import com.tstc.zstangshi.ui.Sheet
+import com.tstc.zstangshi.ui.StylePopup
 import com.tstc.zstangshi.ui.TimetableBackup
 import com.tstc.zstangshi.ui.WheelSheet
 import com.tstc.zstangshi.ui.UpdateSheet
@@ -303,6 +304,23 @@ class MinePage(private val host: Activity, private val store: Store,
                 })
         themeRowValue = themeRow.getChildAt(1) as TextView
         look.addView(themeRow)
+
+        // 配色风格：鲜明保留原配色，氛围/柔和/单色按 FlClash 的配色思路派生
+        lateinit var styleRowValue: TextView
+        val styleRow = item("配色风格", ThemeColors.styleLabel(store.colorStyle()),
+                View.OnClickListener {
+                    StylePopup.show(host, styleRowValue, store.colorStyle()) { index ->
+                        store.setColorStyle(index)
+                        styleRowValue.text = ThemeColors.styleLabel(index)
+                    }
+                })
+        styleRowValue = styleRow.getChildAt(1) as TextView
+        look.addView(styleRow)
+
+        // 纯黑只作用在深色资源；浅色下开关状态仍保留
+        look.addView(switchItem("纯黑模式（仅深色生效）", store.pureBlack()) { _, on ->
+            store.setPureBlack(on)
+        })
 
         // ── 桌面小组件（独立板块，和「关于」区分开） ──
         val widgetCard = card()

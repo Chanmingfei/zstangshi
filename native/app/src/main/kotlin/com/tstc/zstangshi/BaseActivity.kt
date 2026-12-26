@@ -21,7 +21,7 @@ import com.tstc.zstangshi.ui.ThemeRuntime
  * 所有界面的基类：统一套用当前主题调色板，并在主题 / 明暗变化时原地换色。
  *
  * 与旧版的关键区别：不再往 Configuration 注入 uiMode 夜间位，也不再调用 recreate()。
- * 14 套调色板都是无资源限定符的 Palette*，由 ThemeColors.styleOf() 按 ThemeRuntime
+ * 84 套调色板都是无资源限定符的 Palette*，由 ThemeColors.styleOf() 按 ThemeRuntime
  * 的明暗状态显式选择，theme.applyStyle() 可原地生效；随后 [ThemeRecolor] 把整棵
  * View 树的语义色就地重映射，窗口状态栏同步刷新，不重建页面、不丢滚动位置、不跳动。
  */

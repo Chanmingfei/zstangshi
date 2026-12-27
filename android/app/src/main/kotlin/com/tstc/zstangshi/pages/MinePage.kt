@@ -41,11 +41,13 @@ import com.tstc.zstangshi.notif.FocusController
 import com.tstc.zstangshi.notif.FocusPlan
 import com.tstc.zstangshi.ui.ConfirmDialog
 import com.tstc.zstangshi.ui.OptionSheet
-import com.tstc.zstangshi.ui.PaletteSheet
+import com.tstc.zstangshi.ui.PalettePopup
 import com.tstc.zstangshi.ui.SegmentedControl
+import com.tstc.zstangshi.ui.SettingsSwitch
 import com.tstc.zstangshi.ui.ThemeColors
 import com.tstc.zstangshi.ui.alphaBrand
 import com.tstc.zstangshi.ui.Sheet
+import com.tstc.zstangshi.ui.AnchorPopup
 import com.tstc.zstangshi.ui.TimetableBackup
 import com.tstc.zstangshi.ui.WheelSheet
 import com.tstc.zstangshi.ui.UpdateSheet
@@ -74,6 +76,8 @@ class MinePage(private val host: Activity, private val store: Store,
     private lateinit var accountMeta: TextView
     private lateinit var accountAvatar: TextView
     private lateinit var accountTag: TextView
+    private lateinit var xuegongSwitch: SettingsSwitch
+    private lateinit var xuegongAccount: TextView
     private var awaitingLogin = false
     /** 刚去课表设置 / 上课时间二级页改过东西，返回时重建本页。 */
     private var awaitingSettings = false
@@ -172,19 +176,16 @@ class MinePage(private val host: Activity, private val store: Store,
         accountCard.addView(row)
 
         // 自动登录：冷启动跳过登录页。没有存密码就开不了，引导先登录一次
-        accountCard.addView(switchItem("自动登录", store.autoLogin(), object : SwitchChange {
-            override fun onChanged(sw: View, on: Boolean) {
-                if (on && store.pass().isEmpty()) {
-                    store.setAutoLogin(false)
-                    paintSwitch(sw, false)
-                    Toast.makeText(host, "先登录一次并记住密码，才能自动登录", Toast.LENGTH_SHORT).show()
-                    return
-                }
-                store.setAutoLogin(on)
-                Toast.makeText(host, if (on) "下次打开直接自动登录" else "已关闭自动登录，下次要先登录",
-                        Toast.LENGTH_SHORT).show()
+        accountCard.addView(switchItem("自动登录", store.autoLogin()) { on ->
+            if (on && store.pass().isEmpty()) {
+                Toast.makeText(host, "先登录一次并记住密码，才能自动登录", Toast.LENGTH_SHORT).show()
+                return@switchItem false
             }
-        }))
+            store.setAutoLogin(on)
+            Toast.makeText(host, if (on) "下次打开直接自动登录" else "已关闭自动登录，下次要先登录",
+                    Toast.LENGTH_SHORT).show()
+            true
+        })
 
         // ── 课表设置：课表管理 / 开学日期 / 教学周数 / 上课时间，全部走二级页或滚轮选择，
         //    和课表页右上角「⋯」打开的是同一个「课表管理」页，两处不再各做一套 ──
@@ -225,30 +226,24 @@ class MinePage(private val host: Activity, private val store: Store,
         // ── 学工系统设置：学工是独立账号，记住密码后进学工页自动填充并登录 ──
         val xg = card()
         xg.addView(sectionTitle("学工系统设置"))
-        xg.addView(switchItem("记住密码", store.xuegongAutoLogin(), object : SwitchChange {
-            override fun onChanged(sw: View, on: Boolean) {
-                if (on) {
-                    if (store.xuegongUser().isEmpty() || store.xuegongPass().isEmpty()) {
-                        paintSwitch(sw, false)
-                        showXuegongDialog()
-                        return
-                    }
-                    store.setXuegongRemember(true)
-                    store.setXuegongDenied(false)
-                    Toast.makeText(host, "已开启，打开学工系统将自动登录", Toast.LENGTH_SHORT).show()
-                } else {
-                    store.setXuegongRemember(false)
-                    store.setXuegongDenied(true)
-                    store.clearXuegongPass()
-                    Toast.makeText(host, "已关闭，不再自动填写学工密码", Toast.LENGTH_SHORT).show()
-                }
+        xuegongSwitch = switchItem("记住密码", store.xuegongAutoLogin()) { on ->
+            if (on) {
+                // 保存才提交。取消、手势返回、点空白处都不写入任何偏好。
+                showXuegongDialog()
+                return@switchItem false
             }
-        }))
-        val xgUser = store.xuegongUser()
-        val xgVal = if (xgUser.isEmpty()) "未设置" else maskNo(xgUser)
-        xg.addView(item("更新学工账号密码", xgVal, View.OnClickListener {
+            store.setXuegongRemember(false)
+            store.setXuegongDenied(true)
+            store.clearXuegongPass()
+            Toast.makeText(host, "已关闭，不再自动填写学工密码", Toast.LENGTH_SHORT).show()
+            true
+        }
+        xg.addView(xuegongSwitch)
+        val xgRow = item("更新学工账号密码", xuegongAccountLabel(), View.OnClickListener {
             showXuegongDialog()
-        }))
+        })
+        xuegongAccount = xgRow.getChildAt(1) as TextView
+        xg.addView(xgRow)
 
         // ── 校园卡（完美校园）：余额 / 消费流水 / 支付宝校园码直达 ──
         val wxCard = card()
@@ -283,6 +278,7 @@ class MinePage(private val host: Activity, private val store: Store,
         look.addView(sectionTitle("外观"))
         val seg = SegmentedControl(host,
                 arrayOf("浅色", "深色", "跟随系统"), store.themeMode())
+        seg.id = R.id.theme_mode_control
         val segLp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(40))
         segLp.topMargin = dp(4)
@@ -297,12 +293,33 @@ class MinePage(private val host: Activity, private val store: Store,
         lateinit var themeRowValue: TextView
         val themeRow = item("主题配色", ThemeColors.preset(store.themeColor()).name,
                 View.OnClickListener {
-                    PaletteSheet.show(host, store.themeColor()) { key ->
+                    PalettePopup.show(host, themeRowValue, store.themeColor()) { key ->
+                        store.setThemeColor(key)
                         themeRowValue.text = ThemeColors.preset(key).name
                     }
                 })
         themeRowValue = themeRow.getChildAt(1) as TextView
         look.addView(themeRow)
+
+        // 配色风格：鲜明保留原配色，氛围/柔和/单色按 FlClash 的配色思路派生
+        lateinit var styleRowValue: TextView
+        val styleRow = item("配色风格", ThemeColors.styleLabel(store.colorStyle()),
+                View.OnClickListener {
+                    val styles = ThemeColors.STYLE_KEYS
+                    AnchorPopup.show(host, styleRowValue, styles.map(ThemeColors::styleLabel),
+                            selected = styles.indexOf(store.colorStyle()), themeMenu = true) { index ->
+                        store.setColorStyle(styles[index])
+                        styleRowValue.text = ThemeColors.styleLabel(styles[index])
+                    }
+                })
+        styleRowValue = styleRow.getChildAt(1) as TextView
+        look.addView(styleRow)
+
+        // 纯黑只作用在深色资源；浅色下开关状态仍保留
+        look.addView(switchItem("纯黑模式（仅深色生效）", store.pureBlack()) { on ->
+            store.setPureBlack(on)
+            true
+        })
 
         // ── 桌面小组件（独立板块，和「关于」区分开） ──
         val widgetCard = card()
@@ -326,30 +343,28 @@ class MinePage(private val host: Activity, private val store: Store,
             val alarmOk = fc.exactAlarmOk()
 
             focus.addView(switchItem("启用课程焦点通知",
-                    FocusController.isEnabled(host)) { btn, on ->
-                if (!on) {
-                    focusPending = false
-                    fc.setEnabled(false)
-                    build()
-                    return@switchItem
-                }
-                // 三步走：普通通知 → 焦点通知（AppOp，只能去系统里开）→ 精确闹钟（缺了只降级不阻断）
+                    FocusController.isEnabled(host)) { on ->
+                // 普通通知 → 焦点通知 → 精确闹钟（缺了只降级不阻断）。
                 when {
+                    !on -> {
+                        focusPending = false
+                        fc.setEnabled(false)
+                    }
                     !notifyOk -> {
                         focusPending = true
-                        paintSwitch(btn, false)
                         askNotifyPermission()
+                        false
                     }
                     !promotedOk -> {
                         focusPending = true
-                        paintSwitch(btn, false)
                         guidePromoted()
+                        false
                     }
                     else -> {
                         focusPending = false
-                        fc.setEnabled(true)
-                        if (!alarmOk) toastAlarmHint()
-                        build()
+                        val enabled = fc.setEnabled(true)
+                        if (enabled && !alarmOk) toastAlarmHint()
+                        enabled
                     }
                 }
             })
@@ -751,6 +766,17 @@ class MinePage(private val host: Activity, private val store: Store,
 
     // ---------- 登录 ----------
 
+    private fun xuegongAccountLabel(): String {
+        val user = store.xuegongUser()
+        return if (user.isEmpty()) "未设置" else maskNo(user)
+    }
+
+    private fun syncXuegong() {
+        val on = store.xuegongAutoLogin()
+        if (xuegongSwitch.isChecked != on) xuegongSwitch.syncChecked(on)
+        xuegongAccount.text = xuegongAccountLabel()
+    }
+
     /** 学工账号密码弹层：首次开启记住密码 / 手动更新账号密码都走这里。 */
     private fun showXuegongDialog() {
         XuegongSheet.show(
@@ -759,8 +785,8 @@ class MinePage(private val host: Activity, private val store: Store,
             object : XuegongSheet.OnSave {
                 override fun onSave(user: String, pass: String) {
                     store.saveXuegong(user, pass)
+                    syncXuegong()
                     Toast.makeText(host, "已保存，下次打开学工系统自动登录", Toast.LENGTH_SHORT).show()
-                    build()
                 }
             }, null
         )
@@ -798,7 +824,7 @@ class MinePage(private val host: Activity, private val store: Store,
             } catch (t: Throwable) {
             }
         }
-        if (rebuild) build()
+        if (rebuild) build() else syncXuegong()  // 学工网页也可以保存账号
     }
 
     // ---------- 同步 ----------
@@ -934,11 +960,7 @@ class MinePage(private val host: Activity, private val store: Store,
 
     /** 教学周数：单列滚轮 1..30。 */
     private fun openWeeksSheet(t: Timetable) {
-        val cur = Math.max(1, Math.min(30, t.semester.totalWeeks))
-        val opts = (1..30).map { "${it}周" }
-        WheelSheet.pick(host, "教学周数", "超出周次的课暂不显示",
-                opts, cur - 1, "确定", 64) { idx ->
-            val weeks = idx + 1
+        WheelSheet.pickWeeks(host, t.semester.totalWeeks) { weeks ->
             store.setTotalWeeks(t.semester.id, weeks)
             callback?.onChanged()
             build()
@@ -1007,21 +1029,6 @@ class MinePage(private val host: Activity, private val store: Store,
         return row
     }
 
-    private fun interface SwitchChange {
-        fun onChanged(btn: View, on: Boolean)
-    }
-
-    /** 开关的「开/关」胶囊外观。toggle 与外部回滚（比如没密码不让开自动登录）共用一份。 */
-    private fun paintSwitch(view: View, on: Boolean) {
-        val sw = view as TextView
-        sw.text = if (on) "开" else "关"
-        sw.setTextSize(13f)
-        sw.gravity = Gravity.CENTER
-        sw.setPadding(dp(14), dp(6), dp(14), dp(6))
-        ThemeRecolor.setBackground(sw, host, if (on) R.drawable.pill_on else R.drawable.pill_off)
-        sw.setTextColor(if (on) 0xFFFFFFFF.toInt() else ThemeColors.color(host, R.color.text_secondary))
-    }
-
     // ---------- 焦点通知权限 ----------
 
     /**
@@ -1069,30 +1076,8 @@ class MinePage(private val host: Activity, private val store: Store,
         Toast.makeText(host, "未允许精确闹钟，提醒可能晚几分钟", Toast.LENGTH_LONG).show()
     }
 
-    private fun switchItem(label: String, on: Boolean, cb: SwitchChange): LinearLayout {
-        val row = LinearLayout(host)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(0, dp(8), 0, dp(8))
-
-        val l = TextView(host)
-        l.text = label
-        l.setTextSize(14f)
-        l.setTextColor(ThemeColors.color(host, R.color.text_primary))
-        row.addView(l, LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-        val state = booleanArrayOf(on)
-        val sw = TextView(host)
-        paintSwitch(sw, on)
-        sw.setOnClickListener {
-            state[0] = !state[0]
-            paintSwitch(sw, state[0])
-            cb.onChanged(sw, state[0])
-        }
-        row.addView(sw)
-        return row
-    }
+    private fun switchItem(label: String, on: Boolean, onRequest: (Boolean) -> Boolean) =
+        SettingsSwitch(host, label, on, onRequest)
 
     private fun btn(s: String, primary: Boolean): TextView {
         val v = TextView(host)

@@ -180,6 +180,8 @@ class TimetableSettingsActivity : BaseActivity() {
         return bar
     }
 
+    override fun onBackPressed() = closePage()
+
     private fun closePage() {
         val s = slide
         if (s != null) s.finish() else finish()
@@ -550,11 +552,8 @@ class TimetableSettingsActivity : BaseActivity() {
     }
 
     private fun openWeeksFor(t: Timetable) {
-        val cur = Math.max(1, Math.min(30, t.semester.totalWeeks))
-        val opts = (1..30).map { "${it}周" }
-        WheelSheet.pick(this, "教学周数", "超出周次的课暂不显示",
-            opts, cur - 1, "确定", 64) { idx ->
-            store.setTotalWeeks(t.semester.id, idx + 1)
+        WheelSheet.pickWeeks(this, t.semester.totalWeeks) { weeks ->
+            store.setTotalWeeks(t.semester.id, weeks)
             changed = true
             refreshManager()
         }
@@ -844,7 +843,7 @@ class TimetableSettingsActivity : BaseActivity() {
         store.saveSchedule(out)
         changed = true
         Toast.makeText(this, "上课时间已更新", Toast.LENGTH_SHORT).show()
-        finish()
+        closePage()
     }
 
     private fun confirmResetSchedule() {

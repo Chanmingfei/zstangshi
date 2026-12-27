@@ -6,7 +6,7 @@ import com.tstc.zstangshi.R
 /**
  * 主题配色（外观 → 主题配色 + 浅色/深色/跟随系统）。
  *
- * 调色板本体放在 res/values/styles.xml 的 14 套 Palette* 中（浅色 7 套 + *Night 7 套），
+ * 调色板本体放在 res/values/styles.xml 的 Palette* 中（7 个种子 × 4 种风格 × 明暗 / 纯黑），
  * BaseActivity 在 onCreate 前 applyStyle 选中的调色板；切换时用 ThemeRuntime 原地
  * applyStyle + 通知页面重绘，既不改 Configuration 也不 recreate Activity。
  *
@@ -22,6 +22,12 @@ object ThemeColors {
     const val SUNSET = "sunset"
     const val FOREST = "forest"
     const val APPLE = "apple"
+
+    const val STYLE_VIVID = 0
+    const val STYLE_TINTED = 1
+    const val STYLE_SOFT = 2
+    const val STYLE_MONO = 3
+    val STYLE_KEYS = intArrayOf(STYLE_VIVID, STYLE_TINTED, STYLE_SOFT, STYLE_MONO)
 
     /** 顺序即「主题配色」选择列表里的展示顺序。 */
     val KEYS = arrayOf(SKY_BLUE, TANG_RED, DUSK_PURPLE, SAKURA, SUNSET, FOREST, APPLE)
@@ -58,10 +64,43 @@ object ThemeColors {
 
     fun isApple(context: Context): Boolean = ThemeRuntime.paletteKey() == APPLE
 
-    /** 当前明暗 + 配色对应的 style：浅深两套各自独立，不依赖 Configuration 夜间位。 */
+    /** 当前配色来源 + 风格 + 明暗 + 纯黑 对应的 style。 */
     fun styleOf(context: Context): Int {
-        val p = preset(ThemeRuntime.paletteKey())
-        return if (isNight(context)) p.nightStyleRes else p.styleRes
+        return ThemeStyles.styleRes(
+            ThemeRuntime.paletteKey(),
+            ThemeRuntime.colorStyle(),
+            isNight(context),
+            ThemeRuntime.pureBlack()
+        )
+    }
+
+    /** 风格名，弹出层与设置行共用。 */
+    fun styleLabel(style: Int): String = when (style) {
+        STYLE_TINTED -> "氛围"
+        STYLE_SOFT -> "柔和"
+        STYLE_MONO -> "单色"
+        else -> "鲜明"
+    }
+
+    /** 未实际切换 style 时，给风格选择层预览一个近似主色。 */
+    fun styledBrand(context: Context, key: String, style: Int): Int {
+        val p = preset(key)
+        val base = if (isNight(context)) p.darkBrand else p.lightBrand
+        return when (style) {
+            STYLE_SOFT -> {
+                val hsv = FloatArray(3)
+                android.graphics.Color.colorToHSV(base, hsv)
+                hsv[1] *= 0.58f
+                android.graphics.Color.HSVToColor(0xFF, hsv)
+            }
+            STYLE_MONO -> {
+                val gray = (0.2126f * android.graphics.Color.red(base) +
+                    0.7152f * android.graphics.Color.green(base) +
+                    0.0722f * android.graphics.Color.blue(base)).toInt()
+                android.graphics.Color.rgb(gray, gray, gray)
+            }
+            else -> base
+        }
     }
 
     /** 色卡圆点用的主色，随明暗切。 */
@@ -109,6 +148,23 @@ object ThemeColors {
         }
     }
 
+    /**
+     * 批量取语义色，ThemeRecolor 用它一次读完整套主题，避免 19 次 TypedArray。
+     * 非语义色仍回落到具体颜色资源。
+     */
+    internal fun colors(context: Context, ids: IntArray): IntArray {
+        val attrs = IntArray(ids.size) { attrOf(ids[it]) }
+        val ta = context.theme.obtainStyledAttributes(attrs)
+        return try {
+            IntArray(ids.size) { i ->
+                val fallback = context.resources.getColor(ids[i], null)
+                if (attrs[i] == 0) fallback else ta.getColor(i, fallback)
+            }
+        } finally {
+            ta.recycle()
+        }
+    }
+
     /** 兼容旧名字。 */
     fun resolve(context: Context, id: Int): Int = color(context, id)
 
@@ -136,14 +192,14 @@ object ThemeColors {
 
     /** 图标前景色：苹果风按 tone 取彩色，其余主题一律取当前主题色。 */
     fun iconColor(context: Context, tone: Int): Int {
-        if (!isApple(context)) return color(context, R.color.brand)
+        if (!isApple(context) || ThemeRuntime.colorStyle() == STYLE_MONO) return color(context, R.color.brand)
         val arr = if (isNight(context)) ICON_DARK else ICON_LIGHT
         return arr[((tone % arr.size) + arr.size) % arr.size]
     }
 
     /** 图标圆角底：苹果风取对应彩色的低透明底，其余主题取 brand_soft。 */
     fun iconSoft(context: Context, tone: Int): Int {
-        return if (isApple(context)) {
+        return if (isApple(context) && ThemeRuntime.colorStyle() != STYLE_MONO) {
             alphaOf(iconColor(context, tone), if (isNight(context)) 0.18f else 0.12f)
         } else {
             color(context, R.color.brand_soft)

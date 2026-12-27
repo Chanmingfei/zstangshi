@@ -35,19 +35,9 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * 悬浮胶囊 Dock —— 液态玻璃（按 Kyant 的 backdrop / AndroidLiquidGlass 与 HiSchedule 的
- * LiquidBottomTabs 原样移植，不是自己「描个边 + 加层模糊」的近似版）：
- *
- *   1. 整颗胶囊是一块透镜：背后页面按 1/2 分辨率截成快照（饱和度 1.5 → 8dp 模糊 →
- *      AGSL 圆角矩形折射着色器，边缘 24dp 高的弯曲区域把背景「弯」进来），
- *      外面再叠 40% 玻璃底色和 45° 方向的高光描边（DefaultHighlight 着色器，PLUS 混合）。
- *   2. 选中块是一颗水滴：静止时只是 10% 黑的淡选中块；按下 / 切换时
- *      （78/56 比例鼓起 + 速度形变）叠上 10dp/14dp 的折射 + 色散着色器、44° 高光、
- *      10% 投影、8dp 内阴影；停稳后渐隐，回到 10% 淡选中块。
- *   3. 图标文字平时是次级灰；水滴滑过哪一项，哪一项就在水滴裁剪范围内变成正文色 + 加粗 + 放大到 1.2 倍。
- *
- * AGSL 着色器来自 kyant0/AndroidLiquidGlass（Apache-2.0）；API 33 以下或着色器创建失败时
- * 退回「模糊快照 + 亮边」的简化版，API 31 以下退回白胶囊，保证任何机器都不崩。
+ * 底栏与选中水滴共用同一张磨砂背景。先模糊页面，再放入图标和文字，最后做水滴折射。
+ * API 33+ 使用 kyant0/AndroidLiquidGlass 的 AGSL（Apache-2.0），API 31–32 仅 GPU 模糊，
+ * 更早的设备使用小尺寸快照做盒式模糊。
  */
 open class CapsuleDock @JvmOverloads constructor(
     context: Context,
@@ -64,7 +54,6 @@ open class CapsuleDock @JvmOverloads constructor(
     private val hMargin = 12f * density
     private val vMargin = 10f * density
 
-    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -92,7 +81,12 @@ open class CapsuleDock @JvmOverloads constructor(
     private var snap: Bitmap? = null
     private var snapDirty = true
     private var lastSnapNs = 0L
-    private val snapScale = 2f
+    private val snapScale: Float get() = if (nodesReady) 2f else 8f
+    private val softwareBlur = BackdropBlur()
+    private val dockLocation = IntArray(2)
+    private val sourceLocation = IntArray(2)
+    private var recordedShift = Float.NaN
+    private val blurRadius = 24f * density
     private val snapMargin = 20f * density
 
     // ---- RenderNode / 着色器 ----
@@ -101,15 +95,14 @@ open class CapsuleDock @JvmOverloads constructor(
     private var shadowNode: RenderNode? = null
     private var innerNode: RenderNode? = null
     private var blurEffect: RenderEffect? = null
-    private var pillBlurEffect: RenderEffect? = null
-    private var pillBlurSigma = -1f
     private var capsuleEffect: RenderEffect? = null
     private var lensShader: RuntimeShader? = null
     private var pillShader: RuntimeShader? = null
     private var highlightShader: RuntimeShader? = null
     private var nodesReady = false
     private var lensReady = false
-    private var effectSize = ""
+    private var effectWidth = 0
+    private var effectHeight = 0
 
     private var selected = 0
     /** 选中块中心位置，单位「格」（0..n-1，可为小数）。 */
@@ -152,8 +145,8 @@ open class CapsuleDock @JvmOverloads constructor(
             val dt = if (lastFrameNs == 0L) 0.016f
             else min(0.032f, max(0.001f, (frameTimeNanos - lastFrameNs) / 1_000_000_000f))
             lastFrameNs = frameTimeNanos
+            // 滑块自身在动时复用背景。页面平移、滚动和换肤由 refreshBackdrop 通知。
             step(dt, frameTimeNanos)
-            snapDirty = true
             invalidate()
             if (running) Choreographer.getInstance().postFrameCallback(this)
         }
@@ -201,6 +194,7 @@ open class CapsuleDock @JvmOverloads constructor(
     /** 采样源：底栏背后的页面容器（PageDeck）。 */
     fun setBackdropSource(v: View?) {
         source = v
+        snap = null
         snapDirty = true
         invalidate()
     }
@@ -344,6 +338,7 @@ open class CapsuleDock @JvmOverloads constructor(
         val left = capsuleLeft()
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                snapDirty = true
                 downX = e.x
                 downY = e.y
                 touchX = e.x
@@ -446,6 +441,8 @@ open class CapsuleDock @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        snapDirty = true
+        recordedShift = Float.NaN
         if (w > 0 && h > 0) ensureGlass()
         invalidate()
     }
@@ -461,10 +458,10 @@ open class CapsuleDock @JvmOverloads constructor(
                 shadowNode = RenderNode("dockShadow")
                 innerNode = RenderNode("dockInner")
                 blurEffect = RenderEffect.createBlurEffect(
-                    24f * density, 24f * density, Shader.TileMode.CLAMP)
-                pillBlurEffect = null
-                pillBlurSigma = -1f
+                    blurRadius, blurRadius, Shader.TileMode.CLAMP)
                 nodesReady = true
+                snapDirty = true
+                snap = null
             } catch (t: Throwable) {
                 nodesReady = false
                 glassNode = null
@@ -472,8 +469,6 @@ open class CapsuleDock @JvmOverloads constructor(
                 shadowNode = null
                 innerNode = null
                 blurEffect = null
-                pillBlurEffect = null
-                pillBlurSigma = -1f
                 return
             }
         }
@@ -504,8 +499,7 @@ open class CapsuleDock @JvmOverloads constructor(
         val shapeW = width - hMargin * 2f
         val shapeH = height - vMargin * 2f
         val r = shapeH / 2f
-        val key = "$width-$height"
-        if (key == effectSize) return
+        if (width == effectWidth && height == effectHeight) return
         try {
             sh.setFloatUniform("size", shapeW, shapeH)
             sh.setFloatUniform("offset", -shapeL, -shapeT)
@@ -516,7 +510,9 @@ open class CapsuleDock @JvmOverloads constructor(
             val b = blurEffect ?: return
             val lensEffect = RenderEffect.createRuntimeShaderEffect(sh, "content")
             capsuleEffect = RenderEffect.createChainEffect(lensEffect, b)
-            effectSize = key
+            effectWidth = width
+            effectHeight = height
+            recordedShift = Float.NaN
         } catch (t: Throwable) {
             capsuleEffect = null
             lensReady = false
@@ -525,74 +521,61 @@ open class CapsuleDock @JvmOverloads constructor(
 
     /** 截取 Dock 背后那块页面内容（含四周一圈余量供模糊 / 折射采样）。 */
     private fun captureIfNeeded() {
-        if (Build.VERSION.SDK_INT < 31) return
         if (!snapDirty) return
         val src = source ?: return
-        val w = width
-        val h = height
-        if (w <= 0 || h <= 0 || src.width <= 0 || src.height <= 0) return
+        if (width <= 0 || height <= 0 || src.width <= 0 || src.height <= 0) return
         val now = System.nanoTime()
-        if (lastSnapNs != 0L && now - lastSnapNs < 8_000_000L) return
+        if (snap != null && now - lastSnapNs < 8_000_000L) return
         lastSnapNs = now
+        snapDirty = false
+        recordedShift = Float.NaN
         try {
-            val margin = snapMargin
-            val bw = max(1, ceil((w + margin * 2f) / snapScale).toInt())
-            val bh = max(1, ceil((h + margin * 2f) / snapScale).toInt())
-            if (snap == null || snap!!.width != bw || snap!!.height != bh) {
-                snap?.recycle()
-                snap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
-            }
-            // 垫一层不透明页面底色，快照边缘 / 空隙处不会透出透明像素
-            snap!!.eraseColor(ThemeColors.color(context, R.color.bg_page))
-            val locD = IntArray(2)
-            getLocationInWindow(locD)
-            val locS = IntArray(2)
-            src.getLocationInWindow(locS)
-            val dx = (locD[0] - locS[0]).toFloat()
-            val dy = (locD[1] - locS[1]).toFloat()
-            val c = Canvas(snap!!)
-            c.scale(1f / snapScale, 1f / snapScale)
-            c.translate(-(dx - margin), -(dy - margin))
-            c.translate(-src.scrollX.toFloat(), -src.scrollY.toFloat())
+            val scale = snapScale
+            val bw = max(1, ceil((width + snapMargin * 2f) / scale).toInt())
+            val bh = max(1, ceil((height + snapMargin * 2f) / scale).toInt())
+            val bmp = snap?.takeIf { it.width == bw && it.height == bh }
+                ?: Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+            bmp.density = Bitmap.DENSITY_NONE
+            // 页面间隙必须不透明，否则底下的原文会穿透磨砂。
+            bmp.eraseColor(ThemeColors.color(context, R.color.bg_page))
+            getLocationInWindow(dockLocation)
+            src.getLocationInWindow(sourceLocation)
+            val c = Canvas(bmp)
+            c.scale(1f / scale, 1f / scale)
+            c.translate(
+                snapMargin - dockLocation[0] + sourceLocation[0] - src.scrollX,
+                snapMargin - dockLocation[1] + sourceLocation[1] - src.scrollY
+            )
             src.draw(c)
-            snapDirty = false
-        } catch (t: Throwable) {
-            snapDirty = false
+            if (!nodesReady) softwareBlur.apply(bmp, max(1, (blurRadius / scale).toInt()))
+            snap = bmp
+        } catch (_: RuntimeException) {
+            snap = null
         }
     }
 
-    /** 选中块的模糊：静止时糊得和胶囊一样开（背后文字不会透成灰线），按压时变清亮做透镜。 */
-    private fun pillBlur(sigmaPx: Float): RenderEffect? {
-        if (pillBlurSigma > 0f && abs(pillBlurSigma - sigmaPx) < 0.6f) return pillBlurEffect
-        try {
-            pillBlurEffect = RenderEffect.createBlurEffect(
-                sigmaPx, sigmaPx, Shader.TileMode.CLAMP)
-            pillBlurSigma = sigmaPx
-        } catch (t: Throwable) {
-            pillBlurEffect = null
-            pillBlurSigma = -1f
-        }
-        return pillBlurEffect
-    }
-
-    /** 把快照画进 RenderNode（节点坐标 = 视图坐标外扩 margin）。 */
-    private fun recordSnap(node: RenderNode, w: Int, h: Int) {
-        val m = snapMargin
-        val nw = Math.round(w + m * 2f)
-        val nh = Math.round(h + m * 2f)
+    /** 整条底栏跟手微移时反向补偿取样位置，背景仍对齐页面。 */
+    private fun recordGlass(node: RenderNode, bmp: Bitmap) {
+        if (node.hasDisplayList() && recordedShift == panelShift) return
+        val nw = Math.round(width + snapMargin * 2f)
+        val nh = Math.round(height + snapMargin * 2f)
         node.setPosition(0, 0, nw, nh)
         val c = node.beginRecording(nw, nh)
-        val bmp = snap
-        if (bmp != null) {
-            c.drawBitmap(bmp, null, android.graphics.RectF(0f, 0f, nw.toFloat(), nh.toFloat()), snapPaint)
+        try {
+            c.translate(-panelShift, 0f)
+            c.scale(snapScale, snapScale)
+            c.drawBitmap(bmp, 0f, 0f, snapPaint)
+        } finally {
+            node.endRecording()
         }
-        node.endRecording()
+        node.setRenderEffect(capsuleEffect ?: blurEffect)
+        recordedShift = panelShift
     }
 
     private fun drawHighlight(canvas: Canvas, rect: RectFCompat, radius: Float, alpha: Float, night: Boolean) {
         if (alpha <= 0.01f) return
         val sh = highlightShader
-        if (lensReady && sh != null) {
+        if (canvas.isHardwareAccelerated && lensReady && sh != null) {
             try {
                 sh.setFloatUniform("size", rect.width, rect.height)
                 sh.setFloatUniform("cornerRadii", floatArrayOf(radius, radius, radius, radius))
@@ -635,7 +618,6 @@ open class CapsuleDock @JvmOverloads constructor(
         val h = height
         if (w <= 0 || h <= 0 || p <= 0.01f) return
         try {
-            val m = snapMargin
             node.setPosition(0, 0, w, h)
             val c = node.beginRecording(w, h)
             shadowPaint.color = ((0.10f * min(1f, p) * 255f).toInt().coerceIn(0, 255) shl 24)
@@ -692,93 +674,22 @@ open class CapsuleDock @JvmOverloads constructor(
         if (w <= 0 || h <= 0) return
         val night = ThemeColors.isNight(context)
 
-        val ink = ThemeColors.color(context, R.color.text_primary)
-        val sub = ThemeColors.color(context, R.color.text_tertiary)
+        val ink = ThemeColors.color(context, R.color.brand)
+        val sub = ThemeColors.color(context, R.color.text_secondary)
 
         ensureGlass()
-        captureIfNeeded()
-        if (snapDirty && source != null) postInvalidateOnAnimation()
+        // 其他控件截取软件快照时不向软件 Canvas 提交 RenderNode，也不替换屏幕上的缓存。
+        if (!nodesReady || canvas.isHardwareAccelerated) {
+            captureIfNeeded()
+            if (snapDirty && source != null) postInvalidateOnAnimation()
+        }
 
         capsuleRect.set(hMargin, vMargin, w - hMargin, h - vMargin)
         val r = capsuleRect.height / 2f
         val cy = capsuleRect.centerY
-
-        val save = canvas.save()
-        if (panelShift != 0f) canvas.translate(panelShift, 0f)
-
-        // ── 1. 胶囊底：背景快照 → 8dp 模糊 → 24dp 边缘折射（透镜），再叠 40% 玻璃色 ──
-        val haveSnap = nodesReady && snap != null && Build.VERSION.SDK_INT >= 31
-        var glassDrawn = false
-        if (haveSnap) {
-            val node = glassNode
-            if (node != null) {
-                try {
-                    recordSnap(node, width, height)
-                    node.setRenderEffect(capsuleEffect ?: blurEffect)
-                    clipPath.reset()
-                    clipPath.addRoundRect(toRect(capsuleRect), r, r, Path.Direction.CW)
-                    canvas.save()
-                    canvas.clipPath(clipPath)
-                    // 节点坐标 = 视图坐标外扩 snapMargin，必须平移回去与胶囊对齐；
-                    // 否则透镜 SDF 的边界会比胶囊低 20dp，在胶囊里切出一条横线。
-                    canvas.translate(-snapMargin, -snapMargin)
-                    canvas.drawRenderNode(node)
-                    canvas.restore()
-                    glassDrawn = true
-                } catch (t: Throwable) {
-                    glassDrawn = false
-                }
-            }
-        }
-        if (glassDrawn) {
-            // 玻璃容器底色：静止时保持原来的 40% 玻璃色（浅 #FAFAFA / 深 #121212），
-            // 只是背后模糊加重了一些，路过底栏的文字不会糊成一条明显的灰线。
-            fillPaint.color = if (night) 0x66121212 else 0x66FAFAFA
-            canvas.drawRoundRect(toRect(capsuleRect), r, r, fillPaint)
-        } else {
-            bgPaint.color = if (night) 0xF21C222E.toInt() else 0xFAFFFFFF.toInt()
-            canvas.drawRoundRect(toRect(capsuleRect), r, r, bgPaint)
-        }
-
-        // 玻璃高光描边（45° 右上打光，PLUS 混合）
-        drawHighlight(canvas, capsuleRect, r, 1f, night)
-
-        // 图标文字（次级灰）先画在水滴下面：水滴透镜采样层里带着一份正文色图标，
-        // 透镜结果不透明，正好盖住水滴范围内的灰图标；水滴外的灰图标保持原样。
-        // contentScale 等几何量在选中块计算前先求得（drawTabContent 定义见下）。
-        val cell0 = cellWidth()
-        val p0 = pad()
-        val press0 = min(1f, max(0f, press))
-        val iconSize = 20f * density
-        val gap = 2f * density
-        val contentScale = 1f + 0.2f * press0
-        val fm = textPaint.fontMetrics
-        val textH = fm.descent - fm.ascent
-        val top = cy - (iconSize + gap + textH) / 2f
-        val inkColor = ThemeColors.color(context, R.color.text_primary)
-        textPaint.setColor(sub)
-        textPaint.setTypeface(Typeface.DEFAULT)
-        for (i in LABELS.indices) {
-            val icx = capsuleRect.left + p0 + cell0 * (i + 0.5f)
-            // 按压 / 切换时所有底栏元素一起随 press 放大（与旧版 drawContent 一致）
-            canvas.save()
-            canvas.scale(contentScale, contentScale, icx, cy)
-            val d = icons[i]
-            if (d != null) {
-                val left = Math.round(icx - iconSize / 2f)
-                val t = Math.round(top)
-                d.setBounds(left, t, Math.round(left + iconSize), Math.round(t + iconSize))
-                d.setTint(sub)
-                d.draw(canvas)
-            }
-            canvas.drawText(LABELS[i], icx, top + iconSize + gap - fm.ascent, textPaint)
-            canvas.restore()
-        }
-
-        // ── 2. 选中块：水滴（静止 = 淡选中块；按下 / 滑动 = 透镜 + 色散 + 高光 + 投影 + 内阴影） ──
         val cell = cellWidth()
         val p = pad()
-        val pressClamp = min(1f, max(0f, press))
+        val pressClamp = press.coerceIn(0f, 1f)
         val vNorm = (posVel / 10f).coerceIn(-0.2f, 0.2f)
         val effScaleX = scaleX / (1f - vNorm * 0.75f)
         val effScaleY = scaleY * (1f - vNorm * 0.25f)
@@ -789,9 +700,51 @@ open class CapsuleDock @JvmOverloads constructor(
         pillRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
         val pr = halfH
 
-        // 水滴透镜采样时要把「图标文字层」一起采进去，这样水滴里的图标和文字
-        // 会跟着背景一起被折射、边缘带色散（HiSchedule 同款做法）。
+        val save = canvas.save()
+        canvas.translate(panelShift, 0f)
+
+        // 磨砂底覆盖整个胶囊和鼓出边界的水滴。无论能否做色散，都不会露出清晰的页面。
+        val glassTint = if (night) 0x66121212 else 0x66FAFAFA
+        val bmp = snap
+        val glass = glassNode
+        var gpuGlass = false
+        val backgroundSave = canvas.save()
+        clipPath.reset()
+        clipPath.addRoundRect(toRect(capsuleRect), r, r, Path.Direction.CW)
+        clipPath.addRoundRect(toRect(pillRect), pr, pr, Path.Direction.CW)
+        canvas.clipPath(clipPath)
+        if (bmp != null && glass != null && canvas.isHardwareAccelerated) {
+            val beforeGlass = canvas.save()
+            try {
+                recordGlass(glass, bmp)
+                canvas.translate(-snapMargin, -snapMargin)
+                canvas.drawRenderNode(glass)
+                gpuGlass = true
+            } catch (_: RuntimeException) {
+                recordedShift = Float.NaN
+            } finally {
+                canvas.restoreToCount(beforeGlass)
+            }
+        }
+        if (gpuGlass) {
+            canvas.drawColor(glassTint)
+        } else if (bmp != null && !nodesReady) {
+            canvas.translate(-snapMargin - panelShift, -snapMargin)
+            canvas.scale(snapScale, snapScale)
+            canvas.drawBitmap(bmp, 0f, 0f, snapPaint)
+            canvas.drawColor(glassTint)
+        } else {
+            canvas.drawColor(ThemeColors.color(context, R.color.bg_surface))
+        }
+        canvas.restoreToCount(backgroundSave)
+        drawHighlight(canvas, capsuleRect, r, 1f, night)
+
+        val iconSize = 20f * density
+        val gap = 2f * density
+        val fm = textPaint.fontMetrics
+        val top = cy - (iconSize + gap + fm.descent - fm.ascent) / 2f
         fun drawTabContent(c: Canvas, color: Int, bold: Boolean) {
+            val contentScale = if (bold) 1f + 0.2f * pressClamp else 1f
             textPaint.setColor(color)
             textPaint.setTypeface(if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
             for (i in LABELS.indices) {
@@ -811,21 +764,21 @@ open class CapsuleDock @JvmOverloads constructor(
             }
         }
 
-        // 选中块：静止时与之前一致，只有一层淡选中色（10% 黑/白）；
-        // 只有按压 / 切换（pressClamp > 0）时才叠透镜、高光、投影、内阴影、镜面反光。
-        if (pressClamp > 0.01f && haveSnap) drawDropShadow(canvas, pressClamp)
-
-        canvas.save()
+        // 水滴内外分别绘制，压住时只放大镜内的图文，边缘不会出现双影。
         clipPath.reset()
         clipPath.addRoundRect(toRect(pillRect), pr, pr, Path.Direction.CW)
-        canvas.clipPath(clipPath)
+        canvas.save()
+        canvas.clipOutPath(clipPath)
+        drawTabContent(canvas, sub, false)
+        canvas.restore()
+        if (pressClamp > 0.01f && gpuGlass) drawDropShadow(canvas, pressClamp)
 
-        // 水滴里的画面：只在按压 / 滑动时走色散透镜（15dp/22dp × 按压进度），
-        // 只做向内弯折与色散，不再叠模糊（模糊会把水滴里的图标文字糊掉）
+        canvas.save()
+        canvas.clipPath(clipPath)
         var lensDrawn = false
         val ps = pillShader
         val pnode = pillNode
-        if (haveSnap && lensReady && ps != null && pnode != null && pressClamp > 0.01f) {
+        if (gpuGlass && glass != null && lensReady && ps != null && pnode != null && pressClamp > 0.01f) {
             try {
                 ps.setFloatUniform("size", pillRect.width, pillRect.height)
                 ps.setFloatUniform("offset",
@@ -836,46 +789,39 @@ open class CapsuleDock @JvmOverloads constructor(
                 ps.setFloatUniform("depthEffect", 0f)
                 ps.setFloatUniform("chromaticAberration", 1.15f)
                 val pe = RenderEffect.createRuntimeShaderEffect(ps, "content")
-                // 采样层 = 页面快照 + 图标文字层（正文色、加粗、随按压缩放）：
-                // 水滴折射时把图标一起弯折并带色散，而不是在透镜上方再盖一层清晰的图标
-                val m = snapMargin
-                val nw = Math.round(width + m * 2f)
-                val nh = Math.round(height + m * 2f)
+                // 复用已经做完模糊和边缘折射的节点，原始快照只进入 recordGlass。
+                // 图标在模糊之后绘入，随水滴折射，仍然清晰。
+                val nw = glass.width
+                val nh = glass.height
                 pnode.setPosition(0, 0, nw, nh)
-                val bmp = snap ?: throw IllegalStateException("no snap")
                 val pc = pnode.beginRecording(nw, nh)
-                pc.drawBitmap(bmp, null,
-                    android.graphics.RectF(0f, 0f, nw.toFloat(), nh.toFloat()), snapPaint)
-                pc.save()
-                pc.translate(m, m)
-                drawTabContent(pc, inkColor, true)
-                pc.restore()
-                pnode.endRecording()
+                try {
+                    pc.drawRenderNode(glass)
+                    pc.drawColor(glassTint)
+                    pc.translate(snapMargin, snapMargin)
+                    drawTabContent(pc, ink, true)
+                } finally {
+                    pnode.endRecording()
+                }
                 pnode.setRenderEffect(pe)
-                canvas.save()
-                canvas.translate(-snapMargin, -snapMargin)
-                canvas.drawRenderNode(pnode)
-                canvas.restore()
-                lensDrawn = true
-            } catch (t: Throwable) {
+                val beforeLens = canvas.save()
+                try {
+                    canvas.translate(-snapMargin, -snapMargin)
+                    canvas.drawRenderNode(pnode)
+                    lensDrawn = true
+                } finally {
+                    canvas.restoreToCount(beforeLens)
+                }
+            } catch (_: RuntimeException) {
                 lensDrawn = false
             }
         }
-        if (!lensDrawn) {
-            // 回退：没有着色器时水滴里只叠一层淡淡的玻璃色
-            pillPaint.color = if (night) 0x14FFFFFF else 0x0A14203A
-            canvas.drawRoundRect(toRect(pillRect), pr, pr, pillPaint)
-        }
 
-        // 水滴表面：静止 10%，按下后降到 3%（HiSchedule：1 - progress 渐隐 + 3% × progress）
-        val surface = if (night) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
-        fillPaint.color = (surface and 0x00FFFFFF) or
-                ((0.10f * (1f - pressClamp) * 255f).toInt().coerceIn(0, 255) shl 24)
+        // 同一条连续的染色曲线，避免启停透镜时额外叠一层 16% 选中色。
+        val pressedTint = if (lensReady && gpuGlass) 0.03f else 0.16f
+        fillPaint.color = alphaOf(ink, 0.12f + (pressedTint - 0.12f) * pressClamp)
         canvas.drawRoundRect(toRect(pillRect), pr, pr, fillPaint)
         if (pressClamp > 0.01f) {
-            fillPaint.color = (surface and 0x00FFFFFF) or
-                    ((0.03f * pressClamp * 255f).toInt().coerceIn(0, 255) shl 24)
-            canvas.drawRoundRect(toRect(pillRect), pr, pr, fillPaint)
             // 柔白高亮（对应 HiSchedule 的 InteractiveHighlight：整块 +8% 白、
             // 触点周围 +15% 白，ADD 叠加），被水滴裁剪，看起来像水珠里透出的柔光
             touchGlowPaint.color = ((0.08f * pressClamp * 255f).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF
@@ -894,7 +840,7 @@ open class CapsuleDock @JvmOverloads constructor(
         }
         canvas.restore()
 
-        if (pressClamp > 0.01f && haveSnap) {
+        if (pressClamp > 0.01f && gpuGlass) {
             drawInnerShadow(canvas, pressClamp)
             drawHighlight(canvas, pillRect, pr, pressClamp, night)
         }
@@ -903,7 +849,7 @@ open class CapsuleDock @JvmOverloads constructor(
         if (pressedSlot >= 0 && pressedSlot != Math.round(pos)) {
             val pcx = capsuleRect.left + p + cell * (pressedSlot + 0.5f)
             tmp.set(pcx - cell / 2f, capsuleRect.top + p, pcx + cell / 2f, capsuleRect.bottom - p)
-            pillPaint.color = if (night) 0x14FFFFFF else 0x0A14203A
+            pillPaint.color = alphaOf(ink, 0.12f)
             canvas.drawRoundRect(toRect(tmp), pr, pr, pillPaint)
         }
 
@@ -915,7 +861,7 @@ open class CapsuleDock @JvmOverloads constructor(
             clipPath.reset()
             clipPath.addRoundRect(toRect(pillRect), pr, pr, Path.Direction.CW)
             canvas.clipPath(clipPath)
-            drawTabContent(canvas, inkColor, true)
+            drawTabContent(canvas, ink, true)
             canvas.restore()
         }
 
@@ -925,8 +871,6 @@ open class CapsuleDock @JvmOverloads constructor(
     private fun toRect(r: RectFCompat): android.graphics.RectF {
         return android.graphics.RectF(r.left, r.top, r.right, r.bottom)
     }
-
-    private fun getColor(id: Int): Int = resources.getColor(id, null)
 
     companion object {
         private val LABELS = arrayOf("首页", "课表", "成绩", "我的")

@@ -24,7 +24,6 @@ import android.widget.Toast
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.notif.Api36
 import com.tstc.zstangshi.notif.BathCodeNotification
-import com.tstc.zstangshi.ui.BackGestures
 import com.tstc.zstangshi.ui.ConfirmDialog
 import com.tstc.zstangshi.ui.HeaderBar
 import com.tstc.zstangshi.ui.OptionSheet
@@ -1453,13 +1452,7 @@ class CampusCardActivity : BaseActivity() {
         if (slide != null) slide!!.finish() else finish()
     }
 
-    override fun onBackPressed() {
-        if (slide != null && !BackGestures.supported()) {
-            slide!!.finish()
-            return
-        }
-        super.onBackPressed()
-    }
+    override fun onBackPressed() = closePage()
 
     private fun applyInsets(root: View) {
         if (Build.VERSION.SDK_INT >= 30) {

@@ -321,12 +321,7 @@ class WebViewActivity : BaseActivity() {
             web!!.goBack()
             return
         }
-        // 13 起由系统的预测性返回负责退场，别叠我们自己的滑动
-        if (slide != null && !BackGestures.supported()) {
-            slide!!.finish()
-            return
-        }
-        super.onBackPressed()
+        slide?.finish() ?: finish()
     }
 
     /**

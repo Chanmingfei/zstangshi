@@ -293,19 +293,8 @@ class FeatureActivity : BaseActivity() {
         }
     }
 
-    /**
-     * 返回：Android 13 起返回手势走系统调度器，系统自己会把本页缩成圆角卡片退场，
-     * 这里再叠一层滑动会两套动画打架 —— 所以只在没有预测性返回的老系统上补出场动画。
-     */
     override fun onBackPressed() {
-        // 推荐课表内部层级优先（老系统物理返回键 / 没装预测性返回的机型走这里）
-        if (recBack()) return
-        val s = slide
-        if (s != null && !com.tstc.zstangshi.ui.BackGestures.supported()) {
-            s.finish()
-            return
-        }
-        super.onBackPressed()
+        if (!recBack()) closePage()
     }
 
     /** 推荐课表内部是否还有上一级可退（筛选菜单是页面最顶层，再退才退出页面）。 */

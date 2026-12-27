@@ -11,11 +11,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.Window
-import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 
-private const val IN_MS = 300
-private const val OUT_MS = 230
+private const val IN_MS = 310
+private const val OUT_MS = 270
 /** 滑出 28% 屏宽时圆角就长满了，再往外只是平移。 */
 private const val ROUND_AT = 0.28f
 
@@ -56,6 +56,7 @@ class PageSlide(a: Activity, pageColor: Int) {
     private var anim: ValueAnimator? = null
     private var entered = false
     private var finishing = false
+    private var gestureOrigin = 0f
     /** 返回手势回调的登记凭据（BackGestures 的 uninstall 要用）。 */
     private var backToken: Any? = null
 
@@ -86,6 +87,7 @@ class PageSlide(a: Activity, pageColor: Int) {
         // 系统窗口动画关掉（官方文档：14 起用 overrideActivityTransition 代替 overridePendingTransition）
         if (Build.VERSION.SDK_INT >= 34) {
             a.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)
+            a.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
         } else {
             a.overridePendingTransition(0, 0)
         }
@@ -147,31 +149,33 @@ class PageSlide(a: Activity, pageColor: Int) {
     private var intercepted = false
 
     private fun gestureStart() {
+        if (finishing) return
         val i = backInterceptor
         intercepted = i != null && i()
         if (intercepted) return
         stop()
+        gestureOrigin = p
     }
 
     private fun gestureProgress(progress: Float) {
-        if (intercepted) return
-        apply(Math.max(0f, Math.min(1f, progress)))
+        if (finishing || intercepted) return
+        // 松手后仍留一段可见的滑出距离，打断进场时从当前位置接手。
+        apply(gestureOrigin + (1f - gestureOrigin) * progress.coerceIn(0f, 1f) * 0.56f)
     }
 
     private fun gestureCommit() {
-        if (intercepted) {
+        if (finishing) return
+        // Android 13 和三键导航可能只派发 commit，没有 start。
+        if (intercepted || backInterceptor?.invoke() == true) {
             intercepted = false
             backAction?.invoke()
             return
         }
-        if (finishing) return
-        finishing = true
-        stop()
-        val ms = Math.max(110, (OUT_MS * Math.max(0.25f, 1f - p)).toInt())
-        slideTo(1f, ms, Finisher(act))
+        finish()
     }
 
     private fun gestureCancel() {
+        if (finishing) return
         if (intercepted) {
             intercepted = false
             return
@@ -207,7 +211,8 @@ class PageSlide(a: Activity, pageColor: Int) {
         stop()
         val v = ValueAnimator.ofFloat(p, target)
         v.setDuration(ms.toLong())
-        v.setInterpolator(DecelerateInterpolator(1.2f))
+        v.interpolator = if (target == 0f) PathInterpolator(0.2f, 0.75f, 0.25f, 1f)
+            else PathInterpolator(0.32f, 0.05f, 0.28f, 1f)
         v.addUpdateListener { x -> apply(x.animatedValue as Float) }
         if (done != null) v.addListener(End(this, done))
         anim = v
@@ -266,7 +271,7 @@ class PageSlide(a: Activity, pageColor: Int) {
     private class Enter(private val host: PageSlide) : Runnable {
 
         override fun run() {
-            host.slideTo(0f, IN_MS)
+            if (!host.finishing) host.slideTo(0f, IN_MS)
         }
     }
 
@@ -305,7 +310,7 @@ class PageSlide(a: Activity, pageColor: Int) {
         override fun run() {
             if (act.isFinishing || act.isDestroyed) return
             act.finish()
-            act.overridePendingTransition(0, 0)
+            if (Build.VERSION.SDK_INT < 34) act.overridePendingTransition(0, 0)
         }
     }
 

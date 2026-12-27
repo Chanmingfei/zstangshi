@@ -16,12 +16,13 @@ import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.ui.ThemeColors
 import com.tstc.zstangshi.ui.ThemeRecolor
 import com.tstc.zstangshi.ui.ThemeRuntime
+import com.tstc.zstangshi.ui.WindowThemeFade
 
 /**
  * 所有界面的基类：统一套用当前主题调色板，并在主题 / 明暗变化时原地换色。
  *
  * 与旧版的关键区别：不再往 Configuration 注入 uiMode 夜间位，也不再调用 recreate()。
- * 14 套调色板都是无资源限定符的 Palette*，由 ThemeColors.styleOf() 按 ThemeRuntime
+ * 84 套调色板都是无资源限定符的 Palette*，由 ThemeColors.styleOf() 按 ThemeRuntime
  * 的明暗状态显式选择，theme.applyStyle() 可原地生效；随后 [ThemeRecolor] 把整棵
  * View 树的语义色就地重映射，窗口状态栏同步刷新，不重建页面、不丢滚动位置、不跳动。
  */
@@ -29,11 +30,15 @@ open class BaseActivity : Activity() {
 
     private var themeListener: (() -> Unit)? = null
     private var lastUiMode = -1
+    private var appliedNight = false
+    private lateinit var themeFade: WindowThemeFade
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeRuntime.init(this)
         theme.applyStyle(ThemeColors.styleOf(this), true)
         super.onCreate(savedInstanceState)
+        appliedNight = ThemeRuntime.isNight(this)
+        themeFade = WindowThemeFade(window)
         lastUiMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         syncWindowColors()
         val listener = { applyThemeInPlace() }
@@ -44,7 +49,11 @@ open class BaseActivity : Activity() {
     /** 主题切换的唯一入口：换调色板 + 原地重映射颜色 + 通知页面补充刷新，绝不重建 Activity。 */
     private fun applyThemeInPlace() {
         if (isFinishing || isDestroyed) return
+        // ThemeRuntime 的通知发生在 mode 更新之后，比较的是此窗口上次实际应用的明暗。
+        val nextNight = ThemeRuntime.isNight(this)
+        if (appliedNight != nextNight && hasWindowFocus()) themeFade.capture(appliedNight)
         theme.applyStyle(ThemeColors.styleOf(this), true)
+        appliedNight = nextNight
         syncWindowColors()
         ThemeRecolor.refresh(window.decorView, this)
         onThemeChanged()
@@ -105,6 +114,7 @@ open class BaseActivity : Activity() {
     }
 
     override fun onStop() {
+        themeFade.cancel()
         super.onStop()
         try {
             unregisterReceiver(uiModeReceiver)
@@ -132,6 +142,7 @@ open class BaseActivity : Activity() {
     }
 
     override fun onDestroy() {
+        themeFade.cancel()
         themeListener?.let { ThemeRuntime.unregister(it) }
         themeListener = null
         super.onDestroy()

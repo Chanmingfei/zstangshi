@@ -36,7 +36,9 @@ import com.tstc.zstangshi.bus.BusModels
 import com.tstc.zstangshi.bus.BusStore
 import com.tstc.zstangshi.bus.BusText
 import com.tstc.zstangshi.bus.TransitCode
+import com.tstc.zstangshi.ui.AnchorPopup
 import com.tstc.zstangshi.ui.ConfirmDialog
+import com.tstc.zstangshi.ui.FavoriteButton
 import com.tstc.zstangshi.ui.HeaderBar
 import com.tstc.zstangshi.ui.OptionSheet
 import com.tstc.zstangshi.ui.PageSlide
@@ -132,7 +134,7 @@ class BusActivity : BaseActivity() {
     private var stopListInner: LinearLayout? = null
 
     /** 顶栏「收藏」按钮：收藏是加进首页常用，页面里只有这一个入口。 */
-    private var favBtn: TextView? = null
+    private var favBtn: FavoriteButton? = null
 
     /** 换向按钮：线路信息卡里的那颗，刷新时要跟着改可用状态。 */
     private var swapBtn: View? = null
@@ -363,21 +365,31 @@ class BusActivity : BaseActivity() {
     private fun header(): LinearLayout {
         val h = HeaderBar.create(this, pageTitle) { closePage() }
         if (MODE_HOME == mode) {
-            // 三角用几何绘制、与文字垂直居中；sourceBtn 只是其中的文字部分
-            val srcBox = HeaderBar.actionWithCaret(this, BusClient.sourceName()) { pickSource() }
-            sourceBtn = srcBox.getChildAt(0) as TextView
-            h.addView(srcBox)
+            val title = h.getChildAt(1) as TextView
+            title.maxLines = 1
+            title.ellipsize = android.text.TextUtils.TruncateAt.END
+            val source = HeaderBar.actionWithCaret(this, BusClient.sourceName()) { pickSource(it) }
+            sourceBtn = source.getChildAt(0) as TextView
+            source.background = RippleDrawable(
+                ColorStateList.valueOf(com.tstc.zstangshi.ui.alphaBrand(this, 0.14f)),
+                roundRect(ThemeColors.color(this, R.color.brand_soft), dp(20f)), null
+            )
+            source.gravity = Gravity.CENTER
+            sourceBtn?.maxLines = 1
+            val sourceLp = LinearLayout.LayoutParams(0, dp(34f), 1.35f)
+            sourceLp.leftMargin = dp(6f)
+            h.addView(source, sourceLp)
             h.addView(HeaderBar.action(this, "刷新") { reload() })
         } else if (MODE_LINE == mode) {
-            val fav = store.isFavorite(cityId, lineId)
-            val btn = HeaderBar.action(this, if (fav) "已收藏" else "收藏") {
-                toggleTrack()
-            }
+            val btn = FavoriteButton(this, store.isFavorite(cityId, lineId))
+            btn.setOnClickListener { toggleTrack() }
             favBtn = btn
-            h.addView(btn)
+            h.addView(btn, LinearLayout.LayoutParams(dp(48f), dp(40f)))
         }
         return h
     }
+
+    override fun onBackPressed() = closePage()
 
     private fun closePage() {
         // 顶栏返回和系统返回手势同一个口径：卡片里退一级，不直接关页
@@ -2920,7 +2932,8 @@ class BusActivity : BaseActivity() {
         )
         fab.elevation = dp(6f).toFloat()
         fab.isClickable = true
-        fab.setOnClickListener { openTransitCode() }
+        fab.contentDescription = "乘车码，长按查看详情"
+        fab.setOnClickListener { openTransitCode(it) }
         fab.setOnLongClickListener {
             pickTransitCode()
             true
@@ -3002,7 +3015,7 @@ class BusActivity : BaseActivity() {
             f.endName = d.line.endName
         }
         val on = store.toggle(f)
-        refreshTrackBtn()
+        favBtn?.setFavorite(on, true)
         android.widget.Toast.makeText(
             this, if (on) "已收藏，可在首页查看" else "已取消收藏",
             android.widget.Toast.LENGTH_SHORT
@@ -3011,23 +3024,24 @@ class BusActivity : BaseActivity() {
 
     /** 顶栏「收藏」跟着 store 走：收藏就是加进首页常用，不再有第二个入口。 */
     private fun refreshTrackBtn() {
-        favBtn?.text = if (store.isFavorite(cityId, lineId)) "已收藏" else "收藏"
+        favBtn?.setFavorite(store.isFavorite(cityId, lineId), false)
     }
 
-    private fun openTransitCode() {
+    private fun openTransitCode(anchor: View) {
         val id = store.transitCode()
-        if (TransitCode.ASK == id) {
-            pickTransitCode()
+        if (id != TransitCode.ASK) {
+            TransitCode.open(this, id)
             return
         }
-        if (!TransitCode.open(this, id)) pickTransitCode()
+        val channels = TransitCode.ids()
+        AnchorPopup.show(this, anchor, channels.map(TransitCode::label),
+            above = true, hint = "长按查看详情") { index ->
+            TransitCode.open(this, channels[index])
+        }
     }
 
     private fun pickTransitCode() {
-        TransitCodeSheet.show(this, store.transitCode()) { id, remember ->
-            if (remember) store.setTransitCode(id)
-            TransitCode.open(this, id)
-        }
+        TransitCodeSheet.show(this, store)
     }
 
     /**
@@ -3687,34 +3701,13 @@ class BusActivity : BaseActivity() {
         return v
     }
 
-    private fun toggleFavorite(btn: TextView) {
-        val f = BusStore.Fav()
-        f.cityId = cityId
-        f.lineId = lineId
-        f.name = lineName
-        f.direction = direction
-        val now = store.toggle(f)
-        btn.text = if (now) "已收藏" else "收藏"
-    }
-
     // ──────────────────────────── 城市与定位 ────────────────────────────
 
-    /**
-     * 切数据源：两家的优劣用大白话写在选项里，选完记住，
-     * 下次打开直接用他选的那个（持久化在 BusStore）。
-     */
-    private fun pickSource() {
-        val opts = arrayOf(
-            "车来了（默认）\n到站准，少数城乡线路查不到",
-            "掌上公交\n线路更全，个别时间偏差大"
-        )
-        OptionSheet.show(this, "切换数据源", opts, BusClient.source(),
-            object : OptionSheet.OnPick {
-                override fun onPick(index: Int) {
-                    if (index == BusClient.source()) return
-                    switchSource(index)
-                }
-            })
+    private fun pickSource(anchor: View) {
+        AnchorPopup.show(this, anchor, listOf("车来了", "掌上公交"), BusClient.source(),
+            descriptions = listOf("到站准，少数城乡线路查不到", "线路更全，个别时间偏差大")) { index ->
+            if (index != BusClient.source()) switchSource(index)
+        }
     }
 
     private fun switchSource(src: Int) {

@@ -60,7 +60,7 @@ class TopBlurOverlay @JvmOverloads constructor(
 
     init {
         setWillNotDraw(false)
-        isClickable = false
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         isFocusable = false
         alpha = 0f
         if (Build.VERSION.SDK_INT >= 31) {
@@ -102,6 +102,8 @@ class TopBlurOverlay @JvmOverloads constructor(
     fun showBlur() {
         if (shown) return
         shown = true
+        // 整层命中范围含下方 64dp 渐隐带，顶栏按钮在更上层。
+        isClickable = true
         snapDirty = true
         animate().cancel()
         animate().alpha(1f).setDuration(240).start()
@@ -113,7 +115,10 @@ class TopBlurOverlay @JvmOverloads constructor(
         if (!shown) return
         shown = false
         animate().cancel()
-        animate().alpha(0f).setDuration(140).start()
+        animate().alpha(0f).setDuration(140).withEndAction {
+            // 完全透明后让出首行内容（例如公交搜索框）。
+            if (!shown) isClickable = false
+        }.start()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -206,7 +211,7 @@ class TopBlurOverlay @JvmOverloads constructor(
         val h = height
         if (w <= 0 || h <= 0 || alpha <= 0.001f) return
 
-        if (Build.VERSION.SDK_INT < 31 || !layerReady) {
+        if (Build.VERSION.SDK_INT < 31 || !layerReady || !canvas.isHardwareAccelerated) {
             canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), fallbackPaint)
             return
         }

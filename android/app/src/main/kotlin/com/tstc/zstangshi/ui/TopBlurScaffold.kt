@@ -23,7 +23,7 @@ class TopBlurScaffold(
     root: FrameLayout,
     private val scroll: ScrollView,
     header: View?,
-    private val barHeightPx: Int,
+    private var barHeightPx: Int,
     pageColor: Int
 ) {
 
@@ -46,13 +46,23 @@ class TopBlurScaffold(
 
         if (header != null) {
             val wrap = FrameLayout(host)
+            // 顶栏始终在磨砂层之上，子按钮优先响应，空白区也不能穿透。
+            wrap.isClickable = true
+            wrap.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             wrap.addView(header, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, barHeightPx
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
             headerWrap = wrap
             root.addView(wrap, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, barHeightPx, Gravity.TOP
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP
             ))
+            // 公交首页的提示文字可随字号、窗口宽度换行。
+            header.addOnLayoutChangeListener { _, _, t, _, b, _, _, _, _ ->
+                if (b - t != barHeightPx) {
+                    barHeightPx = b - t
+                    setInsets(topInset)
+                }
+            }
         }
 
         // 用 ViewTreeObserver 而不是 setOnScrollChangeListener：页面自己可能已经挂了
@@ -71,15 +81,7 @@ class TopBlurScaffold(
             scroll.paddingLeft, baseScrollTop + contentTop,
             scroll.paddingRight, scroll.paddingBottom
         )
-        val hw = headerWrap
-        if (hw != null) {
-            hw.setPadding(0, top, 0, 0)
-            val lp = hw.layoutParams
-            if (lp != null) {
-                lp.height = contentTop
-                hw.layoutParams = lp
-            }
-        }
+        headerWrap?.setPadding(0, top, 0, 0)
         val olp = overlay.layoutParams
         if (olp != null) {
             olp.height = contentTop + tailPx

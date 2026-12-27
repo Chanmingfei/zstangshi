@@ -10,7 +10,6 @@ import android.view.WindowInsets
 import android.widget.LinearLayout
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.pages.CalendarPage
-import com.tstc.zstangshi.ui.BackGestures
 import com.tstc.zstangshi.ui.HeaderBar
 import com.tstc.zstangshi.ui.PageSlide
 
@@ -66,17 +65,7 @@ class CalendarActivity : BaseActivity() {
         }
     }
 
-    /**
-     * 13 起返回手势由系统接管（系统自己会把页面缩成圆角卡片退场），别叠动画；
-     * 老系统才用我们自己的滑动出场。
-     */
-    override fun onBackPressed() {
-        if (slide != null && !BackGestures.supported()) {
-            slide!!.finish()
-            return
-        }
-        super.onBackPressed()
-    }
+    override fun onBackPressed() = closePage()
 
     private fun applyInsets(root: View) {
         if (Build.VERSION.SDK_INT >= 30) {

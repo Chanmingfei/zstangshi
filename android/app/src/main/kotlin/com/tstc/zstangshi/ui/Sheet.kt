@@ -2,8 +2,12 @@ package com.tstc.zstangshi.ui
 
 import android.app.Activity
 import android.app.Dialog
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -13,6 +17,8 @@ import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 
 import com.tstc.zstangshi.R
 
@@ -41,13 +47,21 @@ object Sheet {
         private val dialog: Dialog,
         private val card: View,
         private val scrim: View,
-        private val height: Int
+        private val height: Int,
+        private val centered: Boolean = false
     ) {
         private var closing = false
 
         fun dismiss() {
             if (closing) return
             closing = true
+            if (centered) {
+                card.animate().cancel()
+                card.animate().alpha(0f).setDuration(155)
+                    .withEndAction { if (dialog.isShowing) dialog.dismiss() }.start()
+                scrim.animate().alpha(0f).setDuration(155).start()
+                return
+            }
             val h = if (card.height > 0) card.height else height
             card.animate()
                 .translationY(h.toFloat())
@@ -88,6 +102,79 @@ object Sheet {
             } catch (ignored: Throwable) {
             }
         }
+    }
+
+    internal fun dialogAction(host: Activity, label: String, primary: Boolean, action: () -> Unit) =
+        TextView(host).apply {
+            val density = resources.displayMetrics.density
+            val brand = ThemeColors.color(host, R.color.brand)
+            val ink = ThemeColors.color(host, R.color.text_primary)
+            text = label
+            textSize = 15.5f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+            minimumHeight = Math.round(48 * density)
+            setTextColor(if (primary) Color.WHITE else ink)
+            val fill = GradientDrawable().apply {
+                cornerRadius = 32 * density
+                setColor(if (primary) brand else alphaOf(ink, 0.11f))
+            }
+            background = RippleDrawable(ColorStateList.valueOf(alphaOf(currentTextColor, 0.18f)), fill, null)
+            setOnClickListener { action() }
+        }
+
+    /** 浮在窗口中央，按内容高度布局。小窗或大字号下卡片内部可滚动。 */
+    internal fun showCentered(host: Activity, content: View, widthDp: Int = 328): Handle {
+        val density = host.resources.displayMetrics.density
+        val match = ViewGroup.LayoutParams.MATCH_PARENT
+        val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+        val dialog = Dialog(host, android.R.style.Theme_Translucent_NoTitleBar)
+        val card = GlassPanel(host, 32)
+        val scrim = View(host).apply {
+            setBackgroundColor(Color.BLACK)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val root = object : FrameLayout(host) {
+            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+                val w = MeasureSpec.getSize(widthSpec)
+                val margin = Math.round(16 * density)
+                card.layoutParams.width = minOf(Math.round(widthDp * density),
+                    maxOf((w * 0.82f).toInt(), minOf(w - 2 * margin, Math.round(282 * density))))
+                super.onMeasure(widthSpec, heightSpec)
+            }
+        }
+        root.addView(scrim, FrameLayout.LayoutParams(match, match))
+        card.addView(ScrollView(host).apply {
+            isVerticalScrollBarEnabled = false
+            addView(content, FrameLayout.LayoutParams(match, wrap))
+        }, LinearLayout.LayoutParams(match, wrap))
+        root.addView(card, FrameLayout.LayoutParams(wrap, wrap, Gravity.CENTER).apply {
+            topMargin = Math.round(14 * density)
+            bottomMargin = topMargin
+        })
+        dialog.setContentView(root)
+        dialog.window?.let { win ->
+            win.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            win.setLayout(match, match)
+            win.setWindowAnimations(0)
+            syncSystemBars(host, win)
+        }
+        val handle = Handle(dialog, card, scrim, 0, centered = true)
+        scrim.setOnClickListener { handle.dismiss() }
+        card.scaleX = 1.12f
+        card.scaleY = 1.12f
+        card.alpha = 0f
+        scrim.alpha = 0f
+        dialog.setOnShowListener {
+            card.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(320)
+                .setInterpolator(DecelerateInterpolator(2f)).start()
+            scrim.animate().alpha(if (ThemeColors.isNight(host)) 0.48f else 0.22f)
+                .setDuration(210).start()
+        }
+        dialog.setOnDismissListener { openCount.decrementAndGet() }
+        openCount.incrementAndGet()
+        dialog.show()
+        return handle
     }
 
     /**

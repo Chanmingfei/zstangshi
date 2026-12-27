@@ -17,7 +17,7 @@ import com.tstc.zstangshi.ui.ThemeColors
 
 /**
  * 滚轮选择面板（学习 HiSchedule 的「以选为主」）：
- * 一行若干列滚轮 + 取消 / 确定，底部弹出；不弹键盘、不用输入框。
+ * 教学周数和开学日期使用居中弹窗，其余选择保留底部弹层。
  *
  * 单列（时长 / 教学周数）、多列（新建课表的学年 + 学期）、日期（开学日期）、
  * 起止时间（第 N 节课）全部叠在这一套上。
@@ -99,9 +99,19 @@ object WheelSheet {
     }
 
     private fun buttons(host: Activity, cancelText: String, okText: String,
-                        onCancel: () -> Unit, onOk: () -> Unit): LinearLayout {
+                        onCancel: () -> Unit, onOk: () -> Unit,
+                        centered: Boolean = false): LinearLayout {
         val row = LinearLayout(host)
         row.orientation = LinearLayout.HORIZONTAL
+        if (centered) {
+            row.addView(Sheet.dialogAction(host, cancelText, false, onCancel),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(Sheet.dialogAction(host, okText, true, onOk),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    leftMargin = dp(host, 8)
+                })
+            return row
+        }
         val cancel = TextView(host)
         cancel.text = cancelText
         cancel.setTextSize(15.5f)
@@ -158,11 +168,13 @@ object WheelSheet {
         visibleRows: Int = 3,
         padHDp: Int = 4,
         confirmText: String = "确定",
+        centered: Boolean = false,
         onConfirm: (IntArray) -> Unit
     ): Picker {
         val box = LinearLayout(host)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(dp(host, 20), 0, dp(host, 20), dp(host, 12))
+        if (centered) box.setPadding(dp(host, 16), dp(host, 20), dp(host, 16), dp(host, 16))
+        else box.setPadding(dp(host, 20), 0, dp(host, 20), dp(host, 12))
         box.addView(titleView(host, title))
         val noteView = noteView(host, note)
         box.addView(noteView)
@@ -210,19 +222,26 @@ object WheelSheet {
                 }
                 pickerHolder[0]?.dismiss()
                 onConfirm(out)
-            })
+            }, centered)
         val blp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         blp.topMargin = dp(host, 6)
         box.addView(btnRow, blp)
 
-        val h = showPanel(host, box, 0)
+        val h = if (centered) Sheet.showCentered(host, box, 284) else showPanel(host, box, 0)
         val p = Picker(h, noteView)
         pickerHolder[0] = p
         return p
     }
 
-    /** 单列滚轮（时长 / 教学周数）。 */
+    fun pickWeeks(host: Activity, current: Int, onPick: (Int) -> Unit) {
+        val weeks = (1..30).map { "${it}周" }
+        show(host, "教学周数", "超出周次的课暂不显示",
+            listOf(Spec(weeks, current.coerceIn(1, 30) - 1)), padHDp = 36, centered = true
+        ) { onPick(it[0] + 1) }
+    }
+
+    /** 单列滚轮（时长）。 */
     @JvmStatic
     @JvmOverloads
     fun pick(host: Activity, title: String, note: String?, options: List<String>,
@@ -268,7 +287,7 @@ object WheelSheet {
 
         val box = LinearLayout(host)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(dp(host, 20), 0, dp(host, 20), dp(host, 12))
+        box.setPadding(dp(host, 16), dp(host, 20), dp(host, 16), dp(host, 16))
         box.addView(titleView(host, "开学日期"))
         val noteView = noteView(host, preview?.invoke(fmt(baseYear, initMonth, initDay)))
         box.addView(noteView)
@@ -348,13 +367,13 @@ object WheelSheet {
                 val value = current()
                 pickerHolder[0]?.dismiss()
                 onConfirm(value)
-            })
+            }, centered = true)
         val blp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         blp.topMargin = dp(host, 6)
         box.addView(btnRow, blp)
 
-        val handle = showPanel(host, box, 0)
+        val handle = Sheet.showCentered(host, box)
         pickerHolder[0] = Picker(handle, noteView)
     }
 

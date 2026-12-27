@@ -66,6 +66,15 @@ class LoginActivity : BaseActivity() {
         super.onCreate(b)
         store = Store(this)
         returnMode = intent != null && intent.getBooleanExtra(EXTRA_RETURN, false)
+        // 仅应用内补登录沿用二级页进出方向，保留冷启动和软键盘的窗口布局。
+        if (returnMode) {
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, R.anim.page_from_right, 0)
+                overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, R.anim.page_to_right)
+            } else {
+                overridePendingTransition(R.anim.page_from_right, 0)
+            }
+        }
         autoWait = intent != null && intent.getBooleanExtra(EXTRA_AUTO_WAIT, false)
 
         // 后台自动登录还在跑：只显示原来那页「自动登录中」（校徽 + 圆点，没有表单也没有公交入口），
@@ -651,6 +660,13 @@ class LoginActivity : BaseActivity() {
         i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(i)
         finish()
+    }
+
+    override fun finish() {
+        super.finish()
+        if (returnMode && android.os.Build.VERSION.SDK_INT < 34) {
+            overridePendingTransition(0, R.anim.page_to_right)
+        }
     }
 
     /** 本页内部统一用 Int 的 dp（BaseActivity.dp 收 Float，字面量调用不便）。 */

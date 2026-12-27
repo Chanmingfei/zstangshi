@@ -11,7 +11,6 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.webkit.WebView
 import android.widget.LinearLayout
-import com.tstc.zstangshi.ui.BackGestures
 import com.tstc.zstangshi.ui.HeaderBar
 import com.tstc.zstangshi.ui.PageSlide
 import com.tstc.zstangshi.ui.ThemeColors
@@ -93,17 +92,7 @@ class LegalActivity : BaseActivity() {
         if (slide != null) slide!!.finish() else finish()
     }
 
-    /**
-     * 13 起返回手势由系统接管（系统自己把页面缩成圆角卡片退场）；
-     * 老系统才用我们自己的滑动出场（与 CalendarActivity 一致）。
-     */
-    override fun onBackPressed() {
-        if (slide != null && !BackGestures.supported()) {
-            slide!!.finish()
-            return
-        }
-        super.onBackPressed()
-    }
+    override fun onBackPressed() = closePage()
 
     private fun applyInsets(root: View) {
         if (Build.VERSION.SDK_INT >= 30) {

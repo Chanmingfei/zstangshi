@@ -56,7 +56,7 @@
 | :---: | :---: | :---: | :---: |
 | <img src="docs/shots/01-home.png" width="220" alt="首页" /><br/>首页 | <img src="docs/shots/02-timetable.png" width="220" alt="课表" /><br/>课表 | <img src="docs/shots/03-grades.png" width="220" alt="成绩" /><br/>成绩 | <img src="docs/shots/04-mine.png" width="220" alt="我的" /><br/>我的 |
 | <img src="docs/shots/05-bus.png" width="220" alt="实时公交" /><br/>实时公交 | <img src="docs/shots/06-bus-line.png" width="220" alt="线路详情" /><br/>线路详情 | <img src="docs/shots/18-gpa.png" width="220" alt="学分绩点" /><br/>学分绩点 | <img src="docs/shots/19-calendar.png" width="220" alt="校历" /><br/>校历 |
-| <img src="docs/shots/20-campuscard.png" width="220" alt="校园卡" /><br/>校园卡 | <img src="docs/shots/21-mine-palette.png" width="220" alt="主题换色" /><br/>主题换色 | <img src="docs/shots/10-recommend-filter.png" width="220" alt="班级课表筛选" /><br/>班级课表 · 筛选 | <img src="docs/shots/22-webview-jwxt.png" width="220" alt="教务系统" /><br/>教务系统（WebView） |
+| <img src="docs/shots/20-campuscard.png" width="220" alt="校园卡" /><br/>校园卡 | <img src="docs/shots/21-mine-palette.png" width="220" alt="主题换色" /><br/>主题换色 | <img src="docs/shots/10-recommend-filter.png" width="220" alt="班级课表筛选" /><br/>班级课表 · 筛选 | <img src="docs/shots/11-recommend-year.png" width="220" alt="推荐课表 · 学年" /><br/>推荐课表 · 学年 |
 | <img src="docs/shots/12-recommend-list.png" width="220" alt="推荐课表班级" /><br/>推荐课表 · 班级 | <img src="docs/shots/13-recommend-kb.png" width="220" alt="导入推荐课表" /><br/>导入到我的课表 | <img src="docs/shots/07-focus.png" width="220" alt="课程实况窗设置" /><br/>课程实况窗设置 | <img src="docs/shots/08-live.png" width="220" alt="实况窗效果" /><br/>实况窗（ColorOS 流体云） |
 
 > 截图取自**真实使用界面**：姓名 / 学号已打码，成绩页的教师与学期已做模糊处理；公交与班级课表为公开数据。

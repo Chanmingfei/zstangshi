@@ -38,13 +38,13 @@
 
 ---
 
-> 把教务系统、学工系统和校门口的实时公交，装进一个 **5.4 MB** 的 APK。
-> 纯 Android framework 手写，不引 androidx、不引 Gradle、运行时零第三方依赖，
-> 一条 `bash android/build.sh` 直接出可安装包。
+> 把教务系统、学工系统和校门口的实时公交，装进一个 **33.5 MB** 的 APK（v5 起基于 Jetpack Compose）。
+> v5 起界面全面迁移到 **COUI-Kit（Jetpack Compose）** 组件与动效方案，`android/` 改为 Gradle 构建链；旧的 View 页面已归档到 [`old/`](old/) 不再随现行版本维护。
 >
-> **当前版本**：标准版 **v4.3.11**（98）· 鸿蒙专版 **v4.1.16-harmony**（77）·
-> 新增**主题外观**：6 款预设主题色（晴空蓝、唐师红、暮山紫、樱花粉、落日橙、森野绿）+ 「苹果风」彩色图标主题，浅色 / 深色与主题色切换**原地即时换色、不重载页面**，全 App 页面、底栏、弹窗、刷新控件统一跟随；
-> 另含首次启动协议同意弹窗与内置协议文档、完美校园「一卡通」（短信登录 / 余额 / 交易明细按月查询 / 支付宝校园码 / 工行充值引导）与约澡（澡堂使用情况 / 预约 / 验证码常驻通知 / 限时限额）。
+> **当前版本**：标准版 **v5.0.0**（129）· 鸿蒙专版 **v4.1.16-harmony**（77）·
+> v5 把首页 / 课表 / 成绩 / 学分绩点 / 校历 / 校园卡 / 实时公交 / 我的 / 自主选课 / 班级课表 / 课表管理 / 上课时间全部改用 **COUI（Compose）** 实现：COUI 折叠顶栏 + 分组卡片、胶囊底栏液态玻璃、下拉刷新、模糊玻璃弹窗与底部面板；
+> 新增**自主选课**（课池 / 已选两个 tab、选课与退选、按正方教务接口对接）、**班级课表**（学年学期 + 年级 / 院系 / 专业 / 班级四级级联滚轮筛选 → 班级列表 → 周课表，支持覆盖 / 合并导入到我的课表）、**学分绩点**独立页、**课表管理 / 上课时间**独立页；7 套主题配色与浅色 / 深色跟随系统继续保留。
+> 本项目为**非商业性学习用途**，第三方组件与图标（COUI-Kit · ColorOS 风格图标 · Lucide）来源说明见 [`docs/legal/用户协议.md`](docs/legal/用户协议.md) 第 5.4 条。
 >
 > **非官方声明**：本项目为个人独立开发的开源校园辅助工具，与唐山师范学院、完美校园及其运营主体、支付宝、中国工商银行等任何第三方**均无关联、授权或合作关系，非完美校园官方产品**。本项目**不设服务器**，不收集、不回传或存储用户数据至任何境外服务器（源码托管于 GitHub / Gitee 仅用于开源协作，不承载用户数据）；校园卡相关功能仅在你本人设备上、使用你本人账号的登录会话查询并展示你本人可见的信息，**不保存账号密码、不保存验证码**，完全免费、无任何付费引导。如学校或相关平台对功能或表述有异议，开发者将立即停止或移除相关内容。
 
@@ -55,11 +55,11 @@
 | 首页 | 课表 | 成绩 | 我的 |
 | :---: | :---: | :---: | :---: |
 | <img src="docs/shots/01-home.png" width="220" alt="首页" /><br/>首页 | <img src="docs/shots/02-timetable.png" width="220" alt="课表" /><br/>课表 | <img src="docs/shots/03-grades.png" width="220" alt="成绩" /><br/>成绩 | <img src="docs/shots/04-mine.png" width="220" alt="我的" /><br/>我的 |
-| <img src="docs/shots/05-bus.png" width="220" alt="实时公交" /><br/>实时公交 | <img src="docs/shots/06-bus-line.png" width="220" alt="线路详情" /><br/>线路详情 | <img src="docs/shots/07-focus.png" width="220" alt="课程实况窗设置" /><br/>课程实况窗设置 | <img src="docs/shots/08-live.png" width="220" alt="实况窗效果" /><br/>实况窗（ColorOS 流体云） |
-| <img src="docs/shots/10-recommend-filter.png" width="220" alt="推荐课表筛选" /><br/>推荐课表 · 筛选 | <img src="docs/shots/12-recommend-list.png" width="220" alt="推荐课表班级" /><br/>推荐课表 · 班级 | <img src="docs/shots/13-recommend-kb.png" width="220" alt="导入推荐课表" /><br/>导入到我的课表 | <img src="docs/shots/09-xuegong-settings.png" width="220" alt="学工系统设置" /><br/>学工记住密码 |
+| <img src="docs/shots/05-bus.png" width="220" alt="实时公交" /><br/>实时公交 | <img src="docs/shots/06-bus-line.png" width="220" alt="线路详情" /><br/>线路详情 | <img src="docs/shots/18-gpa.png" width="220" alt="学分绩点" /><br/>学分绩点 | <img src="docs/shots/19-calendar.png" width="220" alt="校历" /><br/>校历 |
+| <img src="docs/shots/20-campuscard.png" width="220" alt="校园卡" /><br/>校园卡 | <img src="docs/shots/21-mine-palette.png" width="220" alt="主题换色" /><br/>主题换色 | <img src="docs/shots/10-recommend-filter.png" width="220" alt="班级课表筛选" /><br/>班级课表 · 筛选 | <img src="docs/shots/22-webview-jwxt.png" width="220" alt="教务系统" /><br/>教务系统（WebView） |
+| <img src="docs/shots/12-recommend-list.png" width="220" alt="推荐课表班级" /><br/>推荐课表 · 班级 | <img src="docs/shots/13-recommend-kb.png" width="220" alt="导入推荐课表" /><br/>导入到我的课表 | <img src="docs/shots/07-focus.png" width="220" alt="课程实况窗设置" /><br/>课程实况窗设置 | <img src="docs/shots/08-live.png" width="220" alt="实况窗效果" /><br/>实况窗（ColorOS 流体云） |
 
-> 首页 / 课表 / 成绩 / 我的 / 实况窗设置截图取自**演示账号**（示例同学 · 2026\*\*\*\*0001），姓名、学号、成绩均为示例数据；
-> 推荐课表与公交截图取自真实界面，仅展示功能与公开数据，不含个人成绩信息。
+> 截图取自**真实使用界面**：姓名 / 学号已打码，成绩页的教师与学期已做模糊处理；公交与班级课表为公开数据。
 
 ---
 
@@ -70,7 +70,7 @@
 | 你的设备 | 下载 | 认准这些标识 |
 | --- | --- | --- |
 | **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.3.11)**<br>`zstangshi-v4.3.11.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.0)**<br>`zstangshi-v5.0.0.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
 
 最新版永远在 <https://github.com/Chanmingfei/zstangshi/releases/latest>。
 
@@ -88,13 +88,13 @@
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 功能 | 全部 | 全部 |
-| 版本 | 4.3.11（98） | 4.1.16-harmony（77） |
+| 版本 | 5.0.0（129） | 4.1.16-harmony（77） |
 | 桌面名 | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（故意相同，保留课表与登录态） |
 | 课程实况窗 | Android 实况通知协议 | **实况窗协议 + 常驻倒计时双档降级** |
 | 鸿蒙登录兼容 | 会闪退 | 已修复 |
 | 源码 | [`android/`](android/) | [`harmony-android/`](harmony-android/) |
-| 体积 | 5.43 MiB | 2.40 MiB |
+| 体积 | 33.5 MiB（COUI/Compose） | 2.40 MiB |
 
 ### 安装
 
@@ -112,13 +112,13 @@
 校验下载完整性（可选）：
 
 ```bash
-certutil -hashfile zstangshi-v4.3.11.apk SHA256   # Windows
-sha256sum zstangshi-v4.3.11.apk                   # macOS / Linux
+certutil -hashfile zstangshi-v5.0.0.apk SHA256   # Windows
+sha256sum zstangshi-v5.0.0.apk                   # macOS / Linux
 ```
 
 | 包 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.3.11.apk` | 5,697,581 B | `40e655bb…923795b6` |
+| `zstangshi-v5.0.0.apk` | 35,136,485 B | `1e8ea3e8…60a16fde` |
 | `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
 
 ---
@@ -224,27 +224,29 @@ sha256sum zstangshi-v4.3.11.apk                   # macOS / Linux
 
 ```text
 .
-├── android/           ★ Android 标准版（主线，纯 Kotlin + 纯 framework）
-│   ├── app/src/main/kotlin/com/tstc/zstangshi/
-│   │   ├── MainActivity.kt …       Activity 壳与生命周期
-│   │   ├── jw/                     正方教务：登录 / 课表 / 成绩 / 绩点 / 选课
+├── android/           ★ Android 标准版（v5 起 COUI / Gradle 构建链）
+│   ├── app/src/main/java/com/tstc/zstangshi/
+│   │   ├── coui/                   v5 新界面（Jetpack Compose）：主界面 / 课表 / 成绩 / 绩点 /
+│   │   │                           校历 / 校园卡 / 实时公交 / 我的 / 选课 / 班级课表 / 课表管理 /
+│   │   │                           主题色 / 下拉刷新 / 底部弹层，以及共用的课表板（TimetableBoard）
+│   │   ├── jw/                     正方教务：登录 / 课表 / 成绩 / 绩点 / 选课（含选课 / 退选提交）
 │   │   ├── bus/                    实时公交：车来了 + 掌上公交两套协议
 │   │   ├── data/                   课表模型 / 校历 / 作息 / 周次 / 合并 / 存储
 │   │   ├── notif/                  课程实况窗：计划 / 通知 / 调度 / 广播 / 反射
-│   │   ├── pages/                  四个主页面与各类编辑器
-│   │   ├── ui/                     自绘控件与主题换肤（ThemeColors / ThemeRuntime / ThemeRecolor）
+│   │   ├── ui/                     旧版自绘控件与主题换肤（主题色桥接仍在用）
 │   │   ├── update/                 检查更新 / 多源测速下载 / 启动自动检查
 │   │   ├── wanxiao/                完美校园一卡通 / 约澡
-│   │   └── widget/                 桌面小组件
-│   ├── build.sh                    出 APK（aapt2 + kotlinc + d8 + apksigner）
-│   ├── typecheck.sh                只做类型检查
+│   │   ├── widget/                 桌面小组件
+│   │   └── LoginActivity / WebViewActivity / LegalActivity / BusActivity / CampusCardActivity
+│   ├── coui/  coui-icons/          COUI-Kit 组件库（Compose 主题 / 顶栏 / 卡片 / 弹层 / 滚轮 / 图标）
+│   ├── build.sh                    出 APK（Gradle assembleDebug）
 │   ├── version.properties          版本号唯一真源
 │   └── README.md                   标准版构建、目录与踩坑
 │
 ├── harmony-android/   ★ 鸿蒙专版（实况窗适配 + 兼容层加固，独立演进）
 ├── docs/              截图素材、协议文档、发版流程、发布说明归档（release-notes/）
 ├── tools/             维护脚本（Gitee Release 同步、协议文档生成）
-└── old/               旧版归档（v2 H5 前端 + WebView 壳、旧工具与旧文档）
+└── old/               旧版归档：v2 H5 前端 + WebView 壳；v5-legacy-ui/ = v5 重写前的 View 页面
 ```
 
 约定：
@@ -260,58 +262,50 @@ sha256sum zstangshi-v4.3.11.apk                   # macOS / Linux
 
 | 层面 | 选择 | 为什么 |
 | --- | --- | --- |
-| 语言 | Kotlin 1.9.24 | 空安全、扩展函数、`when` 表达式，比 Java 少约 30% 样板 |
-| UI | 纯 `android.view` + `Canvas` 自绘 | 不引 androidx / Material，每个像素自己控制 |
-| 异步 | `Thread` + `runOnUiThread` | 不引协程框架；`bus/` 内部例外 |
+| 语言 | Kotlin 2.4.20 | 空安全、扩展函数、`when` 表达式，比 Java 少约 30% 样板 |
+| UI | **COUI-Kit（Jetpack Compose）** | v5 起主界面全部改用 COUI 组件与动效；旧版 View 页面归档到 `old/v5-legacy-ui/` |
+| 异步 | 协程 + `Thread` | Compose 页面用协程；`jw/` `bus/` 等数据层仍走线程（与原逻辑一致） |
 | 网络 | `HttpURLConnection` | 只需要「带 Cookie 的 GET/POST + 跟随 302」 |
 | 存储 | `SharedPreferences` | 键值对够用，不引 Room / SQLite |
 | 加密 | `javax.crypto` | RSA 加密密码、AES 解密公交响应、MD5 签名 |
-| 构建 | `aapt2` + `kotlinc` + `d8` + `apksigner` | 不依赖 Gradle / maven.google.com |
-| 通知 | Notification API + 反射 | 编译 SDK 锁 34，API 36 接口运行时探测 |
-
-**运行时依赖：0。** 除 Kotlin 标准库外没有任何第三方库。
+| 构建 | Gradle 9.6 + AGP 9.4.1 + Kotlin 2.4.20 | `bash android/build.sh` 出包；`compileSdk 37` / `minSdk 31` |
+| 通知 | Notification API + 反射 | API 36 接口运行时探测 |
 
 ```text
-84 个 Kotlin 文件 · 34,849 行
+96 个 Kotlin 文件（app/） + 163 个 COUI-Kit 组件文件
 
-jw/        4 文件  1,987 行   正方教务接口
-bus/       7 文件  4,543 行   实时公交（两套协议）
-data/     16 文件  3,466 行   课表 / 校历 / 作息 / 周次 / 存储
-notif/     6 文件  1,141 行   课程实况窗
-pages/     6 文件  4,030 行   主页面与编辑器
-ui/       26 文件  6,664 行   自绘控件与主题换肤
-update/    2 文件    607 行   检查更新 / 启动自动检查
-widget/    3 文件    341 行   桌面小组件
-wanxiao/   3 文件  1,191 行   完美校园一卡通 / 约澡
-根目录     11 文件 10,879 行   Activity 壳与生命周期
+jw/        4 文件   正方教务接口（登录 / 课表 / 成绩 / 绩点 / 选课 / 退选）
+bus/       7 文件   实时公交（两套协议）
+data/     16 文件   课表 / 校历 / 作息 / 周次 / 存储
+notif/     6 文件   课程实况窗
+coui/     23 文件   v5 COUI 界面（主界面 / 课表 / 成绩 / 选课 / 班级课表 / 校历 / 校园卡 / 公交 / 我的 / 课表管理 / 主题 / 下拉刷新）
+ui/       26 文件   旧版自绘控件与主题换肤（主题色桥接仍在用）
+update/    2 文件   检查更新 / 启动自动检查
+widget/    3 文件   桌面小组件
+wanxiao/   3 文件   完美校园一卡通 / 约澡
+根目录     6 文件   Activity 壳（登录 / WebView / 校规 / 公交 / 校园卡 / 基类）
 ```
 
-### 为什么不用 androidx / Gradle
-
-不是「秀技术」，是构建环境的硬约束：开发机访问不了 `maven.google.com`，Gradle 拉不到 AGP 和 androidx。
-既然拉不到，就全部用 framework API 重写。
-
-意外的好处：**APK 约 5.4 MiB**（同类 App 通常 8–15 MiB）、**几十秒出包**、**没有依赖冲突**。
-代价是所有控件都得自己画 —— 这也是 `ui/` 那 6,664 行（含主题换肤）的由来。
+> v5 起与 Jetpack Compose 同包分发，APK 体积约 33.5 MiB（v4 是 5.4 MiB），换来的是 COUI 一致的界面与动效；
+> 旧版 View 页面已归档到 [`old/v5-legacy-ui/`](old/v5-legacy-ui/)，不再随现行版本维护。
 
 ---
 
 ## 🚀 本地构建
 
-需要 **JDK 17** + **Android SDK**（build-tools 34.0.0 + platform android-34）+ **Kotlin 编译器 1.9.24**。
+需要 **JDK 25** + **Android SDK**（`compileSdk 37` / `minSdk 31`）+ **Kotlin 2.4.20**（Gradle 9.6 会自己下载）。
 
 ```bash
-# 标准版
-bash android/typecheck.sh                     # 只做类型检查，快
-bash android/build.sh                         # → android/build/app-debug.apk
+# 标准版（v5，Gradle 构建链）
+bash android/build.sh                         # → android/app/build/outputs/apk/debug/app-debug.apk
 
-# 鸿蒙专版
+# 鸿蒙专版（仍是旧构建链）
 cd harmony-android
 bash native/build.sh
 node scripts/check-java-api.js native/build/dex/classes.dex   # 扫 Java 9+ API 引用
 ```
 
-版本号只在 `android/version.properties` 一处维护（`versionCode=98` / `versionName=4.3.11`）。
+版本号只在 `android/version.properties` 一处维护（`versionCode=129` / `versionName=5.0.0`）。
 
 > **⚠️ 工程路径不能含中文** —— `aapt2` 会报 `failed to open directory`。两个版本都要放在纯 ASCII 路径下编译。
 

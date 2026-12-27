@@ -20,7 +20,7 @@
     <img src="https://img.shields.io/badge/HarmonyOS-Live%20View-CF0A2C?style=flat&logo=harmonyos&logoColor=white" alt="HarmonyOS" />
   </a>
   <a href="https://kotlinlang.org">
-    <img src="https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?style=flat&logo=kotlin&logoColor=white" alt="Kotlin" />
+    <img src="https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?style=flat&logo=kotlin&logoColor=white" alt="Kotlin" />
   </a>
   <a href="android/build.sh">
     <img src="https://img.shields.io/badge/Runtime%20deps-0-3DA639?style=flat" alt="Runtime dependencies" />
@@ -39,12 +39,13 @@
 ---
 
 > An academic-systems client, a student-affairs entrance and a real-time bus tracker,
-> packed into a **5.4 MB** APK. The build is hand-written against the Android framework only —
-> no AndroidX, no Gradle, zero third-party runtime dependencies.
-> One command builds an installable package: `bash android/build.sh`.
+> packed into a **33.5 MB** APK. Since v5 the UI is built with **COUI-Kit (Jetpack Compose)**
+> and `android/` uses a Gradle build chain; the old View pages moved to [`old/`](old/) and are no longer maintained.
 >
-> **Current**: Standard **v4.3.11** (98) · HarmonyOS **v4.1.16-harmony** (77).
-> New in this release: **Themes & Appearance** — six preset theme colors (Sky Blue, Tangshan Red, Dusk Purple, Sakura Pink, Sunset Orange, Forest Green) plus an **Apple-style** theme with colorful icons; light/dark mode and accent-color switches now **recolor in place with no page reload**, and every page, the dock, sheets and pull-to-refresh follow the theme. Also includes the first-launch consent dialog with bundled policy documents, the Wanmei Campus card (SMS login, balance, monthly transaction history, Alipay campus code, ICBC recharge guide) and bathhouse booking.
+> **Current**: Standard **v5.0.0** (129) · HarmonyOS **v4.1.16-harmony** (77).
+> v5 rewrites Home / Timetable / Grades / GPA / Calendar / Campus card / Live bus / Profile / Course selection / Class timetable / Timetable settings in **COUI (Compose)**: collapsing top app bar, grouped cards, capsule glass dock, pull-to-refresh, blurred-glass dialogs and bottom sheets.
+> New: **Course selection** (chosen / all courses tabs, enroll and drop against the Zhengfang jwglxt endpoints), **Class timetable** (year-term + grade/department/major/class cascade wheel pickers → class list → weekly grid, overwrite/merge import into my timetable), standalone **GPA** and **timetable settings** pages; the seven accent palettes and light/dark/system theme switch are kept.
+> This is a **non-commercial learning project**; third-party components and icons (COUI-Kit, ColorOS-style icons, Lucide) are credited in [`docs/legal/用户协议.md`](docs/legal/用户协议.md) §5.4.
 >
 > **Unofficial notice**: This is a personal, open-source campus helper. It is **not affiliated with, authorized by, or connected to** Tangshan Normal University, Wanmei Campus (完美校园) or its operator, Alipay, ICBC, or any other third party, and is **not an official Wanmei Campus product**. The project runs **no server** and does not collect, transmit or store user data on any overseas server (GitHub / Gitee host only the source code, not user data). Campus-card features query and display, on your own device and with your own login session, only the information visible to you; **passwords and SMS codes are never saved**, and the app is free with no paid upsell. If the university or any platform objects to a feature or wording, it will be removed promptly.
 
@@ -55,11 +56,11 @@
 | Home | Timetable | Grades | Profile |
 | :---: | :---: | :---: | :---: |
 | <img src="docs/shots/01-home.png" width="220" alt="Home" /><br/>Home | <img src="docs/shots/02-timetable.png" width="220" alt="Timetable" /><br/>Timetable | <img src="docs/shots/03-grades.png" width="220" alt="Grades" /><br/>Grades | <img src="docs/shots/04-mine.png" width="220" alt="Profile" /><br/>Profile |
-| <img src="docs/shots/05-bus.png" width="220" alt="Live bus" /><br/>Live bus | <img src="docs/shots/06-bus-line.png" width="220" alt="Line detail" /><br/>Line detail | <img src="docs/shots/07-focus.png" width="220" alt="Live update settings" /><br/>Live update settings | <img src="docs/shots/08-live.png" width="220" alt="Live update" /><br/>Live update (ColorOS) |
-| <img src="docs/shots/10-recommend-filter.png" width="220" alt="Recommend filter" /><br/>Recommend · filter | <img src="docs/shots/12-recommend-list.png" width="220" alt="Recommend classes" /><br/>Recommend · classes | <img src="docs/shots/13-recommend-kb.png" width="220" alt="Import timetable" /><br/>Import to my timetable | <img src="docs/shots/09-xuegong-settings.png" width="220" alt="Xuegong settings" /><br/>Xuegong remember password |
+| <img src="docs/shots/05-bus.png" width="220" alt="Live bus" /><br/>Live bus | <img src="docs/shots/06-bus-line.png" width="220" alt="Line detail" /><br/>Line detail | <img src="docs/shots/18-gpa.png" width="220" alt="GPA" /><br/>GPA | <img src="docs/shots/19-calendar.png" width="220" alt="Calendar" /><br/>Calendar |
+| <img src="docs/shots/20-campuscard.png" width="220" alt="Campus card" /><br/>Campus card | <img src="docs/shots/21-mine-palette.png" width="220" alt="Theme palette" /><br/>Theme palette | <img src="docs/shots/10-recommend-filter.png" width="220" alt="Class timetable filter" /><br/>Class timetable · filter | <img src="docs/shots/22-webview-jwxt.png" width="220" alt="Academic system" /><br/>Academic system (WebView) |
+| <img src="docs/shots/12-recommend-list.png" width="220" alt="Recommend classes" /><br/>Recommend · classes | <img src="docs/shots/13-recommend-kb.png" width="220" alt="Import timetable" /><br/>Import to my timetable | <img src="docs/shots/07-focus.png" width="220" alt="Live update settings" /><br/>Live update settings | <img src="docs/shots/08-live.png" width="220" alt="Live update" /><br/>Live update (ColorOS) |
 
-> Home / Timetable / Grades / Profile / live-update settings are from a **demo account** (示例同学 · 2026\*\*\*\*0001); names, IDs and grades are sample data.
-> Recommend-timetable and bus screenshots are from the real UI, showing features and public data only — no personal grades.
+> Screenshots are from **real usage**: names and student IDs are masked, teachers and terms on the grades page are blurred; bus and class-timetable data are public.
 
 ---
 
@@ -70,7 +71,7 @@ Pick the package that matches your OS.
 | Your device | Download | How to verify |
 | --- | --- | --- |
 | **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
-| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v4.3.11)**<br>`zstangshi-v4.3.11.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
+| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.0)**<br>`zstangshi-v5.0.0.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
 
 The latest builds are always at <https://github.com/Chanmingfei/zstangshi/releases/latest>.
 
@@ -85,7 +86,7 @@ because the HarmonyOS compatibility layer has a different capability surface.
 | | Standard | HarmonyOS |
 | --- | --- | --- |
 | Features | all | all |
-| Version | 4.3.11 (98) | 4.1.16-harmony (77) |
+| Version | 5.0.0 (129) | 4.1.16-harmony (77) |
 | Launcher name | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
 | Live Updates | Android 16 protocol | **protocol + persistent-countdown fallback** |
@@ -103,13 +104,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 Verify the download (optional):
 
 ```bash
-sha256sum zstangshi-v4.3.11.apk          # macOS / Linux
-certutil -hashfile zstangshi-v4.3.11.apk SHA256   # Windows
+sha256sum zstangshi-v5.0.0.apk          # macOS / Linux
+certutil -hashfile zstangshi-v5.0.0.apk SHA256   # Windows
 ```
 
 | Package | Size | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v4.3.11.apk` | 5,697,581 B | `40e655bb…923795b6` |
+| `zstangshi-v5.0.0.apk` | 35,136,485 B | `1e8ea3e8…60a16fde` |
 | `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
 
 ---
@@ -240,8 +241,8 @@ Conventions:
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Language | Kotlin 1.9.24 | Null safety, extensions, `when` — ~30% less boilerplate than Java |
-| UI | `android.view` + `Canvas` | No AndroidX/Material; full pixel control |
+| Language | Kotlin 2.4.20 | Null safety, extensions, `when` — ~30% less boilerplate than Java |
+| UI | **COUI-Kit (Jetpack Compose)** | v5 rebuilds the UI on COUI; old View pages archived to `old/v5-legacy-ui/` |
 | Async | `Thread` + `runOnUiThread` | No coroutine framework (except inside `bus/`) |
 | Network | `HttpURLConnection` | Only needs cookie-aware GET/POST with 302 handling |
 | Storage | `SharedPreferences` | No Room/SQLite needed |
@@ -266,7 +267,7 @@ Downside: every widget is hand-drawn — hence those 6,664 lines in `ui/` (theme
 
 ## 🚀 Build
 
-Requires **JDK 17**, **Android SDK** (build-tools 34.0.0 + platform android-34) and **Kotlin 1.9.24**.
+Requires **JDK 25**, **Android SDK** (`compileSdk 37` / `minSdk 31`) and **Kotlin 2.4.20** (Gradle 9.6 downloads it).
 
 ```bash
 # Standard build

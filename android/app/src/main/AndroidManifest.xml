@@ -58,17 +58,59 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/AppTheme">
 
-        <!-- 点桌面图标先到加载页：开了自动登录就在这儿自动登，没开就去登录页 -->
+        <!-- v5 COUI（Compose）版入口：主题配色 + 原版 CapsuleDock 底栏 + 新页面 -->
         <activity
-            android:name=".SplashActivity"
+            android:name=".coui.CouiMainActivity"
             android:exported="true"
-            android:theme="@style/AppTheme"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- v5 COUI 校历页（独立页面，带返回顶栏） -->
+        <activity
+            android:name=".coui.CouiCalendarActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <!-- v5 COUI 实时公交 · 站点详情（独立页面，带返回顶栏 + ChipTab 站台切换） -->
+        <activity
+            android:name=".coui.CouiBusStopActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <!-- v5 COUI 学分绩点页（独立页面，带返回顶栏） -->
+        <activity
+            android:name=".coui.CouiGpaActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <!-- v5 COUI 自主选课页（独立页面，带返回顶栏） -->
+        <activity
+            android:name=".coui.CouiSelectionActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <!-- v5 COUI 班级课表（推荐课表）页（独立页面，带返回顶栏） -->
+        <activity
+            android:name=".coui.CouiRecommendActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <!-- v5 COUI 课表管理 / 上课时间（独立页面，带返回顶栏） -->
+        <activity
+            android:name=".coui.CouiTimetableSettingsActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.SlidePage"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
 
         <activity
             android:name=".LoginActivity"
@@ -76,12 +118,6 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- 小组件直接跳这里，不经过登录：断网时也得能看本地课表 -->
-        <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
-            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".WebViewActivity"
@@ -89,26 +125,6 @@
             android:theme="@style/AppTheme.SlidePage"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name=".CalendarActivity"
-            android:exported="false"
-            android:theme="@style/AppTheme.SlidePage"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
-
-        <!-- 课表设置二级页：课表管理（按学年分组、滚轮新建、多选删除）与上课时间（滚轮选时长/起止时间） -->
-        <activity
-            android:name=".TimetableSettingsActivity"
-            android:exported="false"
-            android:theme="@style/AppTheme.SlidePage"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name=".FeatureActivity"
-            android:exported="false"
-            android:theme="@style/AppTheme.SlidePage"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
 
         <!-- 实时公交：首页/站点/线路三个层级共用这一个 Activity，
              同样走 AppTheme.SlidePage，进出场与其它二级页一致 -->

@@ -7,6 +7,7 @@
 | --- | --- |
 | `web/` | 旧版 H5 前端（零构建、原生 ES Modules） |
 | `android/` | 旧版 Android WebView 壳（Java + Gradle，v1.x / v2.x） |
+| `v5-legacy-ui/` | v5 COUI 重写前的 View 页面（MainActivity / FeatureActivity / pages/ 等，v5.0.0 起移出主源码） |
 | `tools/` | 旧版单测与规则守卫（`check-rules.mjs`、`test-*.mjs`、`jwxt-proxy.mjs`） |
 | `docs/` | 旧版 PRD、架构设计、验收标准、无障碍核对单与教务抓取样本 |
 | `reference/` | 小爱课程表学校适配脚本（设计参考，不参与构建） |

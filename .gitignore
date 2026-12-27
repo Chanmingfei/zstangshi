@@ -1,5 +1,9 @@
 # 构建产物
 android/build/
+# v5 COUI / Gradle 构建产物与本地配置
+android/.gradle/
+android/local.properties
+android/*/build/
 old/android/build/
 harmony-android/build/
 harmony-android/android/build/
@@ -28,8 +32,13 @@ Thumbs.db
 # 下载回来的 ipa（本地交付物，不入库）
 dist/
 
+# 发布签名密钥（本地文件，不入库；与 v4 同一把 CN=ZSTS）
+android/keystore/
+old/android/build/debug.keystore
+
 # 接口逆向参考仓库与探测脚本（本地资料，不入库）
 .ref/
 
 # 根目录零散调试截图（真机验证时随手截的，不入库）
 /*.png
+local.properties

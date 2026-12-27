@@ -1,8 +1,8 @@
 # 掌上唐师 更新日志
 
 > **对比基线**：v2.0.1（versionCode 15）· 2.x 最后一个版本
-> **当前版本**：标准版 v4.3.11（versionCode 98）/ 鸿蒙专版 v4.1.16-harmony（versionCode 77）· **2026-12-26 发布**
-> **上一个版本**：标准版 v4.3.3（90）· 鸿蒙专版不变（v4.1.16-harmony / 77）
+> **当前版本**：标准版 v5.0.0（versionCode 129）/ 鸿蒙专版 v4.1.16-harmony（versionCode 77）· **2026-12-28 发布**
+> **上一个版本**：标准版 v4.3.11（98）· 鸿蒙专版不变（v4.1.16-harmony / 77）
 >
 > **发布状态说明**：v4.0.0 的各轮修补先在真机上逐条实测，全部通过后才发布。
 > 下方各条修补日志里出现的「测试版 / 未发布 / 未推 GitHub」，是当时那一轮的真实状态，
@@ -10,7 +10,21 @@
 
 ---
 
-## v4.3.11 · 主题外观与全 App 全面换肤（versionCode 98）· 2026-12-26 发布
+## v5.0.0 · COUI 全面重写（versionCode 129）· 2026-12-28 发布
+
+**界面层整体迁到 COUI-Kit（Jetpack Compose）：主界面 / 课表 / 成绩 / 学分绩点 / 校历 / 校园卡 / 实时公交 / 我的 / 自主选课 / 班级课表 / 课表管理 全部重写；旧版 View 页面移出主源码，归档到 \old/v5-legacy-ui/\。**
+
+- **COUI 界面**（\ndroid/app/src/main/java/com/tstc/zstangshi/coui/\）：折叠顶栏、分组卡片、胶囊底栏液态玻璃、下拉刷新、模糊玻璃弹窗 / 底部面板；7 套主题色 + 浅色 / 深色 / 跟随系统继续保留。
+- **自主选课**（\CouiSelection.kt\）：已选 / 全部（课池）两个 tab；**选课 / 退选**走正方教务提交接口（\zzxkyzbjk_xkBcZyZzxkYzb.html\ / \zzxkyzb_tuikBcZzxkYzb.html\），支持下拉刷新与结果提示。
+- **班级课表**（\CouiRecommend.kt\）：学年 / 学期 + 年级 / 院系 / 专业 / 班级四级级联（滚轮弹窗）→ 班级列表 → 周课表；覆盖 / 合并导入到我的课表；与主页课表共用 \TimetableBoard\（含「本」回到本周）。
+- **首页下拉刷新**：强制探测教务会话（跳过 30 秒去重），会话失效自动重登；重登失败才提示。
+- **实时刷新**：我的页覆盖导入 / 班级课表导入 / 课表设置改动后，课表页立刻重读（\dataVersion\ + \TimetableMerge.markDirty\）。
+- **修复**：课表页切换周次闪退（FAB 移出 \couiBackdrop\ 背景源节点）；深色模式时刻表 / 站点标题不反色；选课页空态文案重复；\	t_\ 空 semester id 落盘；桌面小组件 / 焦点通知 / 登录成功 / 启动页统一指向 \CouiMainActivity\。
+- **归档**：\MainActivity\、\SplashActivity\、\CalendarActivity\、\TimetableSettingsActivity\、\FeatureActivity\、\pages/\ 全部移到 \old/v5-legacy-ui/\；\LegacyKeys.kt\ 承接仍在用到的 key / 脏标记。
+
+---
+
+## v4.3.11 · 主题外观与全 App 全面换肤（versionCode 98）· 2026-12-26 发布（versionCode 98）· 2026-12-26 发布
 
 **新增「我的 → 主题外观」：6 款预设主题色 + 苹果风彩色图标主题；切换主题色或深浅色在页面内原地换色，不重建页面、不跳动；全 App 颜色统一跟随。**
 

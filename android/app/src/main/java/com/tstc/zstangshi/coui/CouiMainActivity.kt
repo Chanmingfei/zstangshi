@@ -102,7 +102,10 @@ class CouiMainActivity : ComponentActivity() {
                     update = update,
                 )
                 // 检查更新面板 / 自动检查提醒面板 / 安装权限引导（COUI BottomSheet + Dialog）
-                CouiUpdateLayers(update)
+                // 必须在 CouiZstsTheme 里渲染，按钮/文字才会跟随 App 主题色（否则 COUI 默认蓝）
+                CouiZstsTheme(state) {
+                    CouiUpdateLayers(update)
+                }
             }
             LaunchedEffect(tabState.intValue) {
                 capsule.setSelected(tabState.intValue, true)

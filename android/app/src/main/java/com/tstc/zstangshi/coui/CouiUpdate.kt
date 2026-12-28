@@ -2,6 +2,7 @@ package com.tstc.zstangshi.coui
 
 import android.app.Activity
 import android.app.DownloadManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -37,6 +38,7 @@ import com.itos.coui.dialog.Dialog
 import com.itos.coui.icon.Icon
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.menu.rememberCouiWindowBackdrop
+import com.itos.coui.progressbar.ProgressBar
 import com.itos.coui.sheet.BottomSheet
 import com.itos.coui.sheet.CouiSheetButton
 import com.itos.coui.sheet.CouiSheetDefaults
@@ -482,16 +484,29 @@ private fun CouiUpdateSheet(c: CouiUpdateController) {
                                         modifier = Modifier.padding(vertical = 12.dp),
                                     )
                                 }
-                                Box(
-                                    Modifier.fillMaxWidth().height(6.dp)
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(scheme.outlineVariant),
-                                ) {
-                                    Box(
-                                        Modifier.fillMaxWidth(c.progressPct / 100f).height(6.dp)
-                                            .clip(RoundedCornerShape(3.dp))
-                                            .background(scheme.accent),
+                                // 下载进度条：直接套 COUI ProgressBar（参考项目同款样式），不再自绘
+                                if (Build.VERSION.SDK_INT >= 33) {
+                                    ProgressBar(
+                                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                                        progress = c.progressPct / 100f,
+                                        playing = true,
+                                        showConicLight = true,
+                                        dark = dark,
+                                        color = scheme.accent,
                                     )
+                                } else {
+                                    // Android 12（API 31/32）没有 COUI ProgressBar 依赖的接口 → 简易条兜底
+                                    Box(
+                                        Modifier.fillMaxWidth().height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(scheme.outlineVariant),
+                                    ) {
+                                        Box(
+                                            Modifier.fillMaxWidth(c.progressPct / 100f).height(6.dp)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(scheme.accent),
+                                        )
+                                    }
                                 }
                                 Text(
                                     text = c.progressText,

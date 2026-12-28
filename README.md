@@ -118,7 +118,7 @@ sha256sum zstangshi-v5.0.1.apk                   # macOS / Linux
 
 | 包 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v5.0.1.apk` | 35,290,936 B | `9b7a0837…d22df60` |
+| `zstangshi-v5.0.1.apk` | 37,729,760 B | `42b99954…a477307` |
 | `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
 
 ---

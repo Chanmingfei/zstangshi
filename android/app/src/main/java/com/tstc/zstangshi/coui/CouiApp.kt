@@ -328,6 +328,7 @@ private fun CouiTabPage(
             bottomPad = bottomPad,
             onSelectTab = onSelectTab,
             onContentScroll = onContentScroll,
+            dataVersion = state.dataVersion,
         )
         1 -> CouiTimetablePage(
             topPad = timetableTopPad,
@@ -515,6 +516,7 @@ private fun CouiHomePage(
     bottomPad: Dp,
     onSelectTab: (Int) -> Unit,
     onContentScroll: () -> Unit,
+    dataVersion: Int = 0,
 ) {
     val ctx = LocalContext.current
     val host = ctx as? Activity
@@ -532,7 +534,7 @@ private fun CouiHomePage(
         withFrameNanos { }
         onContentScroll()
     }
-    val today = remember(resumeTick) { loadHomeToday(store) }
+    val today = remember(resumeTick, dataVersion) { loadHomeToday(store) }
 
     // ── 下拉刷新（与旧版 HomePage 一致：本地立刻重算 + 静默向教务核对一次登录态） ──
     val density = LocalDensity.current
@@ -1070,12 +1072,12 @@ private fun HomeCourseRow(item: DayPlan.Item, nowMin: Int) {
 
 /** 原版首页页脚的校园建筑线稿：透明底纯白线，按当前主题品牌色染色。 */
 @Composable
-private fun CampusSkyline() {
+internal fun CampusSkyline(modifier: Modifier = Modifier) {
     val scheme = CouiTheme.colorScheme
     Image(
         painter = painterResource(R.drawable.home_campus),
         contentDescription = "唐山师范学院校园",
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
             .aspectRatio(1920f / 454f),

@@ -664,6 +664,8 @@ internal fun CouiMinePage(
                     labels = listOf("浅色", "深色", "跟随系统"),
                     selectedIndex = state.modeIndex(),
                     onSelected = { state.setModeByIndex(it) },
+                    // 抬手才提交：拖动过程中不立刻切主题，松手才切
+                    commitOnRelease = true,
                 )
             }
             Divider()
@@ -820,6 +822,8 @@ internal fun CouiMinePage(
                 if (store.updateStartDate(t.semester.id, monday)) {
                     Toast.makeText(ctx, "开学日期已改为 " + mineCnDate(monday), Toast.LENGTH_SHORT).show()
                     tick++
+                    // 课表页 / 今日课程立刻重读（不用冷启动）
+                    state.bumpData()
                 }
             },
             style = CouiButtonStyle.Primary,
@@ -848,6 +852,8 @@ internal fun CouiMinePage(
                 val t = store.loadTimetable() ?: return@CouiDialogAction
                 if (store.setTotalWeeks(t.semester.id, weeksIndex + 1)) {
                     tick++
+                    // 课表页 / 今日课程立刻重读（不用冷启动）
+                    state.bumpData()
                 }
             },
             style = CouiButtonStyle.Primary,

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import com.itos.coui.sheet.CouiSheetDefaults
@@ -31,6 +32,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -56,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.itos.coui.backdrop.CouiBackdrop
+import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.button.Button
 import com.itos.coui.button.CouiButtonStyle
@@ -65,6 +71,7 @@ import com.itos.coui.dialog.SingleChoiceDialog
 import com.itos.coui.effect.CouiFloatingRenderer
 import com.itos.coui.icon.Icon
 import com.itos.coui.icons.CouiIcons
+import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider
 import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
@@ -87,6 +94,7 @@ import com.tstc.zstangshi.data.Dates
 import com.tstc.zstangshi.data.ScheduleSettings
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.data.Timetable
+import com.tstc.zstangshi.data.WeekRange
 import com.tstc.zstangshi.data.TimetableMerge
 import com.tstc.zstangshi.data.WeekMath
 import com.tstc.zstangshi.jw.JwApi
@@ -336,7 +344,10 @@ internal class CouiRecommendController(
         if (json.isEmpty()) return null
         return try {
             val parsed = com.tstc.zstangshi.data.JwglxtFetcher.parse(json)
-            if (parsed.ok()) {
+            // 班级没排课：kbList 存在但 0 条（或全是实践/未排时间课程）→ 仍算解析成功，
+            // 给一个空 Timetable，页面显示「暂无课程」而不是「解析失败」。
+            val structurallyValid = parsed.rawRecords > 0 || !parsed.warnings.contains("响应中没有 kbList")
+            if (parsed.ok() || structurallyValid) {
                 val t = parsed.timetable
                 // 推荐课表周次写法杂：解析失败的兜底成「全周」，否则画不出来
                 val total = t.semester.totalWeeks.takeIf { it > 0 } ?: 20
@@ -345,6 +356,67 @@ internal class CouiRecommendController(
                         if (s.weeks.isNotEmpty()) continue
                         for (w in 1..total) s.weeks.add(w)
                         if (s.weeksRaw.isEmpty()) s.weeksRaw = "全周"
+                    }
+                }
+                // 其他课程（没排时间的：毕业论文 / 第二课堂 / 经典背诵…）：从 qtkcgsList 变成 dayOfWeek=0 的课程，
+                // 网格画不出来，TimetableBoard 会用「未排时间课程」卡片列出来。
+                runCatching {
+                    val qt = org.json.JSONObject(json).optJSONArray("qtkcgsList")
+                    if (qt != null) {
+                        for (i in 0 until qt.length()) {
+                            val raw = qt.optString(i, "").trim()
+                            if (raw.isEmpty()) continue
+                            // 格式举例：毕业论文●张启惠(共15周)/1-15周、形势与政策（八）★李新洛(共4周)/3-6周
+                            // 也有不带分隔符、名/师/周次连写的条目，统一按结构拆：
+                            //   教师 + (共N周) + / + 周次范围 —— 以「(共N周)」为锚点，教师是它前面那段，课程名是再前面那段。
+                            var name = raw
+                            var teacher = ""
+                            var weeksRaw = ""
+                            val slash = raw.lastIndexOf('/')
+                            if (slash >= 0) weeksRaw = raw.substring(slash + 1).trim()
+                            val beforeSlash = if (slash >= 0) raw.substring(0, slash) else raw
+                            val weeksRe = Regex("[（(]\\s*共\\s*\\d+\\s*周\\s*[)）]")
+                            val wm = weeksRe.find(beforeSlash)
+                            if (wm != null) {
+                                val cut = wm.range.first
+                                val headPart = beforeSlash.substring(0, cut).trim()
+                                // 前面可能还有分隔符（● / ★ / ○ 实验 / ◆ 讨论 …），有就按最后一个分隔符切出教师
+                                val sepIdx = headPart.indexOfLast { it in "●★○◆◇☆※" }
+                                if (sepIdx >= 0) {
+                                    name = headPart.substring(0, sepIdx).trim()
+                                    teacher = headPart.substring(sepIdx + 1).trim()
+                                } else {
+                                    // 没分隔符：教师名是 headPart 末尾几个字（中文姓名 2~4 字）
+                                    // 用「名里一般没有空格」的规律：从末尾切 3 个字当教师
+                                    val tLen = when {
+                                        headPart.length > 4 -> 3
+                                        headPart.length > 2 -> 2
+                                        else -> 0
+                                    }
+                                    if (tLen > 0) {
+                                        name = headPart.substring(0, headPart.length - tLen).trim()
+                                        teacher = headPart.substring(headPart.length - tLen).trim()
+                                    } else {
+                                        name = headPart
+                                    }
+                                }
+                            }
+                            if (name.isEmpty()) continue
+                            val course = Timetable.Course()
+                            course.key = "qtk_" + name + "_" + teacher
+                            course.name = name
+                            course.teacher = teacher
+                            course.source = Timetable.SOURCE_JWGLXT
+                            course.colorIndex = Math.abs(course.key.hashCode()) % 8
+                            val ses = Timetable.Session()
+                            ses.dayOfWeek = 0  // 未排时间
+                            ses.weeksRaw = weeksRaw
+                            val w = WeekRange.parse(weeksRaw)
+                            ses.weeks.addAll(w.weeks)
+                            if (ses.weeks.isEmpty()) for (wk in 1..total) ses.weeks.add(wk)
+                            course.sessions.add(ses)
+                            t.courses.add(course)
+                        }
                     }
                 }
                 t
@@ -512,41 +584,75 @@ private fun CouiRecommendScreen(onBack: () -> Unit) {
             val curWeek = remember(t, startDate, total) { controller.currentWeek() }
             // 导入弹窗状态：null = 未弹
             var importMode by remember { mutableStateOf<Int?>(null) }
-            Column(
-                modifier = Modifier.fillMaxSize().padding(contentPadding),
-            ) {
-                TimetableBoard(
-                    timetable = t,
-                    schedule = schedule,
-                    week = controller.week,
-                    totalWeeks = total,
-                    currentWeek = curWeek,
-                    onWeekChange = { controller.week = it },
-                    backdrop = backdrop,
-                    fabRenderer = fabRenderer,
-                    topPad = 0.dp,
-                    bottomPad = navBottom,
-                    title = {
-                        Text(
-                            text = data?.headline?.ifEmpty { "班级课表" } ?: "班级课表",
-                            kind = CouiTextKind.ItemTitle,
-                            color = scheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                    },
-                    // 原「＋」「⋯」的位置换成导入按钮（班级课表不提供加课 / 课表管理）
-                    headerActions = {
-                        if (t.courses.isNotEmpty()) {
-                            HeaderIconButton(
-                                icon = CouiIcons.Filled.Add,
-                                description = "导入到我的课表",
-                                onClick = { importMode = 0 },
+
+            // 与主页课表同一套结构：正文在 couiBackdrop 源节点内，悬浮按钮在源节点外（避免自采样白块）
+            Box(Modifier.fillMaxSize().padding(contentPadding)) {
+                Box(Modifier.matchParentSize().couiBackdrop(backdrop)) {
+                    Box(Modifier.fillMaxSize().background(scheme.background)) {
+                        Column(Modifier.fillMaxSize()) {
+                            TimetableBoard(
+                                timetable = t,
+                                schedule = schedule,
+                                week = controller.week,
+                                totalWeeks = total,
+                                currentWeek = curWeek,
+                                onWeekChange = { controller.week = it },
+                                backdrop = backdrop,
+                                fabRenderer = fabRenderer,
+                                topPad = 0.dp,
+                                bottomPad = navBottom,
+                                showFab = false,
+                                showUnscheduled = true,
+                                title = {
+                                    Text(
+                                        text = data?.headline?.ifEmpty { "班级课表" } ?: "班级课表",
+                                        kind = CouiTextKind.ItemTitle,
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                },
+                                // 原「＋」「⋯」的位置换成导入按钮（班级课表不提供加课 / 课表管理）
+                                headerActions = {
+                                    if (t.courses.isNotEmpty()) {
+                                        HeaderIconButton(
+                                            icon = CouiIcons.Filled.Add,
+                                            description = "导入到我的课表",
+                                            onClick = { importMode = 0 },
+                                        )
+                                    }
+                                },
                             )
                         }
-                    },
-                )
+                    }
+                }
+                // 课表「回到本周」悬浮按钮：翻到非当前周才显示，放在 couiBackdrop 源节点外
+                val showTodayFab = t.courses.isNotEmpty() && controller.week != curWeek
+                if (showTodayFab) {
+                    val fabModifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 24.dp, bottom = navBottom + 12.dp)
+                    if (fabRenderer != null) {
+                        CouiRoundFab(
+                            modifier = fabModifier,
+                            backdrop = backdrop,
+                            renderer = fabRenderer,
+                            label = "本",
+                            onClick = { controller.week = curWeek },
+                        )
+                    } else {
+                        Button(
+                            modifier = fabModifier,
+                            onClick = { controller.week = curWeek },
+                            backdrop = backdrop,
+                            dark = dark,
+                            style = CouiButtonStyle.Primary,
+                        ) {
+                            Text(text = "本周", kind = CouiTextKind.Button)
+                        }
+                    }
+                }
             }
             // ── 导入弹窗：与「我的」页同步课表弹窗同款（覆盖导入 / 合并导入）──
             val mode = importMode
@@ -578,6 +684,22 @@ private fun CouiRecommendScreen(onBack: () -> Unit) {
             return@Scaffold
         }
 
+        if (controller.level == 1 && controller.list != null) {
+            // 班级列表：用 LazyColumn（130 个班时 Column 太长了，滚动后点击会失效）
+            val listState = rememberLazyListState()
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding)
+                    .consumeWindowInsets(innerPadding),
+                // 底部留白走 contentPadding，不用 modifier padding（否则最后一项会被裁掉）
+                contentPadding = PaddingValues(bottom = 24.dp + navBottom),
+            ) {
+                recommendListLevel(controller, muted, scheme.card)
+            }
+            return@Scaffold
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -592,7 +714,7 @@ private fun CouiRecommendScreen(onBack: () -> Unit) {
             }
             when (controller.level) {
                 0 -> FilterLevel(controller)
-                1 -> ListLevel(controller, muted)
+                else -> {}
             }
         }
     }
@@ -676,17 +798,18 @@ private fun FilterLevel(c: CouiRecommendController) {
         }
     }
 
-    // 查询按钮
-    Group {
-        Column(Modifier.padding(16.dp)) {
-            Button(
-                modifier = Modifier.fillMaxWidth(),
-                text = if (c.loading) "正在查询…" else "查询课表",
-                onClick = { c.query() },
-                style = CouiButtonStyle.Primary,
-                enabled = !c.loading,
-            )
-        }
+    // 查询按钮：不再套圆角卡片，独立居中、宽度合适
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Button(
+            modifier = Modifier.width(220.dp),
+            text = if (c.loading) "正在查询…" else "查询课表",
+            onClick = { c.query() },
+            style = CouiButtonStyle.Primary,
+            enabled = !c.loading,
+        )
     }
 
     // ── 级联选择滚轮弹窗 ──
@@ -836,38 +959,70 @@ private fun CouiWheelDialog(
 
 // ──────────────────────────── 第 2 级：班级列表 ────────────────────────────
 
-@Composable
-private fun ListLevel(c: CouiRecommendController, muted: Color) {
+private fun LazyListScope.recommendListLevel(c: CouiRecommendController, muted: Color, cardColor: Color) {
     val data = c.list ?: return
-    Group(title = data.headline.ifEmpty { "班级" }) {
-        data.rows.forEachIndexed { index, r ->
-            if (index > 0) Divider()
-            Item(
-                title = { Text(text = r.title, kind = CouiTextKind.ItemTitle) },
-                summary = if (r.sub.isNotEmpty()) {
-                    { Text(text = r.sub, kind = CouiTextKind.ItemSummary, color = muted) }
-                } else null,
-                trailing = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (r.value.isNotEmpty()) {
-                            Text(text = r.value, kind = CouiTextKind.ItemValue, color = muted)
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        Icon(imageVector = CouiIcons.Filled.Next, contentDescription = null, tint = muted)
-                    }
-                },
-                onClick = { c.pickClass(index) },
-            )
+    val radius = CouiPageDefaults.shape.radius
+    item(key = "rec-head") {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CouiPageDefaults.horizontalMargin)
+                .padding(top = 10.dp, bottom = 8.dp)
+                .clip(RoundedCornerShape(radius))
+                .background(cardColor)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    text = data.headline.ifEmpty { "班级" },
+                    kind = CouiTextKind.ItemTitle,
+                    color = muted,
+                )
+                if (data.note.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = data.note,
+                        kind = CouiTextKind.GroupFooter,
+                        color = muted,
+                    )
+                }
+            }
         }
     }
-    if (data.note.isNotEmpty()) {
-        Text(
-            text = data.note,
-            kind = CouiTextKind.GroupFooter,
-            color = muted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        )
+    itemsIndexed(data.rows) { index, r ->
+        val last = index == data.rows.size - 1
+        val top = if (index == 0) RoundedCornerShape(topStart = radius, topEnd = radius) else RoundedCornerShape(0.dp)
+        val bottom = if (last) RoundedCornerShape(bottomStart = radius, bottomEnd = radius) else RoundedCornerShape(0.dp)
+        val itemShape = if (index == 0 && last) RoundedCornerShape(radius) else if (index == 0) top else bottom
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CouiPageDefaults.horizontalMargin)
+                .clip(itemShape)
+                .background(cardColor),
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                Item(
+                    title = { Text(text = r.title, kind = CouiTextKind.ItemTitle) },
+                    summary = if (r.sub.isNotEmpty()) {
+                        { Text(text = r.sub, kind = CouiTextKind.ItemSummary, color = muted) }
+                    } else null,
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (r.value.isNotEmpty()) {
+                                Text(text = r.value, kind = CouiTextKind.ItemValue, color = muted)
+                                Spacer(Modifier.width(4.dp))
+                            }
+                            Icon(imageVector = CouiIcons.Filled.Next, contentDescription = null, tint = muted)
+                        }
+                    },
+                    onClick = { c.pickClass(index) },
+                )
+                if (!last) {
+                    Divider()
+                }
+            }
+        }
     }
 }
 

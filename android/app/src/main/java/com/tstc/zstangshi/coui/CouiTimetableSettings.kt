@@ -86,6 +86,7 @@ import com.tstc.zstangshi.data.Dates
 import com.tstc.zstangshi.data.ScheduleSettings
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.data.Timetable
+import com.tstc.zstangshi.data.TimetableMerge
 import com.tstc.zstangshi.data.WeekMath
 import com.tstc.zstangshi.ui.PageSlide
 import java.time.LocalDate
@@ -119,13 +120,21 @@ class CouiTimetableSettingsActivity : ComponentActivity() {
                         if (mode == MODE_SCHEDULE) {
                             CouiScheduleSettingsPage(
                                 onBack = { closePage() },
-                                onChanged = { changed = true },
+                                onChanged = {
+                                    changed = true
+                                    // 改完课表设置立刻通知主界面重读（不用等冷启动）
+                                    TimetableMerge.markDirty()
+                                },
                                 onDone = { closePage() },
                             )
                         } else {
                             CouiTimetableManagerPage(
                                 onBack = { closePage() },
-                                onChanged = { changed = true },
+                                onChanged = {
+                                    changed = true
+                                    // 改完课表设置（开学日期 / 教学周数 / 新建 / 删除）立刻通知主界面重读
+                                    TimetableMerge.markDirty()
+                                },
                             )
                         }
                     }

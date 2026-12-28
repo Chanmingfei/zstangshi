@@ -51,6 +51,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itos.coui.picker.CouiPickerDefaults
+import com.itos.coui.picker.WheelPicker
+import com.itos.coui.picker.couiPickerSelectionLines
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import com.itos.coui.button.Button
 import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
@@ -1499,40 +1506,33 @@ private fun CouiBathLimitSheet(
     val muted = scheme.onSurfaceVariant
     val curTime = limit?.maxTime ?: 30
     val curFen = limit?.maxFareFen ?: 200
-    var timeDraft by remember { mutableStateOf(curTime.toString()) }
-    var fareDraft by remember { mutableStateOf(fareDraftOf(curFen)) }
-    var error by remember { mutableStateOf("") }
+
+    // 限时：5 分钟一档（5,10,...,120）；限额：1 元一档（1..20 元 + 不限）
+    val timeOptions = remember { (1..24).map { it * 5 } }
+    val fareOptions = remember { (1..20).toList() }
+    fun timeIndexOf(min: Int): Int {
+        val idx = timeOptions.indexOf(min)
+        return if (idx >= 0) idx else 0
+    }
+    fun fareIndexOf(fen: Int): Int {
+        if (fen >= 500000) return fareOptions.size
+        val yuan = Math.round(fen / 100.0).toInt().coerceIn(1, 20)
+        return yuan - 1
+    }
+
+    var timeIdx by remember { mutableIntStateOf(timeIndexOf(curTime)) }
+    var fareIdx by remember { mutableIntStateOf(fareIndexOf(curFen)) }
 
     LaunchedEffect(visible.value) {
         if (visible.value) {
-            timeDraft = curTime.toString()
-            fareDraft = fareDraftOf(curFen)
-            error = ""
+            timeIdx = timeIndexOf(curTime)
+            fareIdx = fareIndexOf(curFen)
         }
     }
 
     fun submit() {
-        val t = timeDraft.trim().toIntOrNull()
-        if (t == null || t < 1 || t > 120) {
-            error = "限时需在 1–120 分钟"
-            return
-        }
-        val f = fareDraft.trim().toDoubleOrNull()
-        if (f == null || f < 0) {
-            error = "请输入正确的限额"
-            return
-        }
-        var fen = Math.round(f * 100).toInt()
-        if (fen == 0) fen = 500000
-        if (fen != 500000 && (fen < 100 || fen > 2000)) {
-            error = "限额需在 1.00–20.00 元，或填 0 表示不限"
-            return
-        }
-        if (fen != 500000 && fen % 5 != 0) {
-            error = "金额需为 0.05 元的整数倍（如 2.35）"
-            return
-        }
-        error = ""
+        val t = timeOptions.getOrElse(timeIdx) { 30 }
+        val fen = if (fareIdx >= fareOptions.size) 500000 else fareOptions[fareIdx] * 100
         visible.value = false
         onSave(fen, t)
     }
@@ -1572,32 +1572,65 @@ private fun CouiBathLimitSheet(
                 color = muted,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
-            UnderlinedTextField(
-                modifier = Modifier.fillMaxWidth(),
-                value = timeDraft,
-                onValueChange = { timeDraft = it.filter { ch -> ch.isDigit() }.take(3) },
-                dark = dark,
-                title = "限时（分钟，1–120）",
-                placeholder = "如 30",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-            UnderlinedTextField(
-                modifier = Modifier.fillMaxWidth(),
-                value = fareDraft,
-                onValueChange = { fareDraft = it },
-                dark = dark,
-                title = "限额（元，1.00–20.00；填 0 表示不限）",
-                placeholder = "如 2.35，填 0 表示不限",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
-            if (error.isNotEmpty()) {
-                Text(
-                    text = error,
-                    kind = CouiTextKind.GroupFooter,
-                    color = Color(0xFFE0533F),
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+            // ── 两个并排滚轮：限时（5 分钟一档）与限额（1 元一档） ──
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .couiPickerSelectionLines(scheme.outlineVariant)
+                    .padding(vertical = CouiPickerDefaults.padding),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "限时",
+                        kind = CouiTextKind.GroupFooter,
+                        color = muted,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        WheelPicker(
+                            modifier = Modifier.fillMaxWidth(),
+                            value = timeIdx,
+                            onValueChange = { timeIdx = it },
+                            valueRange = timeOptions.indices,
+                            label = "限时",
+                            dark = dark,
+                            wrap = true,
+                            formatter = { "${timeOptions.getOrElse(it) { 5 }} 分钟" },
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "限额",
+                        kind = CouiTextKind.GroupFooter,
+                        color = muted,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        WheelPicker(
+                            modifier = Modifier.fillMaxWidth(),
+                            value = fareIdx,
+                            onValueChange = { fareIdx = it },
+                            valueRange = 0..fareOptions.size,
+                            label = "限额",
+                            dark = dark,
+                            wrap = true,
+                            formatter = { idx ->
+                                if (idx >= fareOptions.size) "不限" else "${fareOptions[idx]} 元"
+                            },
+                        )
+                    }
+                }
             }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "限时 5 分钟一档（5–120 分钟）；限额 1 元一档（1–20 元），选「不限」则不限金额。",
+                kind = CouiTextKind.GroupFooter,
+                color = muted,
+            )
         }
     }
 }

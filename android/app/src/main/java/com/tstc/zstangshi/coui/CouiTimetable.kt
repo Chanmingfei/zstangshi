@@ -312,6 +312,8 @@ internal fun TimetableBoard(
     onEditDetail: ((CourseDetail) -> Unit)? = null,
     /** 是否在板内画「本周」悬浮按钮。主页课表把它放在 couiBackdrop 源节点外（避免自采样），传 false；班级课表没有源节点，传 true。 */
     showFab: Boolean = true,
+    /** 是否在网格下方显示「未排时间课程」卡片（只有班级课表传 true；个人课表不显示、不动排版）。 */
+    showUnscheduled: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val scheme = CouiTheme.colorScheme
@@ -460,6 +462,57 @@ internal fun TimetableBoard(
                             if (target in 1..totalWeeks) onWeekChange(target)
                         },
                     )
+                }
+                // ── 实践课与未排时间的课程：网格画不出来（不是按节排的真课），在网格下方用一张卡片列出来 ──
+                val unscheduled = remember(timetable, showUnscheduled) {
+                    if (!showUnscheduled) emptyList()
+                    else timetable?.courses?.filter { c -> c.sessions.none { s -> s.dayOfWeek in 1..7 } } ?: emptyList()
+                }
+                if (unscheduled.isNotEmpty()) {
+                    // 右侧给「回到本周」悬浮按钮让位，避免卡片右下角被按钮遮住。
+                    // 班级课表把 FAB 画在 board 外（showFab=false），所以这里还要看 showUnscheduled。
+                    val fabVisible = showTodayFab || (showUnscheduled && week != currentWeek && timetable.courses.isNotEmpty())
+                    val fabRoom = if (fabVisible) 64.dp else 0.dp
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp + fabRoom)
+                            .padding(bottom = 8.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(scheme.card)
+                            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+                    ) {
+                        Text(
+                            text = "实践课与未排时间课程 · ${unscheduled.size} 门",
+                            kind = CouiTextKind.GroupFooter,
+                            color = scheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        for (c in unscheduled) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = c.name,
+                                    kind = CouiTextKind.ItemSummary,
+                                    color = scheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                val sub = listOfNotNull(
+                                    c.teacher.takeIf { it.isNotEmpty() },
+                                    c.sessions.firstOrNull()?.location?.takeIf { it.isNotEmpty() },
+                                ).joinToString(" · ")
+                                if (sub.isNotEmpty()) {
+                                    Text(
+                                        text = sub,
+                                        kind = CouiTextKind.GroupFooter,
+                                        color = scheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -961,6 +1014,8 @@ private fun computeBlocks(
     val grouped = LinkedHashMap<String, MutableList<Pair<Timetable.Course, Timetable.Session>>>()
     for (c in timetable.courses) {
         for (s in c.sessions) {
+            // 未排时间的课（dayOfWeek=0）不上网格（会画到左侧屏幕外）
+            if (s.dayOfWeek !in 1..7) continue
             if (!s.isActive(week)) continue
             if (overlay != null && overlay.cancelled[s] != null) continue
             val key = "${s.dayOfWeek}:${s.startSection}-${s.endSection}"

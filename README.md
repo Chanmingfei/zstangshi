@@ -41,7 +41,7 @@
 > 把教务系统、学工系统和校门口的实时公交，装进一个 **33.5 MB** 的 APK（v5 起基于 Jetpack Compose）。
 > v5 起界面全面迁移到 **COUI-Kit（Jetpack Compose）** 组件与动效方案，`android/` 改为 Gradle 构建链；旧的 View 页面已归档到 [`old/`](old/) 不再随现行版本维护。
 >
-> **当前版本**：标准版 **v5.0.0**（129）· 鸿蒙专版 **v4.1.16-harmony**（77）·
+> **当前版本**：标准版 **v5.0.1**（130）· 鸿蒙专版 **v4.1.16-harmony**（77）·
 > v5 把首页 / 课表 / 成绩 / 学分绩点 / 校历 / 校园卡 / 实时公交 / 我的 / 自主选课 / 班级课表 / 课表管理 / 上课时间全部改用 **COUI（Compose）** 实现：COUI 折叠顶栏 + 分组卡片、胶囊底栏液态玻璃、下拉刷新、模糊玻璃弹窗与底部面板；
 > 新增**自主选课**（课池 / 已选两个 tab、选课与退选、按正方教务接口对接）、**班级课表**（学年学期 + 年级 / 院系 / 专业 / 班级四级级联滚轮筛选 → 班级列表 → 周课表，支持覆盖 / 合并导入到我的课表）、**学分绩点**独立页、**课表管理 / 上课时间**独立页；7 套主题配色与浅色 / 深色跟随系统继续保留。
 > 本项目为**非商业性学习用途**，第三方组件与图标（COUI-Kit · ColorOS 风格图标 · Lucide）来源说明见 [`docs/legal/用户协议.md`](docs/legal/用户协议.md) 第 5.4 条。
@@ -70,7 +70,7 @@
 | 你的设备 | 下载 | 认准这些标识 |
 | --- | --- | --- |
 | **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.0)**<br>`zstangshi-v5.0.0.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.1)**<br>`zstangshi-v5.0.1.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
 
 最新版永远在 <https://github.com/Chanmingfei/zstangshi/releases/latest>。
 
@@ -88,7 +88,7 @@
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 功能 | 全部 | 全部 |
-| 版本 | 5.0.0（129） | 4.1.16-harmony（77） |
+| 版本 | 5.0.1（130） | 4.1.16-harmony（77） |
 | 桌面名 | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（故意相同，保留课表与登录态） |
 | 课程实况窗 | Android 实况通知协议 | **实况窗协议 + 常驻倒计时双档降级** |
@@ -112,13 +112,13 @@
 校验下载完整性（可选）：
 
 ```bash
-certutil -hashfile zstangshi-v5.0.0.apk SHA256   # Windows
-sha256sum zstangshi-v5.0.0.apk                   # macOS / Linux
+certutil -hashfile zstangshi-v5.0.1.apk SHA256   # Windows
+sha256sum zstangshi-v5.0.1.apk                   # macOS / Linux
 ```
 
 | 包 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v5.0.0.apk` | 35,136,485 B | `1e8ea3e8…60a16fde` |
+| `zstangshi-v5.0.1.apk` | 35,290,936 B | `9b7a0837…d22df60` |
 | `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
 
 ---
@@ -305,7 +305,7 @@ bash native/build.sh
 node scripts/check-java-api.js native/build/dex/classes.dex   # 扫 Java 9+ API 引用
 ```
 
-版本号只在 `android/version.properties` 一处维护（`versionCode=129` / `versionName=5.0.0`）。
+版本号只在 `android/version.properties` 一处维护（`versionCode=130` / `versionName=5.0.1`）。
 
 > **⚠️ 工程路径不能含中文** —— `aapt2` 会报 `failed to open directory`。两个版本都要放在纯 ASCII 路径下编译。
 

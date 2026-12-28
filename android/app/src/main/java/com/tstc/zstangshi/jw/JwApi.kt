@@ -495,7 +495,32 @@ class JwApi(store: Store) {
 
     fun gpa(): Data {
         val d = Data()
-        val html = client.get(GPA_PAGE) ?: return fail(d, "学业情况页打不开，请检查网络")
+        // 会话过期兜底：取不到绩点时自动重登一次再取（教务页面被踢回登录页 / 会话半路失效）
+        var html = client.get(GPA_PAGE) ?: return fail(d, "学业情况页打不开，请检查网络")
+        var parsed = parseGpa(html)
+        if (parsed == null) {
+            android.util.Log.d("ZSTS-JW", "GPA 首次读取失败（可能会话过期），尝试自动重登")
+            if (relogin()) {
+                html = client.get(GPA_PAGE) ?: return fail(d, "学业情况页打不开，请检查网络")
+                parsed = parseGpa(html)
+            }
+        }
+        if (parsed == null) {
+            val at = html.indexOf("平均学分绩点")
+            val sample = stripTags(if (at >= 0) html.substring(Math.max(0, at - 200), Math.min(html.length, at + 600))
+                                   else html.substring(0, Math.min(html.length, 4000)))
+            android.util.Log.d("ZSTS-JW", "GPA 重登后仍失败，文本开头=" + sample.substring(0, Math.min(300, sample.length)))
+            return fail(d, "学业情况页找不到平均学分绩点，教务可能改版或会话已过期")
+        }
+        d.ok = true
+        d.headline = parsed.first
+        d.note = parsed.second
+        d.rows.add(Row("说明", "公选课、重修、五级制折算以教务口径为准", "", ""))
+        return d
+    }
+
+    /** 从学业情况页 HTML 抓「平均学分绩点」与统计时间；抓不到返回 null（可能被踢回登录页）。 */
+    private fun parseGpa(html: String): Pair<String, String>? {
         // 这一页服务端渲染能到 1MB，整页去标签纯属浪费：只切关键字前后的一段
         // （统计时间另切一小段）。
         val at = html.indexOf("平均学分绩点")
@@ -515,25 +540,28 @@ class JwApi(store: Store) {
         // 40 个非数字字符内抓第一个数字，就是教务印出来的那个权威值。
         val m = Pattern.compile("平均学分绩点[^0-9]{0,40}([0-9]+(?:\\.[0-9]+)?)")
             .matcher(text)
-        if (!m.find()) {
-            android.util.Log.d("ZSTS-JW", "GPA 页文本开头=" + text.substring(0, Math.min(300, text.length)))
-            return fail(d, "学业情况页找不到平均学分绩点，教务可能改版或会话已过期")
-        }
-        d.ok = true
-        d.headline = m.group(1)
+        if (!m.find()) return null
         val st = Pattern.compile(
             "统计时间\\s*([0-9-]{10}\\s+[0-9:]{8})\\s*之前有效"
         ).matcher(timeText)
-        d.note = if (st.find()) "统计截至 " + st.group(1) else "教务数据"
-        d.rows.add(Row("说明", "公选课、重修、五级制折算以教务口径为准", "", ""))
-        return d
+        return (m.group(1) ?: "") to (if (st.find()) "统计截至 " + st.group(1) else "教务数据")
     }
 
     // ---------- 自主选课 ----------
 
     fun selection(): Data {
         val d = Data()
-        val page = client.get(SELECTION) ?: return fail(d, "选课页打不开，请检查网络")
+        var page = client.get(SELECTION) ?: return fail(d, "选课页打不开，请检查网络")
+        // 会话过期兜底：被踢回登录页就自动重登一次再取
+        if (page.contains("login_slogin")) {
+            android.util.Log.d("ZSTS-JW", "选课页被踢回登录，尝试自动重登")
+            if (relogin()) {
+                page = client.get(SELECTION) ?: return fail(d, "选课页打不开，请检查网络")
+            }
+            if (page.contains("login_slogin")) {
+                return fail(d, "登录已过期，请重新登录")
+            }
+        }
         val hidden = hiddenInputs(page)
         val notice = noticeOf(page)
 
@@ -1170,8 +1198,6 @@ class JwApi(store: Store) {
         try {
             val root = JSONObject(kb)
             val list = root.optJSONArray("kbList")
-            android.util.Log.d("ZSTS-JW", "推荐课表 kbList "
-                    + (if (list == null) 0 else list.length()) + " 行")
             if (list != null) {
                 for (i in 0 until list.length()) {
                     val o = list.optJSONObject(i)
@@ -1181,6 +1207,25 @@ class JwApi(store: Store) {
                 }
                 root.put("kbList", list)
                 kb = root.toString()
+            }
+            // 其他课程（没排时间的课：毕业论文 / 第二课堂 / 经典背诵…）：
+            // 教务放在 sjkList[].qtkcgs，格式「课程名●教师(共N周)/周次」，kbList 是空的。
+            // 提取出来塞进 kbJson 的自定义字段 qtkcgsList，交给 parseKb 变成 dayOfWeek=0 的课程。
+            runCatching {
+                val sjk = root.optJSONArray("sjkList")
+                if (sjk != null && sjk.length() > 0) {
+                    val extracted = org.json.JSONArray()
+                    for (i in 0 until sjk.length()) {
+                        val o = sjk.optJSONObject(i) ?: continue
+                        val raw = pick(o, "qtkcgs").ifEmpty { pick(o, "sjkcgs") }
+                        if (raw.isNotEmpty()) extracted.put(raw)
+                    }
+                    if (extracted.length() > 0) {
+                        root.put("qtkcgsList", extracted)
+                        kb = root.toString()
+                        android.util.Log.d("ZSTS-JW", "推荐课表 其他课程 ${extracted.length()} 门: ${extracted.toString().take(200)}")
+                    }
+                }
             }
         } catch (e: Exception) {
             return fail(d, "班级课表解析失败：" + e.message)

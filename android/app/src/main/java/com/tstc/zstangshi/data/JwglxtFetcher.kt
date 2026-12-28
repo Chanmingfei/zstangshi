@@ -100,7 +100,9 @@ object JwglxtFetcher {
 
             // 4. 构造时段
             val session = Timetable.Session()
-            session.dayOfWeek = parseInt(rec.optString("xqj", "0"), 1)
+            // 未排时间的课（实践课等）没有 xqj：保持 0 表示「没排时间」，别硬塞到周一
+            val xqjRaw = clean(rec.optString("xqj", ""))
+            session.dayOfWeek = if (xqjRaw.isEmpty()) 0 else parseInt(xqjRaw, 0)
 
             var jcor = clean(rec.optString("jcor", ""))
             if (jcor.isEmpty()) jcor = clean(rec.optString("jc", ""))

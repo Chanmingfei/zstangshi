@@ -342,9 +342,11 @@ def sync_one(release, gh, ge, token, gh_token, dry_run):
             continue
 
         print("  ↓ 下载 GitHub 附件：%s（%.2f MiB）" % (aname, size / 1048576.0), flush=True)
+        print("  开始下载 GitHub 附件…", flush=True)
         status, blob = http("GET", a["browser_download_url"],
                             headers={"Accept": "application/octet-stream"},
-                            timeout=180, retries=3, note="下载 " + aname)
+                            timeout=600, retries=3, note="下载 " + aname)
+        print("  下载完成（%d 字节），开始上传 Gitee…" % len(blob), flush=True)
         if status != 200:
             print("  ! 下载失败（HTTP %d），跳过 %s" % (status, aname), flush=True)
             missing += 1
@@ -358,7 +360,7 @@ def sync_one(release, gh, ge, token, gh_token, dry_run):
         # 单次 send 给到 300 秒；整段最多试 4 次。
         up = ge_call("POST", "/repos/%s/releases/%s/attach_files" % (ge, rel_id), token,
                      form={"body": payload, "headers": {"Content-Type": ct}},
-                     what="上传附件 " + aname, timeout=300, retries=4)
+                     what="上传附件 " + aname, timeout=600, retries=4)
         got = (up or {}).get("name") or aname
         print("  + 已上传：%s" % got, flush=True)
 

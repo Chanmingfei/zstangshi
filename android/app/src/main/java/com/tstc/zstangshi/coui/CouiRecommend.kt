@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -220,44 +222,155 @@ internal class CouiRecommendController(
     private val api = JwApi(store)
     private var disposed = false
 
+    // 会话门禁状态（与成绩 / 选课 / 自主选课页的 CouiJwFeatureController 同一口径）：
+    // 后台自动登录中轮询等待；未登录交给 JwSession.request，登录成功返回后自动续跑挂起操作。
+    private val main = Handler(Looper.getMainLooper())
+    private val loginPoll = Runnable { pollLogin() }
+    private var awaitingLogin = false
+    private var pendingAction: (() -> Unit)? = null
+
     fun dispose() {
         disposed = true
+        main.removeCallbacks(loginPoll)
     }
 
-    /** 进页：拉筛选字典。 */
+    /** 教务会话门禁：已就绪直接执行；后台自动登录中静默等待；否则交给 JwSession.request。 */
+    private fun gateSession(action: () -> Unit) {
+        if (disposed) return
+        if (JwSession.isReady()) {
+            action()
+            return
+        }
+        val act = activity
+        if (act == null) {
+            loading = false
+            loadingKb = false
+            needLogin = true
+            error = "登录教务后才能查看班级课表"
+            return
+        }
+        if (JwSession.isLoggingIn()) {
+            // 后台自动登录进行中：静默轮询等待，登录结束后继续
+            pendingAction = action
+            main.removeCallbacks(loginPoll)
+            main.postDelayed(loginPoll, 350L)
+            return
+        }
+        awaitingLogin = true
+        JwSession.request(act, Runnable {
+            awaitingLogin = false
+            if (!disposed) action()
+        })
+    }
+
+    private fun pollLogin() {
+        if (disposed) return
+        if (JwSession.isReady()) {
+            val a = pendingAction
+            pendingAction = null
+            a?.invoke()
+        } else if (JwSession.isLoggingIn()) {
+            main.postDelayed(loginPoll, 350L)
+        } else {
+            pendingAction = null
+            loading = false
+            loadingKb = false
+            needLogin = true
+            error = "登录教务后才能查看班级课表"
+        }
+    }
+
+    /** 从登录页返回 / 页面回到前台时衔接会话：放弃登录给提示，登录成功后自动继续。 */
+    fun onResume() {
+        if (disposed) return
+        if (awaitingLogin) {
+            awaitingLogin = false
+            if (!JwSession.isReady() && !JwSession.isLoggingIn() && ctx == null) {
+                loading = false
+                loadingKb = false
+                needLogin = true
+                error = "登录教务后才能查看班级课表"
+            }
+        }
+        // 从「我的」登录回来后：之前停在登录提示且现在会话已就绪，自动继续读取
+        if (JwSession.isReady() && ctx == null && !loading && needLogin && !awaitingLogin) {
+            loadContext()
+        }
+    }
+
+    /** 线程内先重新登录教务（刷新过期会话 / 校验账密），与其它教务二级页一致；成功返回 null。 */
+    private fun reloginError(): String? {
+        val u = store.user()
+        val p = store.pass()
+        if (u.isEmpty() || p.isEmpty()) return "还没有登录教务，请先到「我的」登录"
+        if (!api.login(u, p)) return api.loginMessage().ifEmpty { "登录教务失败" }
+        return null
+    }
+
+    /** 会话半路失效时的强制重登（跳过免探测窗口，清会话后重新登录）。 */
+    private fun forceRelogin(): Boolean {
+        val u = store.user()
+        val p = store.pass()
+        if (u.isEmpty() || p.isEmpty()) return false
+        return try {
+            val c = com.tstc.zstangshi.jw.JwClient(store)
+            c.clearSession()
+            c.login(u, p, true).ok
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** 进页：拉筛选字典。会话未就绪先走门禁，请求前重新登录教务刷新会话。 */
     fun loadContext() {
         if (loading || disposed) return
         loading = true
         error = null
-        Thread({
-            val res = try {
-                if (store.user().isEmpty() || store.pass().isEmpty()) {
-                    needLogin = true
-                    null
-                } else {
-                    api.recommendContext()
+        needLogin = false
+        gateSession {
+            Thread({
+                var err = reloginError()
+                var res: JwApi.Data? = null
+                if (err == null) {
+                    res = try {
+                        api.recommendContext()
+                    } catch (e: Exception) {
+                        android.util.Log.e("ZSTS-JW", "推荐课表字典失败", e)
+                        null
+                    }
+                    // 会话半路失效兜底（同 JwApi.gpa() 的 relogin）：强制重登后重试一次
+                    if ((res == null || !res.ok) && forceRelogin()) {
+                        res = try {
+                            api.recommendContext()
+                        } catch (e: Exception) {
+                            android.util.Log.e("ZSTS-JW", "推荐课表字典重试失败", e)
+                            null
+                        }
+                    }
                 }
-            } catch (e: Exception) {
-                android.util.Log.e("ZSTS-JW", "推荐课表字典失败", e)
-                null
-            }
-            if (disposed) return@Thread
-            if (res != null && res.ok) {
-                ctx = res
-                xnmPicked = res.xnmIndex.coerceIn(0, (res.xnmNames.size - 1).coerceAtLeast(0))
-                xqmPicked = res.xqmIndex.coerceIn(0, (res.xqmNames.size - 1).coerceAtLeast(0))
-                picked = intArrayOf(0, 0, 0, 0)
-                options = (0..3).map { g ->
-                    arrayOf(
-                        res.filterIds.getOrNull(g) ?: arrayOf(""),
-                        res.filterNames.getOrNull(g) ?: arrayOf("全部"),
-                    )
+                if (disposed) return@Thread
+                main.post {
+                    if (disposed) return@post
+                    loading = false
+                    if (res != null && res.ok) {
+                        ctx = res
+                        xnmPicked = res.xnmIndex.coerceIn(0, (res.xnmNames.size - 1).coerceAtLeast(0))
+                        xqmPicked = res.xqmIndex.coerceIn(0, (res.xqmNames.size - 1).coerceAtLeast(0))
+                        picked = intArrayOf(0, 0, 0, 0)
+                        options = (0..3).map { g ->
+                            arrayOf(
+                                res.filterIds.getOrNull(g) ?: arrayOf(""),
+                                res.filterNames.getOrNull(g) ?: arrayOf("全部"),
+                            )
+                        }
+                    } else {
+                        val e = err.orEmpty()
+                        needLogin = e.contains("登录")
+                        error = e.ifEmpty { res?.message?.ifEmpty { "读取筛选条件失败" } ?: "读取筛选条件失败" }
+                    }
                 }
-            } else {
-                error = res?.message?.ifEmpty { "读取筛选条件失败" } ?: "读取筛选条件失败"
-            }
-            loading = false
-        }, "coui-rec-ctx").start()
+            }, "coui-rec-ctx").start()
+        }
     }
 
     /** 选了一级后刷新下一级选项。 */
@@ -281,37 +394,46 @@ internal class CouiRecommendController(
         if (loading || disposed) return
         loading = true
         error = null
+        needLogin = false
         val p = picked
         val xnm = ctx?.xnmIds?.getOrNull(xnmPicked) ?: ""
         val xqm = ctx?.xqmIds?.getOrNull(xqmPicked) ?: ""
         // 记下本次查询的学年学期（导入新课时用来定学期 id）
         kbXnm = xnm
         kbXqm = xqm
-        Thread({
-            val res = try {
-                api.recommendQuery(p, xnm, xqm)
-            } catch (e: Exception) {
-                android.util.Log.e("ZSTS-JW", "推荐课表查询失败", e)
-                null
-            }
-            if (disposed) return@Thread
-            if (res != null && res.ok) {
-                if (res.kbJson.isNotEmpty()) {
-                    // 只命中一个班：直接把课表带回来了
-                    kb = res
-                    timetable = parseKb(res.kbJson)
-                    level = 2
-                    week = 1
-                    totalWeeks = timetable?.semester?.totalWeeks?.takeIf { it > 0 } ?: 20
-                } else {
-                    list = res
-                    level = 1
+        gateSession {
+            Thread({
+                var err = reloginError()
+                val res = if (err == null) try {
+                    api.recommendQuery(p, xnm, xqm)
+                } catch (e: Exception) {
+                    android.util.Log.e("ZSTS-JW", "推荐课表查询失败", e)
+                    null
+                } else null
+                if (disposed) return@Thread
+                main.post {
+                    if (disposed) return@post
+                    loading = false
+                    if (res != null && res.ok) {
+                        if (res.kbJson.isNotEmpty()) {
+                            // 只命中一个班：直接把课表带回来了
+                            kb = res
+                            timetable = parseKb(res.kbJson)
+                            level = 2
+                            week = 1
+                            totalWeeks = timetable?.semester?.totalWeeks?.takeIf { it > 0 } ?: 20
+                        } else {
+                            list = res
+                            level = 1
+                        }
+                    } else {
+                        val e = err.orEmpty()
+                        needLogin = e.contains("登录")
+                        error = e.ifEmpty { res?.message?.ifEmpty { "没有符合条件的班级" } ?: "没有符合条件的班级" }
+                    }
                 }
-            } else {
-                error = res?.message?.ifEmpty { "没有符合条件的班级" } ?: "没有符合条件的班级"
-            }
-            loading = false
-        }, "coui-rec-query").start()
+            }, "coui-rec-query").start()
+        }
     }
 
     /** 点班级：拉该班课表。 */
@@ -319,25 +441,34 @@ internal class CouiRecommendController(
         if (loadingKb || disposed) return
         loadingKb = true
         error = null
-        Thread({
-            val res = try {
-                api.recommendKb(pos)
-            } catch (e: Exception) {
-                android.util.Log.e("ZSTS-JW", "班级课表失败", e)
-                null
-            }
-            if (disposed) return@Thread
-            if (res != null && res.ok) {
-                kb = res
-                timetable = parseKb(res.kbJson)
-                level = 2
-                week = 1
-                totalWeeks = timetable?.semester?.totalWeeks?.takeIf { it > 0 } ?: 20
-            } else {
-                error = res?.message?.ifEmpty { "班级课表读取失败" } ?: "班级课表读取失败"
-            }
-            loadingKb = false
-        }, "coui-rec-kb").start()
+        needLogin = false
+        gateSession {
+            Thread({
+                var err = reloginError()
+                val res = if (err == null) try {
+                    api.recommendKb(pos)
+                } catch (e: Exception) {
+                    android.util.Log.e("ZSTS-JW", "班级课表失败", e)
+                    null
+                } else null
+                if (disposed) return@Thread
+                main.post {
+                    if (disposed) return@post
+                    loadingKb = false
+                    if (res != null && res.ok) {
+                        kb = res
+                        timetable = parseKb(res.kbJson)
+                        level = 2
+                        week = 1
+                        totalWeeks = timetable?.semester?.totalWeeks?.takeIf { it > 0 } ?: 20
+                    } else {
+                        val e = err.orEmpty()
+                        needLogin = e.contains("登录")
+                        error = e.ifEmpty { res?.message?.ifEmpty { "班级课表读取失败" } ?: "班级课表读取失败" }
+                    }
+                }
+            }, "coui-rec-kb").start()
+        }
     }
 
     private fun parseKb(json: String): Timetable? {
@@ -466,7 +597,10 @@ private fun CouiRecommendScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         if (controller.ctx == null) controller.loadContext()
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { JwSession.runPending() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        controller.onResume()
+        JwSession.runPending()
+    }
 
     // 把页面层级 / 退一级动作同步给 Activity，供系统返回手势用
     val recommendAct = host as? CouiRecommendActivity

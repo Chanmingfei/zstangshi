@@ -4,9 +4,14 @@ import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.Insets
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -18,6 +23,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Toast
@@ -45,12 +51,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
@@ -77,6 +86,7 @@ import com.itos.coui.topappbar.TopAppBarButton
 import com.itos.coui.theme.LocalCouiTextStyle
 import com.tstc.zstangshi.coui.CouiAppState
 import com.tstc.zstangshi.coui.CouiPalettes
+import com.tstc.zstangshi.coui.CouiWindowBackdropHost
 import com.tstc.zstangshi.coui.CouiZstsDialog
 import com.tstc.zstangshi.coui.CouiZstsTheme
 import com.tstc.zstangshi.coui.couiSchemeFor
@@ -118,6 +128,11 @@ class WebViewActivity : ComponentActivity() {
     internal val xgUser = mutableStateOf("")
     internal val xgPass = mutableStateOf("")
     internal val xgPassVisible = mutableStateOf(false)
+    /** 学工弹窗模糊玻璃材质用的窗口快照（PixelCopy 异步回填）。 */
+    internal val xgSnapshot = mutableStateOf<ImageBitmap?>(null)
+    internal val xgSnapshotVersion = mutableIntStateOf(0)
+    private var xgSnapW = 0
+    private var xgSnapH = 0
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -201,16 +216,35 @@ class WebViewActivity : ComponentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
             )
         )
-        // 学工账号密码弹窗宿主：Dialog 自己开窗口，这里只提供组合上下文，不占位不拦截触摸
+        // 学工账号密码弹窗宿主：Dialog 自己开窗口，这里只提供组合上下文，不占位不拦截触摸。
+        // 页面本体是原生 WebView，Compose 采样不到，所以用 PixelCopy 页面快照当窗口背景源，
+        // 弹窗才能启用 COUI 的模糊玻璃材质（CouiZstsDialog 的 material）。
         val dialogHost = ComposeView(this)
         dialogHost.setContent {
             CouiZstsTheme(state) {
-                CouiXuegongDialog(this)
+                CouiWindowBackdropHost(
+                    snapshot = xgSnapshot.value,
+                    version = xgSnapshotVersion.intValue,
+                    widthPx = xgSnapW,
+                    heightPx = xgSnapH,
+                ) {
+                    CouiXuegongDialog(this)
+                }
             }
         }
-        root.addView(dialogHost, LinearLayout.LayoutParams(1, 1))
+        // 背景源节点用 requiredSize 撑出整窗尺寸，必须钉在内容根左上角；
+        // 直接放进纵向 LinearLayout 会落在页面底部导致快照错位。
+        val outer = FrameLayout(this)
+        outer.addView(
+            root,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
+        outer.addView(
+            dialogHost,
+            FrameLayout.LayoutParams(1, 1, Gravity.TOP or Gravity.START),
+        )
 
-        setContentView(root)
+        setContentView(outer)
         applyInsets(root)
 
         // 整页圆角卡片进场：与系统预测性返回动画同一个圆角半径
@@ -250,8 +284,29 @@ class WebViewActivity : ComponentActivity() {
                 xgUser.value = store.xuegongUser()
                 xgPass.value = store.xuegongPass()
                 xgPassVisible.value = false
+                captureXgBackdrop()
                 xgDialog.value = true
             }
+        }
+    }
+
+    /** 抓当前窗口截图，作为学工弹窗模糊玻璃材质的窗口背景源。 */
+    private fun captureXgBackdrop() {
+        val bounds = windowManager.currentWindowMetrics.bounds
+        val w = bounds.width()
+        val h = bounds.height()
+        if (w <= 0 || h <= 0) return
+        xgSnapW = w
+        xgSnapH = h
+        try {
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            PixelCopy.request(window, bmp, { result ->
+                if (result == PixelCopy.SUCCESS && !isFinishing && !isDestroyed) {
+                    xgSnapshot.value = bmp.asImageBitmap()
+                    xgSnapshotVersion.intValue++
+                }
+            }, Handler(Looper.getMainLooper()))
+        } catch (_: Throwable) {
         }
     }
 

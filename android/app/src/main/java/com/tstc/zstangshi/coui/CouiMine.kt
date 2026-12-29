@@ -619,7 +619,7 @@ internal fun CouiMinePage(
         }
 
         // ── 课表备份 ──
-        Group(title = "课表备份", footer = "导出内容包含全部课表与作息设置，可在换机后导入恢复") {
+        Group(title = "课表备份") {
             MineNavItem(title = "导出全部课表", value = "JSON") {
                 host?.let { TimetableBackup.startExport(it, store) }
             }
@@ -630,7 +630,7 @@ internal fun CouiMinePage(
         }
 
         // ── 学工系统设置 ──
-        Group(title = "学工系统设置", footer = "学工系统是独立账号，记住密码后进学工页会自动填充并登录") {
+        Group(title = "学工系统设置") {
             MineSwitchRow(title = "记住密码", checked = snap.xgRemember) { onToggleXuegong(it) }
             Divider()
             MineNavItem(title = "更新学工账号密码", value = snap.xgUserLabel) {

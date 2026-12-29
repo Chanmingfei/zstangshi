@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import com.tstc.zstangshi.LoginActivity
 import com.tstc.zstangshi.R
 import com.tstc.zstangshi.update.AutoCheck
 import com.tstc.zstangshi.update.Updater
@@ -68,6 +69,13 @@ class CouiMainActivity : ComponentActivity() {
         ThemeRuntime.init(this)
         theme.applyStyle(ThemeColors.styleOf(this), true)
         super.onCreate(savedInstanceState)
+        // 首次打开还没同意《用户协议》《隐私政策》：直接去登录页，协议弹窗浮在登录页上方
+        if (!store.legalAccepted()) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            overridePendingTransition(0, 0)
+            return
+        }
         enableEdgeToEdge()
 
         val density = resources.displayMetrics.density
@@ -176,6 +184,7 @@ class CouiMainActivity : ComponentActivity() {
         super.onResume()
         // 课表设置页 / 导入 / 推荐课表改过课表：通知页面数据版本 +1 重读
         if (TimetableMerge.consumeDirty()) appState?.bumpData()
+        if (!store.legalAccepted()) return
         // 无论从哪个入口回到主界面，只要还没开始登录就补一次后台自动登录
         JwSession.ensureBackground(applicationContext, store)
         // 后台自动登录完成后，用户原本想点的教务功能（如「同步课表」）在这里接着执行

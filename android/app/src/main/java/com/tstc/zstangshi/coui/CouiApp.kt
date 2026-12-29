@@ -120,6 +120,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.core.view.WindowInsetsControllerCompat
+import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.button.Button
@@ -142,6 +143,7 @@ import com.itos.coui.theme.LocalCouiTextStyle
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
 import com.itos.coui.topappbar.LargeTopAppBar
+import com.itos.coui.topappbar.TopAppBarSurface
 import com.tstc.zstangshi.BusActivity
 import com.tstc.zstangshi.CampusCardActivity
 import com.tstc.zstangshi.R
@@ -651,11 +653,14 @@ private fun CouiHomePage(
     // 参考 COUI 长页面：标准 Column + couiVerticalScroll（COUI 越界阻尼 + 回弹，不再整屏拉伸），
     // 顶部下拉刷新仍由 nestedScroll 接管，底部越界交给 COUI OverscrollEffect。
     val overscroll = rememberCouiOverscrollEffect()
+    // 首页正文单独作为顶栏渐隐模糊的采样源；模糊层是兄弟节点，不进入自身采样树（避免 RenderNode 成环）
+    val homeBackdrop = rememberCouiBackdrop()
 
     Box(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .couiBackdrop(homeBackdrop)
                 .nestedScroll(pullConnection)
                 .graphicsLayer { translationY = pullPx.floatValue }
                 .couiVerticalScroll(scrollState, overscrollEffect = overscroll)
@@ -716,6 +721,15 @@ private fun CouiHomePage(
             // ── 页脚：校园建筑线稿（透明底 + 主题品牌色染色，深浅色共用一张图） ──
             CampusSkyline()
         }
+        // 向下滚动时顶部渐隐浮出 COUI 渐进模糊（与参考 demo 首页 CollapsingTopAppBar 同一口径），
+        // 不占位、不改正文排版与滚动/点击手感
+        HomeScrollFadeBlur(
+            backdrop = homeBackdrop,
+            scrollState = scrollState,
+            height = topPad + 44.dp,
+            dark = CouiTheme.isDark,
+            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+        )
         // 下拉时内容整体下移，指示器浮在露出的顶部空隙正中
         HomeRefreshIndicator(
             pullPx = { pullPx.floatValue },
@@ -728,6 +742,38 @@ private fun CouiHomePage(
                     translationY = topPad.toPx() + ((band - 22.dp.toPx()) / 2f).coerceAtLeast(0f)
                 },
         )
+    }
+}
+
+/**
+ * 首页下滑渐隐模糊：复刻 COUI 参考 demo 首页 CollapsingTopAppBar 的渐进模糊背景，
+ * 滚动前 30dp 内从全透明渐显到完全（backgroundAlpha = contentOffsetPx / 30dp），
+ * 使用原厂全高渐进曲线（gradientSpeed = 3f、参考半径 30px、底部延伸 14dp）。
+ * 只绘制背景，不提供标题/搜索内容，也不改变正文布局。
+ */
+@Composable
+private fun HomeScrollFadeBlur(
+    backdrop: CouiBackdrop,
+    scrollState: ScrollState,
+    height: Dp,
+    dark: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val alpha by remember(scrollState, density.density) {
+        derivedStateOf { (scrollState.value / (30f * density.density)).coerceIn(0f, 1f) }
+    }
+    if (alpha <= 0f) return
+    TopAppBarSurface(
+        modifier = modifier,
+        backdrop = backdrop,
+        referenceBlurRadius = with(density) { 30f.toDp() },
+        bottomExtension = 14.dp,
+        gradientSpeed = 3f,
+        backgroundAlpha = alpha,
+        dark = dark,
+    ) {
+        Spacer(Modifier.height(height))
     }
 }
 

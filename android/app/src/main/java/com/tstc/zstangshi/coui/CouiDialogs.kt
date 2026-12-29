@@ -1,16 +1,30 @@
 package com.tstc.zstangshi.coui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.CouiDialogMaterial
+import com.itos.coui.dialog.CouiDialogPlacement
 import com.itos.coui.dialog.Dialog
+import com.itos.coui.menu.ProvideCouiMenuBackdrop
 import com.itos.coui.menu.rememberCouiWindowBackdrop
 import com.itos.coui.theme.CouiTheme
+import kotlin.math.roundToInt
 
 /**
  * 参考项目「标准弹窗」：与 demo 的 DemoPickerDialog / DialogSample 同一写法。
@@ -31,6 +45,7 @@ internal fun CouiZstsDialog(
     onDismissRequest: () -> Unit,
     confirmAction: CouiDialogAction,
     modifier: Modifier = Modifier,
+    placement: CouiDialogPlacement = CouiDialogPlacement.Bottom,
     message: String? = null,
     dismissAction: CouiDialogAction? = CouiDialogAction(text = "取消", onClick = onDismissRequest),
     content: @Composable ColumnScope.() -> Unit = {},
@@ -44,6 +59,7 @@ internal fun CouiZstsDialog(
         modifier = modifier,
         onDismissRequest = onDismissRequest,
         visible = visible,
+        placement = placement,
         title = title,
         message = message,
         confirmAction = confirmAction,
@@ -56,4 +72,59 @@ internal fun CouiZstsDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false, windowTitle = title),
         content = content,
     )
+}
+
+
+/**
+ * 页面是原生 View / WebView、又需要 COUI 弹窗模糊玻璃材质时的窗口背景源宿主。
+ *
+ * 在 1×1 的 ComposeView 里用 [requiredSize] 撑出整窗大小的背景源节点，把调用方用
+ * PixelCopy 抓到的页面快照画进 [rememberCouiBackdrop]，再通过 [ProvideCouiMenuBackdrop]
+ * 提供给里面的 Dialog / BottomSheet / SingleChoiceDialog（它们的默认参数就会启用
+ * CouiDialogDefaults.material / CouiSheetDefaults.material）。
+ * 注意：`.couiBackdrop(...)` 必须在 `.drawBehind { version }` 外面，先录快照再画自己；
+ * 反过来写的话录到的是空内容，弹窗材质会退化成纯色表面。
+ */
+@Composable
+internal fun CouiWindowBackdropHost(
+    snapshot: ImageBitmap?,
+    version: Int,
+    widthPx: Int,
+    heightPx: Int,
+    content: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    val scheme = CouiTheme.colorScheme
+    val backdrop = rememberCouiBackdrop(
+        diagnosticName = "window-snapshot",
+        drawSource = {
+            val img = snapshot
+            if (img != null) {
+                drawImage(
+                    image = img,
+                    srcOffset = IntOffset.Zero,
+                    srcSize = IntSize(img.width, img.height),
+                    dstOffset = IntOffset.Zero,
+                    dstSize = IntSize(
+                        size.width.roundToInt().coerceAtLeast(1),
+                        size.height.roundToInt().coerceAtLeast(1),
+                    ),
+                    filterQuality = FilterQuality.Low,
+                )
+            } else {
+                drawRect(scheme.background)
+            }
+        },
+    )
+    if (widthPx > 0 && heightPx > 0) {
+        Box(
+            Modifier
+                .requiredSize(with(density) { widthPx.toDp() }, with(density) { heightPx.toDp() })
+                .couiBackdrop(backdrop)
+                .drawBehind { version },
+        )
+    }
+    ProvideCouiMenuBackdrop(backdrop) {
+        content()
+    }
 }

@@ -376,42 +376,12 @@ internal fun CouiBusOverlayHost(o: CouiBusOverlay) {
  */
 @Composable
 internal fun CouiBusBackdropAndOverlay(o: CouiBusOverlay) {
-    val density = LocalDensity.current
-    val scheme = CouiTheme.colorScheme
-    val snap = o.snapshot
-    val version = o.snapshotVersion
-    val backdrop = rememberCouiBackdrop(
-        diagnosticName = "bus-window",
-        drawSource = {
-            val img = snap
-            if (img != null) {
-                drawImage(
-                    image = img,
-                    srcOffset = IntOffset.Zero,
-                    srcSize = IntSize(img.width, img.height),
-                    dstOffset = IntOffset.Zero,
-                    dstSize = IntSize(
-                        size.width.roundToInt().coerceAtLeast(1),
-                        size.height.roundToInt().coerceAtLeast(1),
-                    ),
-                    filterQuality = FilterQuality.Low,
-                )
-            } else {
-                drawRect(scheme.background)
-            }
-        },
-    )
-    val w = o.windowWidthPx
-    val h = o.windowHeightPx
-    if (w > 0 && h > 0) {
-        Box(
-            Modifier
-                .requiredSize(with(density) { w.toDp() }, with(density) { h.toDp() })
-                .drawBehind { version }
-                .couiBackdrop(backdrop),
-        )
-    }
-    ProvideCouiMenuBackdrop(backdrop) {
+    CouiWindowBackdropHost(
+        snapshot = o.snapshot,
+        version = o.snapshotVersion,
+        widthPx = o.windowWidthPx,
+        heightPx = o.windowHeightPx,
+    ) {
         CouiBusOverlayHost(o)
     }
 }

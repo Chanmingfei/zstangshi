@@ -8,9 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 
-import com.tstc.zstangshi.ui.Sheet
-import com.tstc.zstangshi.ui.UpdatePrompt
-
 /**
  * 启动时自动检查更新（每次进程只跑一次）。
  *
@@ -39,18 +36,11 @@ object AutoCheck {
     private var started = false
 
     /**
-     * 在 `MainActivity.onCreate` 里调一次即可。
-     * 只认第一次调用，后面的调用直接返回。
+     * 在 `CouiMainActivity.onCreate` 里调一次即可。
+     * 只认第一次调用，后面的调用直接返回；发现新版本时交给 [onFound] 弹 COUI 提醒面板。
      */
     @JvmStatic
-    fun maybeCheck(host: Activity?) = maybeCheck(host, null)
-
-    /**
-     * 带结果回调的入口：COUI 宿主传入自己的提醒面板（BottomSheet），旧 View 宿主不传则走
-     * 旧版 [UpdatePrompt]。
-     */
-    @JvmStatic
-    fun maybeCheck(host: Activity?, onFound: ((Updater.Release) -> Unit)?) {
+    fun maybeCheck(host: Activity?, onFound: (Updater.Release) -> Unit) {
         if (host == null) return
         synchronized(AutoCheck::class.java) {
             if (started) return
@@ -70,34 +60,11 @@ object AutoCheck {
                 if (r.hasUpdate && rel != null && !isIgnored(app, rel.version)) {
                     main.post {
                         if (host.isFinishing || host.isDestroyed) return@post
-                        // 用户正好开着别的弹层（比如刚点了「检查更新」）：别叠两层，
-                        // 但也不能白查 —— 等它关掉再提醒。
-                        if (onFound != null) showWhenFree(host, rel, main, 0, onFound)
-                        else showWhenFree(host, rel, main, 0)
+                        onFound(rel)
                     }
                 }
             }, "update-autocheck").start()
         }, DELAY_MS)
-    }
-
-    /**
-     * 等当前弹层关掉再提醒。最多重试 20 次（约 30 秒），再久就不打扰了 ——
-     * 用户已经在专心干别的，下次启动还会再查一遍。
-     */
-    private fun showWhenFree(
-        host: Activity,
-        rel: Updater.Release,
-        main: Handler,
-        attempt: Int,
-        onFound: ((Updater.Release) -> Unit)? = null
-    ) {
-        if (host.isFinishing || host.isDestroyed) return
-        if (Sheet.anyShowing() && attempt < 20) {
-            main.postDelayed({ showWhenFree(host, rel, main, attempt + 1, onFound) }, 1500L)
-            return
-        }
-        if (Sheet.anyShowing()) return
-        if (onFound != null) onFound(rel) else UpdatePrompt.show(host, rel)
     }
 
     /** 用户点过「忽略此版本」：记下来，等更高版本再提醒。 */

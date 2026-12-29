@@ -200,13 +200,6 @@ fun CouiLoginScreen(
             contentDescription = "掌上唐师",
             modifier = Modifier.width(236.dp).aspectRatio(401f / 132f),
         )
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = "唐山师范学院 · 教务数据随身看",
-            kind = CouiTextKind.ItemSummary,
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
         Spacer(Modifier.height(20.dp))
 
         // ── 表单卡片 ──
@@ -334,13 +327,6 @@ private fun CouiLoginWaiting(scheme: com.itos.coui.theme.CouiColorScheme, muted:
                 painter = painterResource(if (dark) R.drawable.login_brand_dark else R.drawable.login_brand),
                 contentDescription = "掌上唐师",
                 modifier = Modifier.width(236.dp).aspectRatio(401f / 132f),
-            )
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = "唐山师范学院 · 教务数据随身看",
-                kind = CouiTextKind.ItemSummary,
-                color = muted,
-                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(28.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -5,9 +5,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.tstc.zstangshi.coui.CouiAppState
 import com.tstc.zstangshi.coui.CouiHost
+import com.tstc.zstangshi.coui.CouiLegalGate
 import com.tstc.zstangshi.coui.CouiLoginScreen
 import com.tstc.zstangshi.coui.CouiMainActivity
 import com.tstc.zstangshi.coui.CouiZstsTheme
@@ -46,16 +53,29 @@ class LoginActivity : ComponentActivity() {
         val autoWait = intent != null && intent.getBooleanExtra(EXTRA_AUTO_WAIT, false)
         val initialMessage = intent?.getStringExtra(EXTRA_MESSAGE)
         setContent {
-            val state = remember { CouiAppState(store!!) }
+            val s = store!!
+            val state = remember { CouiAppState(s) }
+            // 首次打开：协议确认弹窗直接浮在登录页上方；同意后原地消失，露出下面的登录页（可登录或先不登录）
+            var legalOk by remember { mutableStateOf(s.legalAccepted()) }
             CouiZstsTheme(state) {
                 CouiHost {
-                    CouiLoginScreen(
-                        autoWait = autoWait,
-                        returnMode = returnMode,
-                        initialMessage = initialMessage,
-                        onFinish = { finish() },
-                        onGoMain = { goMain() },
-                    )
+                    Box(Modifier.fillMaxSize()) {
+                        CouiLoginScreen(
+                            autoWait = autoWait,
+                            returnMode = returnMode,
+                            initialMessage = initialMessage,
+                            onFinish = { finish() },
+                            onGoMain = { goMain() },
+                        )
+                        CouiLegalGate(
+                            visible = !legalOk,
+                            onAccept = {
+                                s.acceptLegal()
+                                legalOk = true
+                            },
+                            onExit = { finishAffinity() },
+                        )
+                    }
                 }
             }
         }

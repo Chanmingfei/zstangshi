@@ -41,9 +41,15 @@ object Updater {
     private const val GT = "mingfei123/zstangshi"
     private const val UA = "ZSTS-Android"
 
-    /** 检查源，按「国内友好度」排序。任一能通就行。 */
+    /**
+     * 检查源，按「国内友好度」排序。任一能通就行。
+     *
+     * Gitee 的 releases 接口按创建时间**正序**返回（最新在最后一页），
+     * 所以 per_page 必须大到能覆盖全部版本，否则会漏掉 v5.x —— 这正是之前
+     * 「看起来有 Gitee 源、实际却靠 GitHub 才发现新版本」的原因。
+     */
     private val SOURCES = arrayOf(
-        "https://gitee.com/api/v5/repos/$GT/releases?page=1&per_page=20",
+        "https://gitee.com/api/v5/repos/$GT/releases?page=1&per_page=100",
         "https://api.github.com/repos/$GH/releases?per_page=30",
         "https://gh-proxy.com/https://api.github.com/repos/$GH/releases?per_page=30"
     )
@@ -140,15 +146,15 @@ object Updater {
         val out = Result()
 
         val bodies = arrayOfNulls<String>(SOURCES.size)
-        val latch = CountDownLatch(SOURCES.size)
+        // 只要有一个源成功就继续，不等最慢的 GitHub / gh-proxy 超时（最多 9 秒兜底）
+        val latch = CountDownLatch(1)
         for (i in SOURCES.indices) {
             val idx = i
             Thread({
                 try {
                     bodies[idx] = httpGet(SOURCES[idx])
-                } catch (ignored: Exception) {
-                } finally {
                     latch.countDown()
+                } catch (ignored: Exception) {
                 }
             }, "update-src-$i").start()
         }
@@ -156,6 +162,8 @@ object Updater {
             latch.await(9, TimeUnit.SECONDS)
         } catch (ignored: InterruptedException) {
         }
+        // 给其他源一个极短的并行窗口：已回的按 Gitee→GitHub→代理 顺序合并，没回的不等
+        Thread.sleep(120)
 
         val merged = LinkedHashMap<String, Release>()
         var reachable = 0
@@ -261,11 +269,12 @@ object Updater {
     private const val DIR = "updates"
 
     /**
-     * 并发探一下几条下载地址，挑最快的返回。
+     * 并发探一下几条下载地址，优先 Gitee，其次挑最快的。
      *
-     * 只发一个字节（Range: bytes=0-1），3 秒内没结果就当不可用。
-     * 全都不通时退回第一条，让系统下载器自己去试 —— 有些 CDN 不认 Range，
-     * 但真正下载是好的。
+     * 只发一个字节（Range: bytes=0-1），3 秒内没结果就当不可用；
+     * 任一源成功即结束等待，不再陪 gh-proxy 等满 3.5 秒。
+     * 全都不通时退回第一条，让系统下载器自己去试 —— 有些 CDN 不认 Range
+     * （Gitee 的附件 CDN 就会忽略 Range 直接回 200 整包），但真正下载是好的。
      */
     fun pickFastest(urls: List<String>): String? {
         if (urls.isEmpty()) return null
@@ -273,17 +282,29 @@ object Updater {
         val n = urls.size
         val lat = LongArray(n)
         for (i in 0 until n) lat[i] = -1
-        val latch = CountDownLatch(n)
+        val latch = CountDownLatch(1)
         for (i in 0 until n) {
             val idx = i
             Thread({
-                lat[idx] = probe(urls[idx])
-                latch.countDown()
+                val ms = probe(urls[idx])
+                lat[idx] = ms
+                if (ms >= 0) latch.countDown()
             }, "update-probe-$i").start()
         }
         try {
             latch.await(3500, TimeUnit.MILLISECONDS)
         } catch (ignored: InterruptedException) {
+        }
+        // 若第一个回来的不是 Gitee，给它留 400ms 竞争窗口（国内源优先）
+        if (lat.indices.none { lat[it] >= 0 && urls[it].contains("gitee.com/", ignoreCase = true) }) {
+            try {
+                Thread.sleep(400)
+            } catch (ignored: InterruptedException) {
+            }
+        }
+        // 国内源优先：只要 Gitee 探通就用它，不受 gh-proxy / GitHub 握手波动影响
+        for (i in 0 until n) {
+            if (lat[i] >= 0 && urls[i].contains("gitee.com/", ignoreCase = true)) return urls[i]
         }
         var best = -1
         var bestMs = Long.MAX_VALUE

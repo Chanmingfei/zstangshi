@@ -28,8 +28,8 @@ object AutoCheck {
     private const val PREFS = "zsts_update"
     private const val KEY_IGNORED = "ignored"
 
-    /** 进主界面后等这么久再查：让自动登录和首屏都先跑完。 */
-    private const val DELAY_MS = 2600L
+    /** 进主界面后等这么久再查：让自动登录和首屏都先跑完；Gitee 优先后不必再压太久。 */
+    private const val DELAY_MS = 1500L
 
     /** 同一个进程只查一次；recreate / 切页 / 回前台都不重置。 */
     @Volatile

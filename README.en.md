@@ -60,7 +60,7 @@
 | <img src="docs/shots/20-campuscard.png" width="220" alt="Campus card" /><br/>Campus card | <img src="docs/shots/21-mine-palette.png" width="220" alt="Theme palette" /><br/>Theme palette | <img src="docs/shots/10-recommend-filter.png" width="220" alt="Class timetable filter" /><br/>Class timetable · filter | <img src="docs/shots/11-recommend-year.png" width="220" alt="Recommend · year" /><br/>Recommend · year |
 | <img src="docs/shots/12-recommend-list.png" width="220" alt="Recommend classes" /><br/>Recommend · classes | <img src="docs/shots/13-recommend-kb.png" width="220" alt="Import timetable" /><br/>Import to my timetable | <img src="docs/shots/07-focus.png" width="220" alt="Live update settings" /><br/>Live update settings | <img src="docs/shots/08-live.png" width="220" alt="Live update" /><br/>Live update (ColorOS) |
 
-> Screenshots are from **real usage**: names and student IDs are masked, teachers and terms on the grades page are blurred; bus and class-timetable data are public.
+> Screenshots are captured on a real device running v5.0.2 with a **fictional demo account ("林知夏 / 2024\*\*\*\*0812")** and fictional timetable, grades, GPA, campus-card balance and class-timetable sample data (for UI illustration only); live bus, line details and the ColorOS live-update card are real public data / system effects.
 
 ---
 

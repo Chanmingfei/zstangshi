@@ -85,6 +85,7 @@ import com.itos.coui.theme.LocalCouiTextStyle
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.itos.coui.topappbar.LargeTopAppBar
 import com.itos.coui.topappbar.TopAppBarButton
+import com.tstc.zstangshi.BuildConfig
 import com.tstc.zstangshi.R
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.notif.Api36
@@ -222,7 +223,7 @@ internal class CouiCampusCardController(
 
     /** @param silent 仅刷新失败时静默保留缓存 */
     private fun reload(silent: Boolean) {
-        if (busy || !loggedIn) {
+        if (busy || !loggedIn || BuildConfig.DEMO_MODE) {
             pulling = false
             return
         }
@@ -308,7 +309,7 @@ internal class CouiCampusCardController(
 
     /** 切换月份后单独拉取该月流水（结果按月份落缓存）。 */
     private fun fetchTrades(month: String, silent: Boolean) {
-        if (!loggedIn) return
+        if (!loggedIn || BuildConfig.DEMO_MODE) return
         val seq = ++tradesSeq
         tradesLoading = true
         Thread({

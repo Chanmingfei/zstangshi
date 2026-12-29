@@ -92,7 +92,9 @@ import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.itos.coui.topappbar.LargeTopAppBar
 import com.itos.coui.topappbar.TopAppBar
 import com.itos.coui.topappbar.TopAppBarButton
+import com.tstc.zstangshi.BuildConfig
 import com.tstc.zstangshi.data.Dates
+import com.tstc.zstangshi.data.DemoSeeder
 import com.tstc.zstangshi.data.ScheduleSettings
 import com.tstc.zstangshi.data.Store
 import com.tstc.zstangshi.data.Timetable
@@ -324,6 +326,22 @@ internal class CouiRecommendController(
     /** 进页：拉筛选字典。会话未就绪先走门禁，请求前重新登录教务刷新会话。 */
     fun loadContext() {
         if (loading || disposed) return
+        if (BuildConfig.DEMO_MODE) {
+            if (ctx == null) {
+                val res = DemoSeeder.recommendContext()
+                ctx = res
+                xnmPicked = res.xnmIndex.coerceIn(0, (res.xnmNames.size - 1).coerceAtLeast(0))
+                xqmPicked = res.xqmIndex.coerceIn(0, (res.xqmNames.size - 1).coerceAtLeast(0))
+                picked = intArrayOf(0, 0, 0, 0)
+                options = (0..3).map { g ->
+                    arrayOf(
+                        res.filterIds.getOrNull(g) ?: arrayOf(""),
+                        res.filterNames.getOrNull(g) ?: arrayOf("全部"),
+                    )
+                }
+            }
+            return
+        }
         loading = true
         error = null
         needLogin = false
@@ -375,7 +393,7 @@ internal class CouiRecommendController(
 
     /** 选了一级后刷新下一级选项。 */
     fun refreshOptions(group: Int) {
-        if (ctx == null) return
+        if (BuildConfig.DEMO_MODE || ctx == null) return
         Thread({
             try {
                 val o = api.recommendOptions(picked, group)
@@ -401,6 +419,13 @@ internal class CouiRecommendController(
         // 记下本次查询的学年学期（导入新课时用来定学期 id）
         kbXnm = xnm
         kbXqm = xqm
+        if (BuildConfig.DEMO_MODE) {
+            loading = false
+            error = null
+            list = DemoSeeder.recommendList()
+            level = 1
+            return
+        }
         gateSession {
             Thread({
                 var err = reloginError()
@@ -439,6 +464,16 @@ internal class CouiRecommendController(
     /** 点班级：拉该班课表。 */
     fun pickClass(pos: Int) {
         if (loadingKb || disposed) return
+        if (BuildConfig.DEMO_MODE) {
+            loadingKb = false
+            error = null
+            kb = JwApi.Data().apply { ok = true }
+            timetable = DemoSeeder.recommendTimetable()
+            level = 2
+            week = 1
+            totalWeeks = 20
+            return
+        }
         loadingKb = true
         error = null
         needLogin = false

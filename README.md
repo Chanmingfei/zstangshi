@@ -59,7 +59,7 @@
 | <img src="docs/shots/20-campuscard.png" width="220" alt="校园卡" /><br/>校园卡 | <img src="docs/shots/21-mine-palette.png" width="220" alt="主题换色" /><br/>主题换色 | <img src="docs/shots/10-recommend-filter.png" width="220" alt="班级课表筛选" /><br/>班级课表 · 筛选 | <img src="docs/shots/11-recommend-year.png" width="220" alt="推荐课表 · 学年" /><br/>推荐课表 · 学年 |
 | <img src="docs/shots/12-recommend-list.png" width="220" alt="推荐课表班级" /><br/>推荐课表 · 班级 | <img src="docs/shots/13-recommend-kb.png" width="220" alt="导入推荐课表" /><br/>导入到我的课表 | <img src="docs/shots/07-focus.png" width="220" alt="课程实况窗设置" /><br/>课程实况窗设置 | <img src="docs/shots/08-live.png" width="220" alt="实况窗效果" /><br/>实况窗（ColorOS 流体云） |
 
-> 截图取自**真实使用界面**：姓名 / 学号已打码，成绩页的教师与学期已做模糊处理；公交与班级课表为公开数据。
+> 截图取自 v5.0.2 真机运行界面，使用**虚构演示账号「林知夏 / 2024\*\*\*\*0812」**与虚构课表、成绩、绩点、校园卡余额及班级课表示例数据（仅用于界面展示）；实时公交、线路详情与 ColorOS 流体云实况窗为真实公开数据 / 系统效果。
 
 ---
 

@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import com.tstc.zstangshi.BuildConfig
 import com.tstc.zstangshi.LoginActivity
 import com.tstc.zstangshi.R
 import com.tstc.zstangshi.update.AutoCheck
@@ -69,6 +70,10 @@ class CouiMainActivity : ComponentActivity() {
         ThemeRuntime.init(this)
         theme.applyStyle(ThemeColors.styleOf(this), true)
         super.onCreate(savedInstanceState)
+        if (BuildConfig.DEMO_MODE) {
+            com.tstc.zstangshi.data.DemoSeeder.ensure(this)
+            JwSession.markManualLogin()
+        }
         // 首次打开还没同意《用户协议》《隐私政策》：直接去登录页，协议弹窗浮在登录页上方
         if (!store.legalAccepted()) {
             startActivity(Intent(this, LoginActivity::class.java))
@@ -177,7 +182,10 @@ class CouiMainActivity : ComponentActivity() {
         ThemeRuntime.register(listener)
 
         // 启动自动检查更新：发现新版本用 COUI 提醒面板（发现新版本 → 立即更新 / 稍后 / 忽略此版本）
-        AutoCheck.maybeCheck(this) { rel: Updater.Release -> update.showPrompt(rel) }
+        // 演示截图版不需要弹更新提醒
+        if (!BuildConfig.DEMO_MODE) {
+            AutoCheck.maybeCheck(this) { rel: Updater.Release -> update.showPrompt(rel) }
+        }
     }
 
     override fun onResume() {

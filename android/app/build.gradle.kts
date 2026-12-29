@@ -17,16 +17,24 @@ android {
         version = release(37) { minorApiLevel = 2 }
     }
 
+    // ZSTS_DEMO=1 时构建「演示截图版」：内置虚构演示账号（见 DemoSeeder.kt）。
+    // 默认独立 applicationId；ZSTS_DEMO_SAME_ID=1 时沿用正式包名，便于 adb install -r 覆盖安装。
+    // 正式构建不受影响。
+    val demoMode = System.getenv("ZSTS_DEMO") == "1"
+    val demoSameId = System.getenv("ZSTS_DEMO_SAME_ID") == "1"
+
     defaultConfig {
-        applicationId = "com.tstc.zstangshi"
+        applicationId = if (demoMode && !demoSameId) "com.tstc.zstangshi.demo" else "com.tstc.zstangshi"
         minSdk = 31
         targetSdk = 37
         versionCode = appVersionCode
-        versionName = appVersionName
+        versionName = if (demoMode && !demoSameId) "$appVersionName-demo" else appVersionName
+        buildConfigField("boolean", "DEMO_MODE", demoMode.toString())
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     signingConfigs {

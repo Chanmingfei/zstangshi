@@ -9,7 +9,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.itos.coui.button.Button
 import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.checkbox.Checkbox
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.icon.Icon
@@ -735,23 +735,7 @@ private fun ManagerRow(
         },
         trailing = {
             if (selecting) {
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (checked) {
-                                Modifier.background(scheme.accent)
-                            } else {
-                                Modifier.border(1.5.dp, scheme.outlineVariant, CircleShape)
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (checked) {
-                        Text(text = "✓", kind = CouiTextKind.Chip, color = scheme.onAccent)
-                    }
-                }
+                Checkbox(checked = checked)
             } else {
                 Icon(
                     imageVector = CouiIcons.Filled.Next,

@@ -582,9 +582,10 @@ class JwClient {
             val sb = StringBuilder()
             for ((key, value) in form.entries) {
                 if (sb.length > 0) sb.append('&')
-                sb.append(URLEncoder.encode(key, StandardCharsets.UTF_8))
+                // 用 String 字符集重载（Java 1.4 起就有）：JDK 10 才加的 Charset 重载在鸿蒙 core-oj 上缺方法
+                sb.append(URLEncoder.encode(key, "UTF-8"))
                 sb.append('=')
-                sb.append(URLEncoder.encode(value, StandardCharsets.UTF_8))
+                sb.append(URLEncoder.encode(value, "UTF-8"))
             }
             return sb.toString()
         }

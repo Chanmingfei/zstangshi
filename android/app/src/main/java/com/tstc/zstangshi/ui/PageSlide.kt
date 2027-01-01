@@ -336,12 +336,16 @@ class PageSlide(a: Activity, pageColor: Int) {
          * 再往下用 LAYOUT_FULLSCREEN / LAYOUT_HIDE_NAVIGATION 两套老 flag 等效实现。
          */
         private fun fullBleed(win: Window) {
-            if (Build.VERSION.SDK_INT >= 30) {
-                win.setDecorFitsSystemWindows(false)
-            } else {
-                win.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                        or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+            try {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    win.setDecorFitsSystemWindows(false)
+                } else {
+                    win.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+                }
+            } catch (_: Throwable) {
+                // 鸿蒙兼容层窗口接口异常时保留系统默认窗口布局，页面仍可正常显示
             }
         }
 

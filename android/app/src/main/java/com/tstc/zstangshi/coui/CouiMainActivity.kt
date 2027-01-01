@@ -1,5 +1,6 @@
 package com.tstc.zstangshi.coui
 
+import com.tstc.zstangshi.ui.safeEnableEdgeToEdge
 import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.res.Configuration
@@ -14,7 +15,6 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
@@ -89,7 +89,7 @@ class CouiMainActivity : ComponentActivity() {
             overridePendingTransition(0, 0)
             return
         }
-        enableEdgeToEdge()
+        safeEnableEdgeToEdge()
 
         val density = resources.displayMetrics.density
         val root = FrameLayout(this)
@@ -161,9 +161,21 @@ class CouiMainActivity : ComponentActivity() {
         capsule.setBackdropSource(compose)
 
         root.setOnApplyWindowInsetsListener { _, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars())
-            navBottomInset = bars.bottom
-            navLeftInset = bars.left
+            // 鸿蒙兼容层上 WindowInsets.Type 可能不存在（NoClassDefFoundError），
+            // 先试新接口，失败退回已废弃的旧字段，保证底栏 / 侧栏避让仍然生效。
+            try {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                navBottomInset = bars.bottom
+                navLeftInset = bars.left
+            } catch (_: Throwable) {
+                try {
+                    @Suppress("DEPRECATION")
+                    navBottomInset = insets.systemWindowInsetBottom
+                    @Suppress("DEPRECATION")
+                    navLeftInset = insets.systemWindowInsetLeft
+                } catch (_: Throwable) {
+                }
+            }
             applyDockLayout()
             insets
         }

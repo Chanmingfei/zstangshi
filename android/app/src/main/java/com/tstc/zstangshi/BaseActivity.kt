@@ -52,29 +52,33 @@ open class BaseActivity : Activity() {
 
     /** 窗口级颜色不会随 theme.applyStyle 自动刷新：状态栏、导航栏、图标明暗要手动同步。 */
     private fun syncWindowColors() {
-        val w = window
-        val flags = w.attributes.flags
-        val translucent = flags and WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS != 0
-        val bg = ThemeColors.color(this, R.color.bg_page)
-        if (!translucent) {
-            if (w.statusBarColor != Color.TRANSPARENT) w.statusBarColor = bg
-            if (w.navigationBarColor != Color.TRANSPARENT) w.navigationBarColor = bg
-            val light = !ThemeColors.isNight(this)
-            // Sheet.syncSystemBars 会读宿主 decorView 的 systemUiVisibility，
-            // 所以两种 API 都同步写一遍，避免弹层期间状态栏图标反色。
-            if (Build.VERSION.SDK_INT >= 23) {
-                val v = w.decorView.systemUiVisibility
-                w.decorView.systemUiVisibility = if (light)
-                    v or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                else
-                    v and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        try {
+            val w = window
+            val flags = w.attributes.flags
+            val translucent = flags and WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS != 0
+            val bg = ThemeColors.color(this, R.color.bg_page)
+            if (!translucent) {
+                if (w.statusBarColor != Color.TRANSPARENT) w.statusBarColor = bg
+                if (w.navigationBarColor != Color.TRANSPARENT) w.navigationBarColor = bg
+                val light = !ThemeColors.isNight(this)
+                // Sheet.syncSystemBars 会读宿主 decorView 的 systemUiVisibility，
+                // 所以两种 API 都同步写一遍，避免弹层期间状态栏图标反色。
+                if (Build.VERSION.SDK_INT >= 23) {
+                    val v = w.decorView.systemUiVisibility
+                    w.decorView.systemUiVisibility = if (light)
+                        v or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    else
+                        v and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+                }
+                if (Build.VERSION.SDK_INT >= 30) {
+                    w.insetsController?.setSystemBarsAppearance(
+                        if (light) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    )
+                }
             }
-            if (Build.VERSION.SDK_INT >= 30) {
-                w.insetsController?.setSystemBarsAppearance(
-                    if (light) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                )
-            }
+        } catch (_: Throwable) {
+            // 鸿蒙兼容层窗口 API 缺失时不阻断启动 / 换肤
         }
     }
 

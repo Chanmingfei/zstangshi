@@ -11,6 +11,14 @@ val versionProps = Properties().apply {
 val appVersionCode = versionProps.getProperty("versionCode").trim().toInt()
 val appVersionName = versionProps.getProperty("versionName").trim()
 
+// 鸿蒙专版独立版本号（versionCode 沿用鸿蒙渠道自己的递增序列，versionName 带 -harmony 后缀）。
+// 自动更新按 versionName 里的 -harmony / release tag 的 harmony- 前缀分通道，两版互不串包。
+val harmonyVersionProps = Properties().apply {
+    rootProject.file("harmony-version.properties").inputStream().use { load(it) }
+}
+val harmonyVersionCode = harmonyVersionProps.getProperty("versionCode").trim().toInt()
+val harmonyVersionName = harmonyVersionProps.getProperty("versionName").trim()
+
 android {
     namespace = "com.tstc.zstangshi"
     compileSdk {
@@ -32,6 +40,22 @@ android {
         buildConfigField("boolean", "DEMO_MODE", demoMode.toString())
     }
 
+    // 双版本渠道：standard = 普通安卓标准版（com.tstc.zstangshi，zsts keystore）
+    //            harmony  = 鸿蒙专版（同包名、鸿蒙专用签名、应用名「掌上唐师·鸿蒙版」、独立版本号）
+    flavorDimensions += "edition"
+    productFlavors {
+        create("standard") {
+            dimension = "edition"
+            buildConfigField("boolean", "HARMONY", "false")
+        }
+        create("harmony") {
+            dimension = "edition"
+            versionCode = harmonyVersionCode
+            versionName = harmonyVersionName
+            buildConfigField("boolean", "HARMONY", "true")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -40,6 +64,12 @@ android {
     signingConfigs {
         create("zsts") {
             storeFile = rootProject.file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androidkey"
+            keyPassword = "android"
+        }
+        create("harmony") {
+            storeFile = rootProject.file("keystore/harmony.keystore")
             storePassword = "android"
             keyAlias = "androidkey"
             keyPassword = "android"
@@ -64,6 +94,14 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        if (variant.flavorName == "harmony") {
+            variant.signingConfig?.setConfig(android.signingConfigs.getByName("harmony"))
         }
     }
 }

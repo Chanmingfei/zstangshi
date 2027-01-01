@@ -62,11 +62,16 @@ class TodayWidget : AppWidgetProvider() {
         /** 全量重画 + 重排下一个闹钟。App 里同步完课表、改过开学日期都要调它。 */
         @JvmStatic
         fun refreshAll(c: Context) {
-            val mgr = AppWidgetManager.getInstance(c) ?: return
-            val cn = ComponentName(c, TodayWidget::class.java)
-            val ids = mgr.getAppWidgetIds(cn)
-            if (ids == null || ids.isEmpty()) return
-            render(c, mgr, ids)
+            // 鸿蒙兼容层可能没有 AppWidgetManager（NoClassDefFoundError 是 Error，不是 Exception）：
+            // 小组件刷新失败绝不能影响登录、同步、保存课表这些主流程。
+            try {
+                val mgr = AppWidgetManager.getInstance(c) ?: return
+                val cn = ComponentName(c, TodayWidget::class.java)
+                val ids = mgr.getAppWidgetIds(cn)
+                if (ids == null || ids.isEmpty()) return
+                render(c, mgr, ids)
+            } catch (_: Throwable) {
+            }
         }
 
         internal fun render(c: Context, mgr: AppWidgetManager, ids: IntArray?) {

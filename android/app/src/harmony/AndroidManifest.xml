@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 鸿蒙专版：安装全局崩溃兜底（CrashGuard）的 Application，标准版使用系统默认 Application -->
+    <application android:name="com.tstc.zstangshi.harmony.ZstsApp" />
+</manifest>

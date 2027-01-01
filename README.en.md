@@ -42,7 +42,7 @@
 > packed into a **33.3 MB** APK. Since v5 the UI is built with **COUI-Kit (Jetpack Compose)**
 > and `android/` uses a Gradle build chain; the old View pages moved to [`old/`](old/) and are no longer maintained.
 >
-> **Current**: Standard **v5.0.3** (132) · HarmonyOS **v4.1.16-harmony** (77).
+> **Current**: Standard **v5.0.4** (133) · HarmonyOS **v5.0.4-harmony** (78).
 > v5 rewrites Home / Timetable / Grades / GPA / Calendar / Campus card / Live bus / Profile / Course selection / Class timetable / Timetable settings in **COUI (Compose)**: collapsing top app bar, grouped cards, capsule glass dock, pull-to-refresh, blurred-glass dialogs and bottom sheets.
 > New: **Course selection** (chosen / all courses tabs, enroll and drop against the Zhengfang jwglxt endpoints), **Class timetable** (year-term + grade/department/major/class cascade wheel pickers → class list → weekly grid, overwrite/merge import into my timetable), standalone **GPA** and **timetable settings** pages; the seven accent palettes and light/dark/system theme switch are kept.
 > This is a **non-commercial learning project**; third-party components and icons (COUI-Kit, ColorOS-style icons, Lucide) are credited in [`docs/legal/用户协议.md`](docs/legal/用户协议.md) §5.4.
@@ -70,8 +70,8 @@ Pick the package that matches your OS.
 
 | Your device | Download | How to verify |
 | --- | --- | --- |
-| **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
-| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.3)**<br>`zstangshi-v5.0.3.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
+| **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v5.0.4)**<br>`zstangshi-harmony-5.0.4.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
+| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.4)**<br>`zstangshi-v5.0.4.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
 
 The latest builds are always at <https://github.com/Chanmingfei/zstangshi/releases/latest>.
 
@@ -80,22 +80,26 @@ an "Android version" (or MIUI / ColorOS / OriginOS / One UI) means the standard 
 
 ### What differs
 
-Feature parity, independent implementations. Since 4.1.0 the HarmonyOS build evolves separately,
-because the HarmonyOS compatibility layer has a different capability surface.
+One v5 codebase, two build flavors. Both builds ship from `android/` via the `standard` / `harmony`
+product flavors (separate signing key, version numbers and update channels). HarmonyOS-specific code
+(Live View adaptation, global crash guard, compatibility fallbacks) lives in the `harmony` flavor and
+`HarmonyLive` / `CrashGuard`; the standard build does not install the global crash handler.
 
 | | Standard | HarmonyOS |
 | --- | --- | --- |
 | Features | all | all |
-| Version | 5.0.3 (132) | 4.1.16-harmony (77) |
+| Version | 5.0.4 (133) | 5.0.4-harmony (78) |
 | Launcher name | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
-| Live Updates | Android 16 protocol | **protocol + persistent-countdown fallback** |
-| HarmonyOS login crash | present | fixed |
-| Source | [`android/`](android/) | [`harmony-android/`](harmony-android/) |
-| Size | 33.3 MiB | 2.40 MiB |
+| Live Updates | Android 16 protocol | **Live View protocol + persistent-countdown fallback** |
+| HarmonyOS compat | best-effort guards | **global crash guard + Live View two-tier fallback** |
+| Source | [`android/`](android/) (`standard` flavor) | [`android/`](android/) (`harmony` flavor); `harmony-android/` archives the v4 build chain |
+| Size | 33.3 MiB | 33.3 MiB |
+| Auto-update | only `vX.Y.Z` releases | only `harmony-vX.Y.Z` releases (harmony APK asset) |
 
 > **⚠️ The two builds share a package name but not a signature**, so they cannot overwrite each other.
-> Uninstall the old one first — that also clears the local timetable and login state.
+> Uninstall the standard build first — that also clears the local timetable and login state.
+> Users on the HarmonyOS v4 build (`harmony-v4.1.16`) can install v5.0.4 over it directly (same key).
 
 > **Downloads from mainland China often time out on GitHub attachments — use the Gitee mirror:**
 > [gitee.com/mingfei123/zstangshi/releases](https://gitee.com/mingfei123/zstangshi/releases)
@@ -104,14 +108,15 @@ because the HarmonyOS compatibility layer has a different capability surface.
 Verify the download (optional):
 
 ```bash
-sha256sum zstangshi-v5.0.3.apk          # macOS / Linux
-certutil -hashfile zstangshi-v5.0.3.apk SHA256   # Windows
+sha256sum zstangshi-v5.0.4.apk zstangshi-harmony-5.0.4.apk   # macOS / Linux
+certutil -hashfile zstangshi-v5.0.4.apk SHA256          # Windows (standard)
+certutil -hashfile zstangshi-harmony-5.0.4.apk SHA256  # Windows (HarmonyOS)
 ```
 
 | Package | Size | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v5.0.3.apk` | 34,873,314 B | `7e37c186…63450ff2` |
-| `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
+| `zstangshi-v5.0.4.apk` | 34,889,757 B | `b6618514…fea0728f` |
+| `zstangshi-harmony-5.0.4.apk` | 34,889,797 B | `a3a0105c…51a6dda8` |
 
 ---
 
@@ -219,10 +224,10 @@ Chinese README section **「课程实况窗的实现」** — the code is langua
 │   │   └── widget/             Home-screen widget
 │   ├── build.sh                aapt2 + kotlinc + d8 + apksigner → APK
 │   ├── typecheck.sh            Type check only
-│   ├── version.properties      single source of truth for version
+│   ├── version.properties      standard version (harmony: harmony-version.properties)
 │   └── README.md               build, layout and implementation notes
 │
-├── harmony-android/   ★ HarmonyOS build (Live View adaptation, compatibility hardening)
+├── harmony-android/   archived v4 build chain (v5+ HarmonyOS build comes from android/ harmony flavor)
 ├── docs/              Screenshots, policy docs, release process and release-notes archive
 ├── tools/             Maintenance scripts (Gitee release sync, legal asset builder)
 └── old/               Archived legacy v2 (H5 frontend + WebView shell, old tooling & docs)
@@ -270,17 +275,18 @@ Downside: every widget is hand-drawn — hence those 6,664 lines in `ui/` (theme
 Requires **JDK 25**, **Android SDK** (`compileSdk 37` / `minSdk 31`) and **Kotlin 2.4.20** (Gradle 9.6 downloads it).
 
 ```bash
-# Standard build
-bash android/typecheck.sh
-bash android/build.sh         # → android/build/app-debug.apk
+# Standard + HarmonyOS builds (v5 Gradle chain, one codebase, two flavors)
+bash android/typecheck.sh                      # Kotlin compile check (both flavors)
+bash android/build.sh                         # both APKs
+bash android/build.sh standard                # → android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+bash android/build.sh harmony                 # → android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk
 
-# HarmonyOS build
+# HarmonyOS v4 legacy chain (archived)
 cd harmony-android
 bash native/build.sh
-node scripts/check-java-api.js native/build/dex/classes.dex   # scan for Java 9+ APIs
 ```
 
-Version numbers are maintained in one place: `android/version.properties`.
+Version numbers live in `android/version.properties` (standard) and `android/harmony-version.properties` (HarmonyOS).
 
 Legacy v2 (archived under `old/`) still runs:
 
@@ -311,7 +317,7 @@ Useful if you build a similar campus app. Constants live at the top of
 
 1. `jw/JwClient.kt` → `HOST` for your academic system.
 2. `res/values/strings.xml` → app name and university name.
-3. `android/version.properties`, launcher icon, login-page crest.
+3. `android/version.properties` (and `android/harmony-version.properties`), launcher icon, login-page crest.
 4. `data/AcademicCalendar.kt` → term start, exam weeks, holidays.
 
 If your school also runs Zhengfang, the field names (`kcmc`, `xqj`, `jcor`, `zcd`) and login flow apply unchanged.
@@ -351,7 +357,7 @@ City ids are listed at `https://web.chelaile.net.cn/wwd/ncitylist`.
 - [docs/legal/隐私政策.md](docs/legal/隐私政策.md) — Privacy Policy (Chinese)
 - [CHANGELOG.md](CHANGELOG.md) — full per-version history
 - [android/README.md](android/README.md) — standard build internals, hand-drawn widgets and theme system
-- [harmony-android/README.md](harmony-android/README.md) — HarmonyOS compatibility work
+- [harmony-android/README.md](harmony-android/README.md) — HarmonyOS v4 legacy build chain (v5+ ships from `android/` harmony flavor)
 - [docs/release-notes/](docs/release-notes/) — archived release notes
 - [docs/RELEASE.md](docs/RELEASE.md) — release flow: auto-sync to Gitee after GitHub release
 - [docs/remote-api-map.md](docs/remote-api-map.md) — measured academic-system API notes

@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 # 只做 Kotlin 编译检查（不打包），改完代码先跑这个。
-# 用法：bash android/typecheck.sh
+# 用法：bash android/typecheck.sh [standard|harmony|all]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT/android"
+
+FLAVOR="${1:-all}"
+case "$FLAVOR" in
+  standard) TASKS=(":app:compileStandardDebugKotlin") ;;
+  harmony)  TASKS=(":app:compileHarmonyDebugKotlin") ;;
+  all)      TASKS=(":app:compileStandardDebugKotlin" ":app:compileHarmonyDebugKotlin") ;;
+  *) echo "用法：bash android/typecheck.sh [standard|harmony|all]"; exit 1 ;;
+esac
 
 if [ -z "${JAVA_HOME:-}" ]; then
   for d in "C:/Program Files/Zulu/zulu-25" "/c/Program Files/Zulu/zulu-25"; do
@@ -20,4 +28,4 @@ if [ -n "$PROXY" ]; then
   export GRADLE_OPTS="${GRADLE_OPTS:-} -Dhttps.proxyHost=$ph -Dhttps.proxyPort=$pp -Dhttp.proxyHost=$ph -Dhttp.proxyPort=$pp"
 fi
 
-sh ./gradlew :app:compileDebugKotlin --console=plain "$@"
+sh ./gradlew "${TASKS[@]}" --console=plain

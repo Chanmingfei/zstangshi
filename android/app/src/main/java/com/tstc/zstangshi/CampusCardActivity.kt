@@ -1,10 +1,10 @@
 package com.tstc.zstangshi
 
+import com.tstc.zstangshi.ui.safeEnableEdgeToEdge
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.graphics.toArgb
 import com.tstc.zstangshi.coui.CouiAppState
 import com.tstc.zstangshi.coui.CouiCampusCardController
@@ -30,7 +30,7 @@ class CampusCardActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        safeEnableEdgeToEdge()
         val state = CouiAppState(Store(applicationContext))
         controller = CouiCampusCardController(this, Store(applicationContext))
         setContent {

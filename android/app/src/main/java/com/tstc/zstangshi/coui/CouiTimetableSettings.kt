@@ -1,5 +1,6 @@
 package com.tstc.zstangshi.coui
 
+import com.tstc.zstangshi.ui.safeEnableEdgeToEdge
 import android.app.Activity
 import android.content.Intent
 import android.content.res.Configuration
@@ -7,7 +8,6 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -110,7 +110,7 @@ class CouiTimetableSettingsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        safeEnableEdgeToEdge()
         val state = CouiAppState(Store(applicationContext))
         val mode = intent?.getStringExtra(EXTRA_MODE) ?: MODE_MANAGER
         setContent {

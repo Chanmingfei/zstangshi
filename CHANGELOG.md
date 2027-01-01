@@ -1,12 +1,25 @@
 # 掌上唐师 更新日志
 
 > **对比基线**：v2.0.1（versionCode 15）· 2.x 最后一个版本
-> **当前版本**：标准版 v5.0.3（versionCode 132）/ 鸿蒙专版 v4.1.16-harmony（versionCode 77）· **2027-01-01 发布**
-> **上一个版本**：标准版 v5.0.2（131）· 鸿蒙专版不变（v4.1.16-harmony / 77）
+> **当前版本**：标准版 v5.0.4（versionCode 133）/ 鸿蒙专版 v5.0.4-harmony（versionCode 78）· **2027-01-01 发布**
+> **上一个版本**：标准版 v5.0.3（132）· 鸿蒙专版 v4.1.16-harmony（77）
 >
 > **发布状态说明**：v4.0.0 的各轮修补先在真机上逐条实测，全部通过后才发布。
 > 下方各条修补日志里出现的「测试版 / 未发布 / 未推 GitHub」，是当时那一轮的真实状态，
 > 保留原样作为时间线记录，不代表最终发布状态。
+
+---
+
+## v5.0.4 · 全量代码审查加固 + 鸿蒙专版并入 v5（标准版 versionCode 133 / 鸿蒙版 78）· 2027-01-01 发布
+
+**稳定性与双版本版本：建议所有 v5.0.3 用户更新；鸿蒙用户可从 `harmony-v4.1.16` 直接覆盖到 `harmony-v5.0.4`。**
+
+- **双版本同源（standard / harmony）**：`app/build.gradle.kts` 新增 `edition` 维度。`standard` = 普通安卓标准版（5.0.4 / 133，桌面名「掌上唐师」）；`harmony` = 鸿蒙专版（5.0.4-harmony / 78，桌面名「掌上唐师·鸿蒙版」、独立签名 `keystore/harmony.keystore` 与 v4 鸿蒙同源、独立版本文件 `harmony-version.properties`、`ZstsApp` 挂全局崩溃兜底 `CrashGuard`、`BuildConfig.HARMONY` 控制 UI 差异）。两版同包名不同签名，不能互相覆盖；自动更新按 `versionName` 是否含 `-harmony` 分通道，只接受本通道 tag 且鸿蒙通道要求附件名含 `harmony`。
+- **鸿蒙实况窗适配**：新增/移植 `HarmonyLive`（`MODE_LIVE` 协议直连 / `MODE_PERSISTENT` 常驻通知 + 系统计时器等效实况窗 / `MODE_NONE`）。「我的 → 课程实况窗」显示「显示形态」与说明文案，仅实况协议可用时才出现「实况窗权限」行；鸿蒙版通知额外 `setVisibility(PUBLIC)` + `setLocalOnly(true)`（锁屏可见、不跨设备同步）；鸿蒙通道下载文件名改为 `zstangshi-harmony-<ver>.apk`。
+- **兼容层异常兜底（全部 catch `Throwable`）**：11 个 Activity 的 `enableEdgeToEdge()` 统一走 `safeEnableEdgeToEdge()`；`BaseActivity` 窗口配色与系统栏图标、`BusActivity` insets、`CouiApp` 系统栏控制器、`CouiMainActivity` / `WebViewActivity` 的 `WindowInsets.Type` 取 insets、`PageSlide` 全屏窗口标志在接口缺失时退回旧接口或系统默认布局。
+- **教务表单编码兼容**：`JwClient.encodeForm` 改用 `URLEncoder.encode(String, "UTF-8")`（Java 1.4 重载），避免鸿蒙 core-oj 缺 Java 10 `Charset` 重载导致登录 / 提交 `NoSuchMethodError`。
+- **通知与更新健壮性**：`FocusController.reconcile` 的 `activeNotifications` 查询、通知开关 / 渠道查询分别兜底，单点异常不再阻断通知发布；`TodayWidget.refreshAll`、`CouiMine.pinWidget`、`AutoCheck` 网络检测与 `Updater` 的 `DownloadManager` 调用统一改为 catch `Throwable`。
+- **构建脚本**：`android/build.sh` / `typecheck.sh` 支持 `standard | harmony | all`（默认 all），产物分别为 `apk/standard/debug/app-standard-debug.apk` 与 `apk/harmony/debug/app-harmony-debug.apk`；`harmony-android/` 保留为 v4 旧构建链归档。
 
 ---
 

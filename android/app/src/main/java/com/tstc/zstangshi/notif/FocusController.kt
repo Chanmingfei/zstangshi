@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.tstc.zstangshi.BuildConfig
 import com.tstc.zstangshi.data.Store
 import org.json.JSONObject
 
@@ -51,8 +52,14 @@ class FocusController(private val ctx: Context) {
             prefs(ctx).edit().putInt(KEY_LEAD, if (LEAD_OPTIONS.contains(minutes)) minutes else DEFAULT_LEAD).apply()
         }
 
-        /** 系统是否具备实况通知能力（API 36+）。 */
-        fun liveSupported(): Boolean = Api36.supported()
+        /**
+         * 系统是否具备课程焦点呈现能力。
+         *   - 标准版：Android 16（API 36+）的实况通知；
+         *   - 鸿蒙版：鸿蒙实况窗协议（API 36+）或「常驻通知 + 系统计时器」等效呈现，
+         *     只要通知能发出去就算可用（判定见 [HarmonyLive]）。
+         */
+        fun liveSupported(ctx: Context): Boolean =
+            if (BuildConfig.HARMONY) HarmonyLive.canShow(ctx) else Api36.supported()
 
         fun leadLabel(minutes: Int): String = if (minutes <= 0) "上课时" else "提前 $minutes 分钟"
     }
@@ -64,7 +71,7 @@ class FocusController(private val ctx: Context) {
     // ---------- 开关 / 设置 ----------
 
     fun setEnabled(on: Boolean): Boolean {
-        if (on && !Api36.supported()) return false
+        if (on && !liveSupported(ctx)) return false
         setEnabled(ctx, on)
         if (on) FocusNotification.ensureChannel(ctx)
         reconcile()
@@ -105,7 +112,13 @@ class FocusController(private val ctx: Context) {
             }
 
             // 取消已不需要的（换课、划掉、过期）
-            for (a in nm.activeNotifications) {
+            // 精简 ROM 上 activeNotifications 可能抛异常：拿不到列表就当没有，不能因此挡住后面的发布
+            val active = try {
+                nm.activeNotifications
+            } catch (t: Throwable) {
+                emptyArray()
+            }
+            for (a in active) {
                 if (a.id != FocusNotification.NOTIFY_ID) continue
                 val key = a.notification.extras.getString(FocusNotification.EXTRA_KEY)
                 if (key == null || !desired.containsKey(key)) {
@@ -179,7 +192,7 @@ class FocusController(private val ctx: Context) {
      */
     fun preview(phase: FocusPlan.Phase = FocusPlan.Phase.IN_CLASS): Boolean {
         return try {
-            if (!Api36.supported()) return false
+            if (!liveSupported(ctx)) return false
             FocusNotification.ensureChannel(ctx)
             val now = System.currentTimeMillis()
             val r = FocusPlan.Reminder()
@@ -212,15 +225,29 @@ class FocusController(private val ctx: Context) {
 
     fun notificationsAllowed(): Boolean {
         val manager = nm ?: return false
-        if (Build.VERSION.SDK_INT >= 24 && !manager.areNotificationsEnabled()) return false
-        if (Build.VERSION.SDK_INT >= 26) {
-            val ch = manager.getNotificationChannel(FocusNotification.CHANNEL_ID)
-            if (ch != null && ch.importance == NotificationManager.IMPORTANCE_NONE) return false
+        return try {
+            if (Build.VERSION.SDK_INT >= 24 && !manager.areNotificationsEnabled()) return false
+            if (Build.VERSION.SDK_INT >= 26) {
+                val ch = manager.getNotificationChannel(FocusNotification.CHANNEL_ID)
+                if (ch != null && ch.importance == NotificationManager.IMPORTANCE_NONE) return false
+            }
+            true
+        } catch (t: Throwable) {
+            // 精简 ROM 没有这些查询接口：按可用处理，真发不出去时 notify 也会被下面各自的 try 兜住
+            true
         }
-        return true
     }
 
-    fun canPostPromoted(): Boolean = Api36.canPostPromoted(ctx)
+    /**
+     * 焦点通知权限（AppOp）。
+     *
+     * 只有实况协议可用的系统才有这个开关；鸿蒙常驻形态下系统里根本没有入口，
+     * 一律视为「不需要」—— 否则设置页会永远提示未允许，用户却找不到地方开。
+     */
+    fun canPostPromoted(): Boolean {
+        if (BuildConfig.HARMONY && HarmonyLive.mode(ctx) != HarmonyLive.MODE_LIVE) return true
+        return Api36.canPostPromoted(ctx)
+    }
 
     /** 普通通知权限是否已授予（Android 13+ 运行时权限）。 */
     fun notifyPermissionOk(): Boolean = Api36.notificationsPermissionGranted(ctx)

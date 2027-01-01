@@ -1,5 +1,6 @@
 package com.tstc.zstangshi
 
+import com.tstc.zstangshi.ui.safeEnableEdgeToEdge
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -28,7 +29,6 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -145,7 +145,7 @@ class WebViewActivity : ComponentActivity() {
         xuegong = intent?.getBooleanExtra(EXTRA_XUEGONG, false) == true
         if (xuegong) xgStore = Store(this)
 
-        enableEdgeToEdge()
+        safeEnableEdgeToEdge()
         val state = CouiAppState(Store(applicationContext))
         val scheme = currentScheme(state)
         val pageBg = scheme.background.toArgb()
@@ -456,9 +456,18 @@ class WebViewActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener { v, insets ->
                 // 顶栏 Compose 自己吃状态栏高度，这里只让底部避开导航栏和输入法
-                val bars: Insets = insets.getInsets(WindowInsets.Type.systemBars())
-                val ime: Insets = insets.getInsets(WindowInsets.Type.ime())
-                v.setPadding(0, 0, 0, Math.max(bars.bottom, ime.bottom))
+                try {
+                    val bars: Insets = insets.getInsets(WindowInsets.Type.systemBars())
+                    val ime: Insets = insets.getInsets(WindowInsets.Type.ime())
+                    v.setPadding(0, 0, 0, Math.max(bars.bottom, ime.bottom))
+                } catch (_: Throwable) {
+                    // 鸿蒙兼容层可能没有 WindowInsets.Type：退回旧接口只避让底部导航栏
+                    try {
+                        @Suppress("DEPRECATION")
+                        v.setPadding(0, 0, 0, insets.systemWindowInsetBottom)
+                    } catch (_: Throwable) {
+                    }
+                }
                 insets
             }
         } else {

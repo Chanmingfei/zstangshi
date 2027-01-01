@@ -5,16 +5,19 @@
   <img src="../docs/assets/school-logo.png" width="104" alt="唐山师范学院校徽" />
 </picture>
 
-# 掌上唐师 · 标准版源码
+# 掌上唐师 · v5 源码（标准版 + 鸿蒙专版）
 
-**v5 起基于 COUI-Kit（Jetpack Compose）组件与动效方案 · Gradle 9 构建链 · 非商业学习项目**
+**v5 起基于 COUI-Kit（Jetpack Compose）组件与动效方案 · Gradle 9 构建链 · 同一源码分 standard / harmony 两个渠道 · 非商业学习项目**
 
 <p>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/Version-5.0.3-006874?style=flat" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-5.0.4-006874?style=flat" alt="Version" />
   </a>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/versionCode-132-006874?style=flat" alt="versionCode" />
+    <img src="https://img.shields.io/badge/versionCode-133-006874?style=flat" alt="versionCode" />
+  </a>
+  <a href="harmony-version.properties">
+    <img src="https://img.shields.io/badge/HarmonyOS-5.0.4--harmony%20%C2%B7%2078-CF0A2C?style=flat" alt="HarmonyOS" />
   </a>
   <a href="https://developer.android.com">
     <img src="https://img.shields.io/badge/Android-12%2B%20%C2%B7%20target%2037-3DDC84?style=flat&logo=android&logoColor=white" alt="Android" />
@@ -113,12 +116,16 @@
 ### v5 构建
 
 ```bash
-bash android/typecheck.sh    # 只做类型检查（Gradle :app:compileDebugKotlin）
-bash android/build.sh        # 出包：android/app/build/outputs/apk/debug/app-debug.apk
+bash android/typecheck.sh          # 只做类型检查（两个渠道；也可传 standard / harmony）
+bash android/build.sh              # 两个包都出（也可传 standard / harmony 只出其一）
+# 标准版 → android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+# 鸿蒙版 → android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk
 ```
 
 - 依赖 **JDK 25**（Gradle 9 / AGP 9 基线）、Android SDK Platform **37.2**、Build-Tools 36+；Gradle 由 wrapper 自动下载（已指向腾讯云镜像，可用 `GRADLE_USER_HOME` 自定义缓存目录）。
-- 签名沿用原 `CN=ZSTS` 密钥（`android/keystore/debug.keystore`，口令 `android`），可直接覆盖安装旧版。
+- 标准版签名沿用原 `CN=ZSTS` 密钥（`android/keystore/debug.keystore`，口令 `android`），可直接覆盖安装标准版旧版。
+- 鸿蒙版用独立签名 `android/keystore/harmony.keystore`（与鸿蒙专版 v4 同源，可直接覆盖 `harmony-v4.1.16`；与标准版包名相同但签名不同，不能互相覆盖）。
+- 渠道差异只由 `app/src/harmony/` 与 `BuildConfig.HARMONY` 控制：应用名「掌上唐师·鸿蒙版」、`ZstsApp`（全局崩溃兜底 `CrashGuard`）、焦点通知按 `HarmonyLive` 走实况窗 / 常驻倒计时双档。
 - 首次构建需要联网拉取 Gradle 与 Maven 依赖（google / mavenCentral），构建脚本会自动把 `HTTPS_PROXY` 透传给 Gradle。
 
 ---
@@ -139,16 +146,22 @@ bash android/build.sh        # 出包：android/app/build/outputs/apk/debug/app-
 需要 **JDK 25** + **Android SDK**（`platforms;android-37.2`、`build-tools;37.0.0`）。
 
 ```bash
-bash android/typecheck.sh    # 只做类型检查（Gradle :app:compileDebugKotlin）
-bash android/build.sh        # 一条命令出 APK（Gradle :app:assembleDebug）
+bash android/typecheck.sh    # 只做类型检查（默认两个渠道；:app:compileStandardDebugKotlin / :app:compileHarmonyDebugKotlin）
+bash android/build.sh        # 一条命令出两个包（:app:assembleStandardDebug / :app:assembleHarmonyDebug）
+bash android/build.sh standard   # 只出标准版
+bash android/build.sh harmony    # 只出鸿蒙版
 ```
 
-产物固定落在 `android/app/build/outputs/apk/debug/app-debug.apk`。
+产物路径：
+
+- 标准版：`android/app/build/outputs/apk/standard/debug/app-standard-debug.apk`
+- 鸿蒙版：`android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk`
 
 安装：
 
 ```bash
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+adb install -r android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk   # 仅鸿蒙设备；与标准版签名冲突，二选一
 # 或把 APK 拷到手机，允许「未知来源」后点开
 ```
 
@@ -166,38 +179,47 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
 ### 版本号
 
-只在一处维护 —— `android/version.properties`：
+分渠道维护两处：
 
 ```properties
-versionCode=132
-versionName=5.0.3
+# android/version.properties（标准版）
+versionCode=133
+versionName=5.0.4
+
+# android/harmony-version.properties（鸿蒙版）
+versionCode=78
+versionName=5.0.4-harmony
 ```
 
-Gradle 构建时会把两个值同时写进 manifest 与包信息。
+Gradle 构建时会把对应渠道的两个值写进 manifest 与包信息；`versionName` 含 `-harmony` 也是自动更新分通道的依据。
 
 ### 出包后自检
 
 ```bash
 BT=C:/Android/sdk/build-tools/37.0.0
-"$BT/apksigner.bat" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
-"$BT/aapt2.exe" dump badging android/app/build/outputs/apk/debug/app-debug.apk | head -2
+"$BT/apksigner.bat" verify --print-certs android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+"$BT/aapt2.exe" dump badging android/app/build/outputs/apk/standard/debug/app-standard-debug.apk | head -2
+"$BT/apksigner.bat" verify --print-certs android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk
+"$BT/aapt2.exe" dump badging android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk | head -2
 ```
 
 ---
 
 ## 📦 版本与包信息
 
-| 项 | 值 |
-| --- | --- |
-| 版本 | **5.0.3**（versionCode 132） |
-| 包名 | `com.tstc.zstangshi` |
-| 桌面名 | 掌上唐师 |
-| minSdk | 31（Android 12） |
-| targetSdk | 37（compileSdk 37.2） |
-| 界面栈 | Jetpack Compose 1.13 + COUI-Kit（`coui/`、`coui-icons/`）+ 旧 v4 View 页面过渡 |
-| 构建链 | Gradle 9.6.0 / AGP 9.4.1 / Kotlin 2.4.20 / JDK 25 |
-| 签名 | 沿用原 `CN=ZSTS` 密钥，可覆盖安装 v4；`android/keystore/debug.keystore` |
-| 权限 | `INTERNET`、`ACCESS_NETWORK_STATE`、一对定位权限、`REQUEST_INSTALL_PACKAGES` —— 定位只用于实时公交取一次附近站点（拒绝也能手动搜线路）；安装包权限只用于装更新 |
+| 项 | 标准版 | 鸿蒙版 |
+| --- | --- | --- |
+| 版本 | **5.0.4**（versionCode 133） | **5.0.4-harmony**（versionCode 78） |
+| 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（相同） |
+| 桌面名 | 掌上唐师 | 掌上唐师·鸿蒙版 |
+| 签名证书 SHA-256 | `5999bc84…cada11de` | `7845b946…f885b90`（与 v4 鸿蒙同源） |
+| 自动更新通道 | `vX.Y.Z` | `harmony-vX.Y.Z` |
+| minSdk | 31（Android 12） | 同左 |
+| targetSdk | 37（compileSdk 37.2） | 同左 |
+| 界面栈 | Jetpack Compose 1.13 + COUI-Kit（`coui/`、`coui-icons/`）+ 旧 v4 View 页面过渡 | 同左 |
+| 构建链 | Gradle 9.6.0 / AGP 9.4.1 / Kotlin 2.4.20 / JDK 25 | 同左 |
+| 签名文件 | `android/keystore/debug.keystore`（CN=ZSTS） | `android/keystore/harmony.keystore`（CN=ZSTS） |
+| 权限 | `INTERNET`、`ACCESS_NETWORK_STATE`、一对定位权限、`REQUEST_INSTALL_PACKAGES` —— 定位只用于实时公交取一次附近站点（拒绝也能手动搜线路）；安装包权限只用于装更新 | 同左 |
 
 ---
 
@@ -205,15 +227,19 @@ BT=C:/Android/sdk/build-tools/37.0.0
 
 ```text
 android/
-├── build.sh                     一条命令出 APK（Gradle 包装）
-├── typecheck.sh                 只做类型检查（Gradle 包装）
-├── version.properties           版本号唯一真源
+├── build.sh                     一条命令出 APK（Gradle 包装，支持 standard / harmony / all）
+├── typecheck.sh                 只做类型检查（Gradle 包装，支持 standard / harmony / all）
+├── version.properties           标准版版本号真源
+├── harmony-version.properties   鸿蒙版版本号真源
 ├── settings.gradle.kts / build.gradle.kts
 ├── coui/                        COUI-Kit 核心模块源码（MPL-2.0）
 ├── coui-icons/                  COUI-Kit 图标模块
 ├── third_party/coui/            COUI-Kit LICENSE / NOTICE / TRADEMARKS
-├── keystore/debug.keystore      签名密钥（CN=ZSTS）
-└── app/src/main/
+├── keystore/debug.keystore      标准版签名密钥（CN=ZSTS）
+├── keystore/harmony.keystore    鸿蒙版签名密钥（与鸿蒙专版 v4 同源）
+└── app/src/
+    ├── harmony/                 鸿蒙渠道覆盖层（AndroidManifest 挂 ZstsApp；strings 改桌面名）
+    └── main/
     ├── AndroidManifest.xml
     ├── java/com/tstc/zstangshi/
     │   ├── coui/                v5 Compose 入口：CouiMainActivity / CouiApp / CouiCalendar / 主题桥接

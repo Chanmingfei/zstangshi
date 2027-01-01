@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import com.tstc.zstangshi.BuildConfig
 import com.tstc.zstangshi.coui.CouiMainActivity
 import com.tstc.zstangshi.R
 
@@ -41,7 +42,11 @@ object FocusNotification {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         val ch = NotificationChannel(CHANNEL_ID, "课程焦点通知", NotificationManager.IMPORTANCE_DEFAULT)
-        ch.description = "上课前、上课中与课间的课程倒计时，可显示在超级岛 / 灵动岛"
+        ch.description = if (BuildConfig.HARMONY && HarmonyLive.isHarmony()) {
+            "课程实况窗：课前、上课中与课间的倒计时（鸿蒙专版）"
+        } else {
+            "上课前、上课中与课间的课程倒计时，可显示在超级岛 / 灵动岛"
+        }
         ch.setSound(null, null)
         ch.enableVibration(false)
         ch.setShowBadge(false)
@@ -98,6 +103,12 @@ object FocusNotification {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setTimeoutAfter(Math.max(1000L, r.deadline - now))
+
+        if (BuildConfig.HARMONY) {
+            // 鸿蒙专版：常驻通知要能在锁屏显示（实况窗 / 常驻倒计时的等效形态），且不跨设备同步
+            builder.setVisibility(Notification.VISIBILITY_PUBLIC)
+            builder.setLocalOnly(true)
+        }
 
         if (upcoming) {
             // 关掉时间与计时器，胶囊才会退回「文本形态」显示 chip

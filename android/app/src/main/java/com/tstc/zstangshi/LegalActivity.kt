@@ -1,5 +1,6 @@
 package com.tstc.zstangshi
 
+import com.tstc.zstangshi.ui.safeEnableEdgeToEdge
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -7,7 +8,6 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,7 +58,7 @@ class LegalActivity : ComponentActivity() {
         val raw = if (terms) R.raw.legal_terms else R.raw.legal_privacy
         val pageTitle = if (terms) "用户协议" else "隐私政策"
 
-        enableEdgeToEdge()
+        safeEnableEdgeToEdge()
         val state = CouiAppState(Store(applicationContext))
         pageBg = currentScheme(state).background.toArgb()
 

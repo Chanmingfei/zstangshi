@@ -97,8 +97,8 @@ object AutoCheck {
             val n = cm.activeNetwork ?: return false
             val cap = cm.getNetworkCapabilities(n) ?: return false
             cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        } catch (e: Exception) {
-            // 拿不到网络状态时宁可查 —— 查失败本身是静默的，不会打扰用户
+        } catch (e: Throwable) {
+            // 拿不到网络状态（含兼容层缺 ConnectivityManager 类）时宁可查 —— 查失败本身是静默的，不会打扰用户
             true
         }
     }

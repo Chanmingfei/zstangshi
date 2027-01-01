@@ -208,10 +208,14 @@ fun CouiZstsTheme(state: CouiAppState, content: @Composable () -> Unit) {
     }
 
     SideEffect {
-        val window = (context as? Activity)?.window ?: return@SideEffect
-        val controller = WindowInsetsControllerCompat(window, view)
-        controller.isAppearanceLightStatusBars = !dark
-        controller.isAppearanceLightNavigationBars = !dark
+        try {
+            val window = (context as? Activity)?.window ?: return@SideEffect
+            val controller = WindowInsetsControllerCompat(window, view)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+        } catch (_: Throwable) {
+            // 鸿蒙兼容层不支持时忽略，避免整个主界面组合中断
+        }
     }
 
     CompositionLocalProvider(LocalCouiPaletteKey provides palette.key) {

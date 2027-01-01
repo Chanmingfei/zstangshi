@@ -95,6 +95,7 @@ import com.itos.coui.textfield.CouiTextFieldDefaults
 import com.itos.coui.textfield.UnderlinedTextField
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
+import com.tstc.zstangshi.BuildConfig
 import com.tstc.zstangshi.CampusCardActivity
 import com.tstc.zstangshi.LegalActivity
 import com.tstc.zstangshi.LoginActivity
@@ -112,6 +113,7 @@ import com.tstc.zstangshi.notif.Api36
 import com.tstc.zstangshi.notif.BathCodeNotification
 import com.tstc.zstangshi.notif.FocusController
 import com.tstc.zstangshi.notif.FocusPlan
+import com.tstc.zstangshi.notif.HarmonyLive
 import com.tstc.zstangshi.ui.ThemeColors
 import com.tstc.zstangshi.ui.TimetableBackup
 import com.tstc.zstangshi.wanxiao.WanxiaoClient
@@ -294,8 +296,11 @@ internal fun CouiMinePage(
         listOf(CouiSingleChoiceItem(0, "覆盖导入"), CouiSingleChoiceItem(1, "合并导入"))
     }
 
-    // ── 课程焦点通知 ──
-    val focusSupported = FocusController.liveSupported()
+    // ── 课程焦点通知（鸿蒙专版为「课程实况窗」） ──
+    val harmonyEdition = BuildConfig.HARMONY
+    val focusSupported = FocusController.liveSupported(ctx)
+    // 鸿蒙常驻倒计时形态没有「实况窗权限」这个开关，设置页不展示该行
+    val liveMode = !harmonyEdition || HarmonyLive.mode(ctx) == HarmonyLive.MODE_LIVE
     val fc = remember { FocusController(ctx) }
     var focusEnabled by remember { mutableStateOf(FocusController.isEnabled(ctx)) }
     var notifyOk by remember { mutableStateOf(focusSupported && fc.notifyPermissionOk()) }
@@ -553,7 +558,7 @@ internal fun CouiMinePage(
             if (!mgr.requestPinAppWidget(cn, null, null)) {
                 Toast.makeText(ctx, "请在桌面长按 → 小组件里添加「今日课程」", Toast.LENGTH_LONG).show()
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             Toast.makeText(ctx, "请在桌面长按 → 小组件里添加「今日课程」", Toast.LENGTH_LONG).show()
         }
     }
@@ -719,20 +724,42 @@ internal fun CouiMinePage(
             MineNavItem(title = "添加今日课程", value = "钉到桌面") { pinWidget() }
             Divider()
             MineNavItem(title = "刷新小组件") {
-                TodayWidget.refreshAll(ctx)
-                Toast.makeText(ctx, "已刷新", Toast.LENGTH_SHORT).show()
+                try {
+                    TodayWidget.refreshAll(ctx)
+                    Toast.makeText(ctx, "已刷新", Toast.LENGTH_SHORT).show()
+                } catch (_: Throwable) {
+                    Toast.makeText(ctx, "当前系统不支持桌面小组件刷新", Toast.LENGTH_SHORT).show()
+                }
             }
         }
 
-        // ── 课程焦点通知（超级岛 / 流体云） ──
+        // ── 课程焦点通知（超级岛 / 流体云；鸿蒙版为「课程实况窗」） ──
         if (!focusSupported) {
-            Group(title = "课程焦点通知") {
-                MineNavItem(title = "当前系统不支持", value = "需 Android 16+")
+            Group(title = if (harmonyEdition) "课程实况窗" else "课程焦点通知") {
+                if (harmonyEdition) {
+                    MineNavItem(title = "当前不可用", value = "请先允许通知")
+                } else {
+                    MineNavItem(title = "当前系统不支持", value = "需 Android 16+")
+                }
             }
         } else {
-            Group(title = "课程焦点通知") {
-                MineSwitchRow(title = "启用课程焦点通知", checked = focusEnabled) { onFocusToggle(it) }
+            Group(title = if (harmonyEdition) "课程实况窗" else "课程焦点通知") {
+                MineSwitchRow(
+                    title = if (harmonyEdition) "启用课程实况窗" else "启用课程焦点通知",
+                    checked = focusEnabled,
+                ) { onFocusToggle(it) }
                 Divider()
+                if (harmonyEdition) {
+                    // 鸿蒙兼容层不一定有实况协议：把当前「协议直连 / 常驻倒计时」写清楚，免得用户以为没生效
+                    MineNavItem(title = "显示形态", value = HarmonyLive.modeName(ctx))
+                    Text(
+                        text = HarmonyLive.modeHint(ctx),
+                        kind = CouiTextKind.GroupFooter,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp),
+                    )
+                    Divider()
+                }
                 MineNavItem(
                     title = "通知权限",
                     value = if (notifyOk) "已允许" else "未允许 · 去开启",
@@ -745,17 +772,19 @@ internal fun CouiMinePage(
                         permLauncher.launch(Api36.PERM_NOTIFICATIONS)
                     }
                 }
-                Divider()
-                MineNavItem(
-                    title = "焦点通知权限",
-                    value = if (promotedOk) "已允许" else "未允许 · 去开启",
-                    valueAccent = !promotedOk,
-                ) {
-                    if (promotedOk) {
-                        host?.let { Api36.openNotificationSettings(it, it.packageName) }
-                    } else {
-                        focusPending = true
-                        showPromotedGuide = true
+                if (liveMode) {
+                    Divider()
+                    MineNavItem(
+                        title = if (harmonyEdition) "实况窗权限" else "焦点通知权限",
+                        value = if (promotedOk) "已允许" else "未允许 · 去开启",
+                        valueAccent = !promotedOk,
+                    ) {
+                        if (promotedOk) {
+                            host?.let { Api36.openNotificationSettings(it, it.packageName) }
+                        } else {
+                            focusPending = true
+                            showPromotedGuide = true
+                        }
                     }
                 }
                 Divider()
@@ -787,6 +816,11 @@ internal fun CouiMinePage(
         // ── 关于 ──
         Group(title = "关于") {
             MineNavItem(title = "版本", value = versionName)
+            if (harmonyEdition) {
+                Divider()
+                // 与标准版明确区分（检查更新也各走各的通道）
+                MineNavItem(title = "版本类型", value = "鸿蒙专版 · HarmonyOS 适配")
+            }
             Divider()
             MineNavItem(
                 title = "检查更新",
@@ -984,8 +1018,12 @@ internal fun CouiMinePage(
     CouiZstsDialog(
         visible = showPromotedGuide,
         onDismissRequest = { showPromotedGuide = false },
-        title = "还要单独开「焦点通知」",
-        message = "焦点通知需在系统设置里单独打开。\n\n在通知设置页打开「实况通知」「流体云」或「焦点通知」，返回即生效。",
+        title = if (harmonyEdition) "还要单独开「实况窗权限」" else "还要单独开「焦点通知」",
+        message = if (harmonyEdition) {
+            "实况窗权限需在系统设置里单独打开。\n\n在通知设置页打开「实况通知」「流体云」或「实况窗」，返回即生效。"
+        } else {
+            "焦点通知需在系统设置里单独打开。\n\n在通知设置页打开「实况通知」「流体云」或「焦点通知」，返回即生效。"
+        },
         confirmAction = CouiDialogAction(
             text = "去开启",
             onClick = {
@@ -995,7 +1033,11 @@ internal fun CouiMinePage(
                     focusPending = false
                     Toast.makeText(
                         ctx,
-                        "请手动进入「设置 → 应用 → 掌上唐师 → 通知」打开实况通知 / 焦点通知",
+                        if (harmonyEdition) {
+                            "请手动进入「设置 → 应用 → 掌上唐师 → 通知」打开实况窗 / 实况通知"
+                        } else {
+                            "请手动进入「设置 → 应用 → 掌上唐师 → 通知」打开实况通知 / 焦点通知"
+                        },
                         Toast.LENGTH_LONG,
                     ).show()
                 } else {

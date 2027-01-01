@@ -358,7 +358,8 @@ object Updater {
                     if (f.name.endsWith(".apk", ignoreCase = true)) f.delete()
                 }
             }
-            val name = "zstangshi-" + r.version + ".apk"
+            val name = (if (r.tag.startsWith("harmony-", ignoreCase = true)) "zstangshi-harmony-"
+                        else "zstangshi-") + r.version + ".apk"
             val req = DownloadManager.Request(Uri.parse(url))
                 .setTitle("掌上唐师 " + r.version)
                 .setDescription("正在下载更新")
@@ -370,7 +371,7 @@ object Updater {
                 .setAllowedOverRoaming(false)
             val dm = a.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             return dm.enqueue(req)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             return -1L
         }
     }
@@ -390,7 +391,7 @@ object Updater {
             } finally {
                 c.close()
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             null
         }
     }
@@ -399,7 +400,7 @@ object Updater {
         try {
             val dm = a.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             dm.remove(id)
-        } catch (ignored: Exception) {
+        } catch (ignored: Throwable) {
         }
     }
 
@@ -408,7 +409,7 @@ object Updater {
         return try {
             val dm = a.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             dm.getUriForDownloadedFile(id)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             null
         }
     }

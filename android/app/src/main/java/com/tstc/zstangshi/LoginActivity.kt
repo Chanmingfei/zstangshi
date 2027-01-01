@@ -1,10 +1,10 @@
 package com.tstc.zstangshi
 
+import com.tstc.zstangshi.ui.safeEnableEdgeToEdge
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
@@ -47,7 +47,7 @@ class LoginActivity : ComponentActivity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        enableEdgeToEdge()
+        safeEnableEdgeToEdge()
         store = Store(this)
         returnMode = intent != null && intent.getBooleanExtra(EXTRA_RETURN, false)
         val initialMessage = intent?.getStringExtra(EXTRA_MESSAGE)

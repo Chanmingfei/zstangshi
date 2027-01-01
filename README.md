@@ -41,7 +41,7 @@
 > 把教务系统、学工系统和校门口的实时公交，装进一个 **33.3 MB** 的 APK（v5 起基于 Jetpack Compose）。
 > v5 起界面全面迁移到 **COUI-Kit（Jetpack Compose）** 组件与动效方案，`android/` 改为 Gradle 构建链；旧的 View 页面已归档到 [`old/`](old/) 不再随现行版本维护。
 >
-> **当前版本**：标准版 **v5.0.3**（132）· 鸿蒙专版 **v4.1.16-harmony**（77）·
+> **当前版本**：标准版 **v5.0.4**（133）· 鸿蒙专版 **v5.0.4-harmony**（78）·
 > v5 把首页 / 课表 / 成绩 / 学分绩点 / 校历 / 校园卡 / 实时公交 / 我的 / 自主选课 / 班级课表 / 课表管理 / 上课时间全部改用 **COUI（Compose）** 实现：COUI 折叠顶栏 + 分组卡片、胶囊底栏液态玻璃、下拉刷新、模糊玻璃弹窗与底部面板；
 > 新增**自主选课**（课池 / 已选两个 tab、选课与退选、按正方教务接口对接）、**班级课表**（学年学期 + 年级 / 院系 / 专业 / 班级四级级联滚轮筛选 → 班级列表 → 周课表，支持覆盖 / 合并导入到我的课表）、**学分绩点**独立页、**课表管理 / 上课时间**独立页；7 套主题配色与浅色 / 深色跟随系统继续保留。
 > 本项目为**非商业性学习用途**，第三方组件与图标（COUI-Kit · ColorOS 风格图标 · Lucide）来源说明见 [`docs/legal/用户协议.md`](docs/legal/用户协议.md) 第 5.4 条。
@@ -69,8 +69,8 @@
 
 | 你的设备 | 下载 | 认准这些标识 |
 | --- | --- | --- |
-| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.3)**<br>`zstangshi-v5.0.3.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
+| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v5.0.4)**<br>`zstangshi-harmony-5.0.4.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.4)**<br>`zstangshi-v5.0.4.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
 
 最新版永远在 <https://github.com/Chanmingfei/zstangshi/releases/latest>。
 
@@ -83,18 +83,19 @@
 
 ### 两个版本的区别
 
-**功能对齐，实现各自独立。** 鸿蒙专版从 4.1.0 起按鸿蒙的能力边界改造，允许与标准版分叉演进，避免互相牵制。
+**同一份 v5 源码，两个构建渠道。** 标准版与鸿蒙专版共用 `android/` 的 COUI 代码，通过 `standard` / `harmony` 两个 productFlavor 产出：独立签名、独立版本号、独立更新通道；鸿蒙专属代码（实况窗适配、全局崩溃兜底、兼容层保护）全部内聚在 `harmony` 渠道与 `HarmonyLive` / `CrashGuard` 中，标准版不挂全局异常兜底。
 
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 功能 | 全部 | 全部 |
-| 版本 | 5.0.3（132） | 4.1.16-harmony（77） |
+| 版本 | 5.0.4（133） | 5.0.4-harmony（78） |
 | 桌面名 | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（故意相同，保留课表与登录态） |
 | 课程实况窗 | Android 实况通知协议 | **实况窗协议 + 常驻倒计时双档降级** |
-| 鸿蒙登录兼容 | 会闪退 | 已修复 |
-| 源码 | [`android/`](android/) | [`harmony-android/`](harmony-android/) |
-| 体积 | 33.3 MiB（COUI/Compose） | 2.40 MiB |
+| 鸿蒙兼容 | 常规兜底（不挂全局异常捕获） | **全局崩溃兜底 `CrashGuard` + 实况窗双档降级** |
+| 源码 | [`android/`](android/)（`standard` 渠道） | [`android/`](android/)（`harmony` 渠道）；`harmony-android/` 为 v4 旧构建链归档 |
+| 体积 | 33.3 MiB（COUI/Compose） | 33.3 MiB（同一套 COUI/Compose） |
+| 自动更新 | 只发现 `vX.Y.Z` 渠道 | 只发现 `harmony-vX.Y.Z` 渠道（附件也必须是 harmony 包） |
 
 ### 安装
 
@@ -107,19 +108,21 @@
 > —— 两个仓库的 Release 内容一致，App 内「检查更新」也会优先走 Gitee。
 
 > **⚠️ 鸿蒙专版会与标准版签名冲突。** 两版包名相同、签名不同，系统会拒绝覆盖安装。
-> 先卸载旧版 → 装鸿蒙专版 → 重新登录一次。**卸载会清掉本地课表与登录态。**
+> 先卸载标准版 → 装鸿蒙专版 → 重新登录一次。**卸载会清掉本地课表与登录态。**
+> 已装鸿蒙专版 v4（`harmony-v4.1.16`）的用户可直接覆盖到 v5.0.4 鸿蒙版（同一鸿蒙签名，登录态与课表保留）。
 
 校验下载完整性（可选）：
 
 ```bash
-certutil -hashfile zstangshi-v5.0.3.apk SHA256   # Windows
-sha256sum zstangshi-v5.0.3.apk                   # macOS / Linux
+certutil -hashfile zstangshi-v5.0.4.apk SHA256          # Windows（标准版）
+certutil -hashfile zstangshi-harmony-5.0.4.apk SHA256  # Windows（鸿蒙版）
+sha256sum zstangshi-v5.0.4.apk zstangshi-harmony-5.0.4.apk  # macOS / Linux
 ```
 
 | 包 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v5.0.3.apk` | 34,873,314 B | `7e37c186…63450ff2` |
-| `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
+| `zstangshi-v5.0.4.apk` | 34,889,757 B | `b6618514…fea0728f` |
+| `zstangshi-harmony-5.0.4.apk` | 34,889,797 B | `a3a0105c…51a6dda8` |
 
 ---
 
@@ -240,10 +243,10 @@ sha256sum zstangshi-v5.0.3.apk                   # macOS / Linux
 │   │   └── LoginActivity / WebViewActivity / LegalActivity / BusActivity / CampusCardActivity
 │   ├── coui/  coui-icons/          COUI-Kit 组件库（Compose 主题 / 顶栏 / 卡片 / 弹层 / 滚轮 / 图标）
 │   ├── build.sh                    出 APK（Gradle assembleDebug）
-│   ├── version.properties          版本号唯一真源
+│   ├── version.properties          标准版版本号真源（鸿蒙版见 harmony-version.properties）
 │   └── README.md                   标准版构建、目录与踩坑
 │
-├── harmony-android/   ★ 鸿蒙专版（实况窗适配 + 兼容层加固，独立演进）
+├── harmony-android/   鸿蒙专版 v4 旧构建链归档（v5 起鸿蒙版由 android/ harmony 渠道产出）
 ├── docs/              截图素材、协议文档、发版流程、发布说明归档（release-notes/）
 ├── tools/             维护脚本（Gitee Release 同步、协议文档生成）
 └── old/               旧版归档：v2 H5 前端 + WebView 壳；v5-legacy-ui/ = v5 重写前的 View 页面
@@ -296,16 +299,19 @@ wanxiao/   3 文件   完美校园一卡通 / 约澡
 需要 **JDK 25** + **Android SDK**（`compileSdk 37` / `minSdk 31`）+ **Kotlin 2.4.20**（Gradle 9.6 会自己下载）。
 
 ```bash
-# 标准版（v5，Gradle 构建链）
-bash android/build.sh                         # → android/app/build/outputs/apk/debug/app-debug.apk
+# 标准版 + 鸿蒙版（v5，Gradle 构建链，同一源码分 flavor）
+bash android/build.sh                          # 两个包都出
+bash android/build.sh standard                 # 只出标准版 → android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+bash android/build.sh harmony                  # 只出鸿蒙版 → android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk
+bash android/typecheck.sh all                  # 只做 Kotlin 编译检查
 
-# 鸿蒙专版（仍是旧构建链）
+# 鸿蒙专版 v4（旧构建链，仅作归档参考）
 cd harmony-android
 bash native/build.sh
 node scripts/check-java-api.js native/build/dex/classes.dex   # 扫 Java 9+ API 引用
 ```
 
-版本号只在 `android/version.properties` 一处维护（`versionCode=132` / `versionName=5.0.3`）。
+版本号分两处维护：标准版 `android/version.properties`（`versionCode=133` / `versionName=5.0.4`）；鸿蒙版 `android/harmony-version.properties`（`versionCode=78` / `versionName=5.0.4-harmony`）。
 
 > **⚠️ 工程路径不能含中文** —— `aapt2` 会报 `failed to open directory`。两个版本都要放在纯 ASCII 路径下编译。
 
@@ -514,7 +520,7 @@ if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
 | --- | --- | --- |
 | 1 | `jw/JwClient.kt` 顶部 | `HOST` 改成你学校教务的主机名 |
 | 2 | `res/values/strings.xml` | `app_name`、学校名 |
-| 3 | `android/version.properties` | `versionCode` / `versionName` |
+| 3 | `android/version.properties`（鸿蒙版另改 `android/harmony-version.properties`） | `versionCode` / `versionName` |
 | 4 | `res/mipmap-xxxhdpi/ic_launcher.png` | 应用图标 |
 | 5 | `res/drawable-nodpi/login_badge.png` | 登录页校徽 |
 | 6 | `data/AcademicCalendar.kt` | 学期开始日、考试周、节假日 |
@@ -569,8 +575,7 @@ const val DEFAULT_CITY_ID: String = "056"   // 唐山；换成你所在城市的
 切换账号仍会整体覆盖（这是预期行为）。
 
 **鸿蒙上一点登录就闪退**
-装鸿蒙专版。标准版用了三处鸿蒙兼容层没有的 Android 专有 API，且是 `Error` 而非 `Exception`，
-`catch` 抓不住。崩溃日志在 `Android/data/com.tstc.zstangshi/files/crash/harmony-*.log`。
+装鸿蒙专版（`harmony-v5.0.4` 起与标准版同源，已做兼容层保护并挂全局崩溃兜底）。崩溃日志在 `Android/data/com.tstc.zstangshi/files/crash/harmony-*.log`。
 
 **公交数据不动 / 显示等待发车**
 数据来自第三方公开接口，可能限流或变更。下拉刷新或稍后重试；首班前显示「等待发车」属正常。
@@ -633,7 +638,7 @@ const val DEFAULT_CITY_ID: String = "056"   // 唐山；换成你所在城市的
 - [docs/legal/隐私政策.md](docs/legal/隐私政策.md) — 隐私政策
 - [CHANGELOG.md](CHANGELOG.md) — 逐版本、逐条修补的完整更新日志
 - [android/README.md](android/README.md) — 标准版：构建、目录、自绘控件、主题换肤与踩坑
-- [harmony-android/README.md](harmony-android/README.md) — 鸿蒙专版：兼容性问题分析、加固清单、构建与自检
+- [harmony-android/README.md](harmony-android/README.md) — 鸿蒙专版 v4 旧构建链：兼容性问题分析、加固清单、构建与自检（v5 起鸿蒙版由 `android/` 的 `harmony` 渠道构建）
 - [docs/release-notes/](docs/release-notes/) — 各版本发布说明归档
 - [docs/RELEASE.md](docs/RELEASE.md) — 发版流程：GitHub 发布后自动同步 Gitee（含 `GITEE_TOKEN` 配置）
 - [docs/remote-api-map.md](docs/remote-api-map.md) — 教务接口实测记录

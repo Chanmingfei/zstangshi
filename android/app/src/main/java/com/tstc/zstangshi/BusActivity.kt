@@ -262,9 +262,13 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
 
     private fun applyWindowInsets() {
         // 全屏布局：内容延伸到状态栏底下，Compose 的 Scaffold 自己处理内边距
-        val w = window
-        w.statusBarColor = android.graphics.Color.TRANSPARENT
-        w.navigationBarColor = android.graphics.Color.TRANSPARENT
+        try {
+            val w = window
+            w.statusBarColor = android.graphics.Color.TRANSPARENT
+            w.navigationBarColor = android.graphics.Color.TRANSPARENT
+        } catch (_: Throwable) {
+            // 鸿蒙兼容层窗口属性缺失时让 Compose 兜底
+        }
     }
 
     @Deprecated("PageSlide 自行处理返回滑出")

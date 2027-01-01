@@ -1,5 +1,6 @@
 package com.tstc.zstangshi.coui
 
+import com.tstc.zstangshi.ui.safeEnableEdgeToEdge
 import android.app.Activity
 import android.content.Intent
 import android.content.res.Configuration
@@ -9,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -287,7 +287,7 @@ class CouiBusStopActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        safeEnableEdgeToEdge()
         val itt = intent
         cityId = itt.getStringExtra(EXTRA_CITY) ?: BusClient.DEFAULT_CITY_ID
         lat = itt.getDoubleExtra(EXTRA_LAT, 0.0)

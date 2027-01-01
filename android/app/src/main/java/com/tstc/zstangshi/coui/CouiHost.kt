@@ -16,12 +16,19 @@ import com.itos.coui.topappbar.ProvideCouiTopAppBarBlur
  *   弹窗、BottomSheet、菜单与顶栏按钮通过 `rememberCouiWindowBackdrop()` 采样宿主窗口，
  *   在 API 33+ 上呈现参考项目的模糊玻璃材质（mix + blend 叠色）。
  *   内容根挂上 `windowSource` 修饰符；页面自身仍须保持不透明底色。
+ *
+ * 页面一律铺满窗口宽度（手机与平板一致），不再在宿主层做居中限宽：
+ * 限宽时两侧留白区域不接收页面滚动手势，且与主界面 / 实时公交的全宽布局不统一。
  */
 @Composable
-internal fun CouiHost(content: @Composable () -> Unit) {
+internal fun CouiHost(
+    content: @Composable () -> Unit,
+) {
     ProvideCouiTopAppBarBlur(useComposeBlur = true) {
         ProvideCouiMenuBackdrop(isolateContent = false) { windowSource ->
-            Box(Modifier.fillMaxSize().then(windowSource)) { content() }
+            Box(Modifier.fillMaxSize().then(windowSource)) {
+                content()
+            }
         }
     }
 }

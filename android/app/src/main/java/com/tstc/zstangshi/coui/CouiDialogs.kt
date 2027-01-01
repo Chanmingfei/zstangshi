@@ -48,6 +48,8 @@ internal fun CouiZstsDialog(
     placement: CouiDialogPlacement = CouiDialogPlacement.Bottom,
     message: String? = null,
     dismissAction: CouiDialogAction? = CouiDialogAction(text = "取消", onClick = onDismissRequest),
+    /** 平板上按屏幕高度自动增高（宽度不变）；仅日历选择这类高内容弹窗传 true。 */
+    expandHeight: Boolean = false,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val dark = CouiTheme.isDark
@@ -70,6 +72,7 @@ internal fun CouiZstsDialog(
         backdrop = windowBackdrop,
         themeTint = Color.Transparent,
         properties = DialogProperties(usePlatformDefaultWidth = false, windowTitle = title),
+        expandHeight = expandHeight,
         content = content,
     )
 }

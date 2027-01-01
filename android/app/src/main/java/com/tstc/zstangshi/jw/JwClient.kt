@@ -37,6 +37,7 @@ import javax.crypto.Cipher
  */
 class JwClient {
 
+    @Volatile
     private var originPrefix: String = ""
     private val store: Store?
 
@@ -128,25 +129,53 @@ class JwClient {
         }
         clearSession()
 
+        // 公钥按 TTL 进程内缓存（省掉每次重登的一次往返）；没有有效缓存时与登录页并行预取
+        val keyFresh = cachedKeyJson.isNotEmpty() && System.currentTimeMillis() - cachedKeyAt < KEY_TTL
+        val keyHolder = arrayOfNulls<String>(1)
+        var keyThread: Thread? = null
+        if (!keyFresh) {
+            keyThread = Thread({
+                try {
+                    keyHolder[0] = get(PUBLIC_KEY + "?time=" + System.currentTimeMillis())
+                } catch (_: Throwable) {
+                }
+            }, "jw-pubkey").apply { isDaemon = true; start() }
+        }
+
         val page = get(LOGIN_PAGE)
         if (page == null) {
+            keyThread?.join(1200)
             r.message = "连不上教务系统，请检查网络（校外流量下建议改用校园网）"
             return r
         }
         val csrf = hidden(page, "csrftoken")
         if (csrf.isEmpty()) {
+            keyThread?.join(1200)
             r.message = "登录页结构变了（找不到 csrftoken），请更新 App"
             return r
         }
 
-        val keyJson = get(PUBLIC_KEY + "?time=" + System.currentTimeMillis())
+        val usedCachedKey = keyFresh
+        var keyJson: String? = if (keyFresh) cachedKeyJson else null
+        if (keyJson == null) {
+            keyThread?.join()
+            val pre = keyHolder[0]
+            if (pre != null && jsonField(pre, "modulus").isNotEmpty() && jsonField(pre, "exponent").isNotEmpty()) {
+                keyJson = pre
+                cachedKeyJson = pre
+                cachedKeyAt = System.currentTimeMillis()
+            } else {
+                // 预取失败（或公钥接口要求登录页 Cookie）：串行再取一次
+                keyJson = cachedPublicKeyJson(forceRefresh = true)
+            }
+        }
         if (keyJson == null) {
             r.message = "取加密公钥失败"
             return r
         }
         val modulus = jsonField(keyJson, "modulus")
         val exponent = jsonField(keyJson, "exponent")
-        val enc = rsaEncrypt(modulus, exponent, password)
+        var enc = rsaEncrypt(modulus, exponent, password)
         if (enc == null) {
             r.message = "密码加密失败"
             return r
@@ -159,7 +188,19 @@ class JwClient {
         form["hidMm"] = enc
         form["language"] = "zh_CN"
         form["mmsfjm"] = "1"
-        val postText = post(LOGIN_PAGE, form)
+        var postText = post(LOGIN_PAGE, form)
+        // 缓存公钥被教务轮换时用新公钥兜底重试一次（正常登录只需一次 POST）
+        if (usedCachedKey && (postText == null || postText.contains("用户名或密码不正确"))) {
+            val freshKey = cachedPublicKeyJson(forceRefresh = true)
+            if (freshKey != null) {
+                val enc2 = rsaEncrypt(jsonField(freshKey, "modulus"), jsonField(freshKey, "exponent"), password)
+                if (enc2 != null) {
+                    form["mm"] = enc2
+                    form["hidMm"] = enc2
+                    postText = post(LOGIN_PAGE, form)
+                }
+            }
+        }
         if (postText == null) {
             r.message = "登录请求没有响应"
             return r
@@ -169,6 +210,21 @@ class JwClient {
         if (postText.contains("用户名或密码不正确")) {
             r.message = "学号或密码不正确"
             return r
+        }
+
+        // 姓名按学号绑定：同一个号存过就不再请求个人信息页（省一次往返），
+        // 换了账号旧姓名视为不存在，必须重新抓，否则「我的」页会显示上一个用户的名字。
+        // 需要抓时与菜单页核对并行发（两者都只是 GET，互不依赖）。
+        val cachedName = if (store != null) store.studentName(studentNo) else ""
+        val nameHolder = arrayOf("")
+        var nameThread: Thread? = null
+        if (cachedName.isEmpty()) {
+            nameThread = Thread({
+                try {
+                    nameHolder[0] = fetchStudentName()
+                } catch (_: Throwable) {
+                }
+            }, "jw-profile").apply { isDaemon = true; start() }
         }
 
         // 空响应既是成功的样子也是失败的样子，必须再要一次实锤
@@ -191,10 +247,12 @@ class JwClient {
         r.ok = true
         // 记下本次登录时间：功能页据此判断「这个登录会话抓过成绩/绩点没有」
         store?.setLoginAt(System.currentTimeMillis())
-        // 姓名按学号绑定：同一个号存过就不再请求个人信息页（省一次往返），
-        // 换了账号旧姓名视为不存在，必须重新抓，否则「我的」页会显示上一个用户的名字
-        val cachedName = if (store != null) store.studentName(studentNo) else ""
-        r.studentName = if (cachedName.isEmpty()) fetchStudentName() else cachedName
+        if (cachedName.isEmpty()) {
+            nameThread?.join(6000)
+            r.studentName = nameHolder[0]
+        } else {
+            r.studentName = cachedName
+        }
         store?.setStudentName(r.studentName, studentNo)
         sessionUser = studentNo
         sessionName = r.studentName
@@ -327,9 +385,11 @@ class JwClient {
 
     private fun once(method: String, url: String, form: Map<String, String>?, timeout: Int): String? {
         var c: HttpURLConnection? = null
+        var reusable = false
         try {
             c = URL(url).openConnection() as HttpURLConnection
-            c.connectTimeout = timeout
+            // 连接超时单独收紧：校外 443 被拦时更快切到 http；读超时仍保留给大页面
+            c.connectTimeout = Math.min(timeout, CONNECT_TIMEOUT)
             c.readTimeout = timeout
             c.instanceFollowRedirects = true
             c.requestMethod = method
@@ -355,14 +415,29 @@ class JwClient {
                 return null
             }
             val stream = if (code >= 400) c.errorStream else c.inputStream
-            return if (stream == null) "" else readAll(stream)
+            val body = if (stream == null) "" else readAll(stream)
+            reusable = true
+            return body
         } catch (e: Exception) {
             // 登录失败最常见的原因就在这行日志里：连不上 / 证书 / 超时
             android.util.Log.w("ZSTS-JW", method + " " + url + " 失败：" + e)
             return null
         } finally {
-            c?.disconnect()
+            // 正常读完的响应不 disconnect：把连接还给 keep-alive 池，后续登录步骤 / 业务接口
+            // 复用同一条 TCP+TLS 连接，省掉反复握手（异常或错误响应才断开重连）。
+            if (!reusable) c?.disconnect()
         }
+    }
+
+    /** 进程内缓存的公钥（30 分钟 TTL）；forceRefresh=true 时强制重新拉取，用于公钥轮换兜底。 */
+    private fun cachedPublicKeyJson(forceRefresh: Boolean): String? {
+        val now = System.currentTimeMillis()
+        if (!forceRefresh && cachedKeyJson.isNotEmpty() && now - cachedKeyAt < KEY_TTL) return cachedKeyJson
+        val json = get(PUBLIC_KEY + "?time=" + now) ?: return null
+        if (jsonField(json, "modulus").isEmpty() || jsonField(json, "exponent").isEmpty()) return null
+        cachedKeyJson = json
+        cachedKeyAt = now
+        return json
     }
 
     // ---------- 解析 ----------
@@ -387,6 +462,15 @@ class JwClient {
             "/kbcx/xskbcx_cxXskbIndex.html?gnmkdm=N2151&layout=default"
 
         private const val TIMEOUT = 10000
+        private const val CONNECT_TIMEOUT = 5000
+        private const val KEY_TTL = 30 * 60_000L
+
+        /** RSA 公钥进程内缓存：登录页公钥接口返回的 JSON（30 分钟内复用，省一次往返）。 */
+        @Volatile
+        private var cachedKeyJson: String = ""
+
+        @Volatile
+        private var cachedKeyAt: Long = 0L
 
         /**
          * Cookie 交给 JDK 的 CookieManager 去管，而不是自己拼 Cookie 头。

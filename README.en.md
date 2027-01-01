@@ -39,10 +39,10 @@
 ---
 
 > An academic-systems client, a student-affairs entrance and a real-time bus tracker,
-> packed into a **33.2 MB** APK. Since v5 the UI is built with **COUI-Kit (Jetpack Compose)**
+> packed into a **33.3 MB** APK. Since v5 the UI is built with **COUI-Kit (Jetpack Compose)**
 > and `android/` uses a Gradle build chain; the old View pages moved to [`old/`](old/) and are no longer maintained.
 >
-> **Current**: Standard **v5.0.2** (131) · HarmonyOS **v4.1.16-harmony** (77).
+> **Current**: Standard **v5.0.3** (132) · HarmonyOS **v4.1.16-harmony** (77).
 > v5 rewrites Home / Timetable / Grades / GPA / Calendar / Campus card / Live bus / Profile / Course selection / Class timetable / Timetable settings in **COUI (Compose)**: collapsing top app bar, grouped cards, capsule glass dock, pull-to-refresh, blurred-glass dialogs and bottom sheets.
 > New: **Course selection** (chosen / all courses tabs, enroll and drop against the Zhengfang jwglxt endpoints), **Class timetable** (year-term + grade/department/major/class cascade wheel pickers → class list → weekly grid, overwrite/merge import into my timetable), standalone **GPA** and **timetable settings** pages; the seven accent palettes and light/dark/system theme switch are kept.
 > This is a **non-commercial learning project**; third-party components and icons (COUI-Kit, ColorOS-style icons, Lucide) are credited in [`docs/legal/用户协议.md`](docs/legal/用户协议.md) §5.4.
@@ -71,7 +71,7 @@ Pick the package that matches your OS.
 | Your device | Download | How to verify |
 | --- | --- | --- |
 | **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v4.1.16)**<br>`zstangshi-harmony-4.1.16.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
-| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.2)**<br>`zstangshi-v5.0.2.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
+| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.3)**<br>`zstangshi-v5.0.3.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
 
 The latest builds are always at <https://github.com/Chanmingfei/zstangshi/releases/latest>.
 
@@ -86,13 +86,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 | | Standard | HarmonyOS |
 | --- | --- | --- |
 | Features | all | all |
-| Version | 5.0.2 (131) | 4.1.16-harmony (77) |
+| Version | 5.0.3 (132) | 4.1.16-harmony (77) |
 | Launcher name | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
 | Live Updates | Android 16 protocol | **protocol + persistent-countdown fallback** |
 | HarmonyOS login crash | present | fixed |
 | Source | [`android/`](android/) | [`harmony-android/`](harmony-android/) |
-| Size | 5.43 MiB | 2.40 MiB |
+| Size | 33.3 MiB | 2.40 MiB |
 
 > **⚠️ The two builds share a package name but not a signature**, so they cannot overwrite each other.
 > Uninstall the old one first — that also clears the local timetable and login state.
@@ -104,13 +104,13 @@ because the HarmonyOS compatibility layer has a different capability surface.
 Verify the download (optional):
 
 ```bash
-sha256sum zstangshi-v5.0.2.apk          # macOS / Linux
-certutil -hashfile zstangshi-v5.0.2.apk SHA256   # Windows
+sha256sum zstangshi-v5.0.3.apk          # macOS / Linux
+certutil -hashfile zstangshi-v5.0.3.apk SHA256   # Windows
 ```
 
 | Package | Size | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v5.0.2.apk` | 34,856,930 B | `0431ff1a…251da0d9` |
+| `zstangshi-v5.0.3.apk` | 34,873,314 B | `7e37c186…63450ff2` |
 | `zstangshi-harmony-4.1.16.apk` | 2,514,613 B | `25048744…03a157c9` |
 
 ---

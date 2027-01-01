@@ -50,7 +50,6 @@ class LoginActivity : ComponentActivity() {
         enableEdgeToEdge()
         store = Store(this)
         returnMode = intent != null && intent.getBooleanExtra(EXTRA_RETURN, false)
-        val autoWait = intent != null && intent.getBooleanExtra(EXTRA_AUTO_WAIT, false)
         val initialMessage = intent?.getStringExtra(EXTRA_MESSAGE)
         setContent {
             val s = store!!
@@ -61,7 +60,6 @@ class LoginActivity : ComponentActivity() {
                 CouiHost {
                     Box(Modifier.fillMaxSize()) {
                         CouiLoginScreen(
-                            autoWait = autoWait,
                             returnMode = returnMode,
                             initialMessage = initialMessage,
                             onFinish = { finish() },
@@ -103,7 +101,5 @@ class LoginActivity : ComponentActivity() {
     companion object {
         const val EXTRA_MESSAGE = "message"
         const val EXTRA_RETURN = "return_to_caller"
-        /** 后台自动登录中：本页先等结果，失败再交给用户手动填。 */
-        const val EXTRA_AUTO_WAIT = "auto_wait"
     }
 }

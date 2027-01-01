@@ -117,6 +117,7 @@ import com.tstc.zstangshi.ui.TimetableBackup
 import com.tstc.zstangshi.wanxiao.WanxiaoClient
 import com.tstc.zstangshi.widget.TodayWidget
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -418,14 +419,7 @@ internal fun CouiMinePage(
         }
     }
 
-    fun beginSync() {
-        if (syncing) return
-        // 会话没就绪：走全局会话门禁（可能去登录页）；后台登录完成后由 onResume 的 runPending 续上
-        if (!JwSession.isReady()) {
-            if (host == null) return
-            JwSession.request(host, Runnable { beginSync() })
-            return
-        }
+    fun doSync() {
         val u = store.user()
         val p = store.pass()
         syncing = true
@@ -459,6 +453,39 @@ internal fun CouiMinePage(
                 Toast.makeText(ctx, out as String, Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    fun beginSync() {
+        if (syncing) return
+        // 会话没就绪：开了自动登录就在「同步中」里后台登录并等待，不跳登录页；
+        // 没开自动登录才走原登录页流程（后台登录完成后由 onResume 的 runPending 续上）。
+        if (!JwSession.isReady()) {
+            if (host != null && JwSession.ensureAutoLogin(ctx.applicationContext, store)) {
+                syncing = true
+                Toast.makeText(ctx, "正在登录教务并同步课表…", Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    while (!JwSession.isReady() && JwSession.isLoggingIn()) delay(150L)
+                    if (!JwSession.isReady()) {
+                        syncing = false
+                        Toast.makeText(
+                            ctx,
+                            JwSession.message.takeIf { it.isNotEmpty() } ?: "教务登录失败，请到「我的」重新登录",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        return@launch
+                    }
+                    doSync()
+                }
+                return
+            }
+            if (host == null) {
+                Toast.makeText(ctx, "教务登录状态已失效，请稍后重试", Toast.LENGTH_SHORT).show()
+                return
+            }
+            JwSession.request(host, Runnable { beginSync() })
+            return
+        }
+        doSync()
     }
 
     // 从登录页 / 课表设置 / 校园卡 / 系统通知设置回来：续上焦点通知授权并重读本地数据
@@ -811,6 +838,7 @@ internal fun CouiMinePage(
     // ── 弹窗：开学日期（标准选择弹窗 + COUI 月历选择器，选完自动归到当周周一） ──
     CouiZstsDialog(
         visible = showDateDialog,
+        expandHeight = true,
         onDismissRequest = { showDateDialog = false },
         title = "开学日期",
         confirmAction = CouiDialogAction(

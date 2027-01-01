@@ -213,11 +213,15 @@ internal class CouiCampusCardController(
     }
 
     fun pullRefresh() {
-        if (busy || !loggedIn) {
+        if (disposed) return
+        if (!loggedIn || BuildConfig.DEMO_MODE) {
             pulling = false
+            if (!loggedIn) toast("请先绑定校园卡")
             return
         }
         pulling = true
+        // 已有刷新在跑：等本轮结束再收起指示器（reload 完成时统一清 pulling）
+        if (busy) return
         reload(false)
     }
 

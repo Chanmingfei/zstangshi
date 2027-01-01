@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -48,11 +50,17 @@ import com.tstc.zstangshi.ui.ThemeRuntime
 class CouiMainActivity : ComponentActivity() {
 
     private val tabState = mutableIntStateOf(0)
+    /** 宽窗口（窗口宽 > 高）→ 底栏竖排贴左；由 [applyDockLayout] 与 Activity 配置同步更新。 */
+    private val sideNavState = mutableStateOf(false)
     private var appState: CouiAppState? = null
     private val store by lazy { Store(applicationContext) }
     private val backState = CouiBackState()
     private var composeView: ComposeView? = null
     private var dock: CapsuleDock? = null
+    private var dockBox: FrameLayout? = null
+    /** 系统栏 insets（px）：底部导航条 / 左侧导航条，用于给底栏或侧栏让位。 */
+    private var navBottomInset = 0
+    private var navLeftInset = 0
     private var themeListener: (() -> Unit)? = null
     private var updater: CouiUpdateController? = null
 
@@ -113,6 +121,7 @@ class CouiMainActivity : ComponentActivity() {
                     onContentScroll = { capsule.refreshBackdrop() },
                     backState = backState,
                     update = update,
+                    sideNav = sideNavState.value,
                 )
                 // 检查更新面板 / 自动检查提醒面板 / 安装权限引导（COUI BottomSheet + Dialog）
                 // 必须在 CouiZstsTheme 里渲染，按钮/文字才会跟随 App 主题色（否则 COUI 默认蓝）
@@ -132,6 +141,7 @@ class CouiMainActivity : ComponentActivity() {
 
         val dockBox = FrameLayout(this)
         dockBox.elevation = 100f
+        this.dockBox = dockBox
         val dlp = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, Math.round(84 * density),
         ).apply {
@@ -145,15 +155,16 @@ class CouiMainActivity : ComponentActivity() {
             dockBox,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM),
         )
+        applyDockLayout()
 
         capsule.setOnTabSelectedListener { i -> selectTab(i) }
         capsule.setBackdropSource(compose)
 
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars())
-            val lp = dockBox.layoutParams as FrameLayout.LayoutParams
-            lp.bottomMargin = bars.bottom
-            dockBox.layoutParams = lp
+            navBottomInset = bars.bottom
+            navLeftInset = bars.left
+            applyDockLayout()
             insets
         }
         setContentView(root)
@@ -212,11 +223,66 @@ class CouiMainActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        // 横竖屏 / 折叠屏展开收起 / 分屏：重新按「窗口宽 > 高」决定底栏在左侧竖排还是在底部横排
+        applyDockLayout()
         if (ThemeRuntime.mode() == Store.THEME_SYSTEM) {
             theme.applyStyle(ThemeColors.styleOf(this), true)
-            dock?.invalidate()
-            composeView?.postDelayed({ dock?.refreshBackdrop() }, 32L)
         }
+        dock?.invalidate()
+        composeView?.postDelayed({ dock?.refreshBackdrop() }, 32L)
+    }
+
+    /**
+     * 底栏形态自适应（只看当前窗口形状，不区分手机 / 平板设备类型）：
+     *  - 宽窗口（窗口宽 > 高，横屏手机或平板）：同一颗液态玻璃胶囊竖排贴在左侧，
+     *    页面从左侧留出 [TabletRailWidth] 后按正常宽度铺满右侧；
+     *  - 竖窗口（高 ≥ 宽，竖屏）：胶囊在底部横排，页面按手机样式全宽铺满。
+     */
+    private fun applyDockLayout() {
+        val box = dockBox ?: return
+        val capsule = dock ?: return
+        val density = resources.displayMetrics.density
+        val config = resources.configuration
+        val side = config.screenWidthDp > config.screenHeightDp
+        if (sideNavState.value != side) sideNavState.value = side
+        val lp = box.layoutParams as? FrameLayout.LayoutParams ?: return
+        val clp = capsule.layoutParams as? FrameLayout.LayoutParams
+        capsule.setVertical(side)
+        if (side) {
+            // 竖排胶囊：宽 = 64dp 胶囊厚 + 两侧各 10dp 边距；高 = 4 格 × 64dp + 两端 12dp + 内部 5dp×2
+            lp.width = Math.round(84 * density)
+            lp.height = Math.round(290 * density)
+            lp.leftMargin = navLeftInset
+            lp.rightMargin = 0
+            lp.topMargin = 0
+            lp.bottomMargin = 0
+            lp.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            if (clp != null) {
+                clp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                clp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                clp.setMargins(0, 0, 0, 0)
+                capsule.layoutParams = clp
+            }
+        } else {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            lp.height = Math.round(84 * density)
+            lp.leftMargin = Math.round(10 * density)
+            lp.rightMargin = Math.round(10 * density)
+            lp.topMargin = Math.round(2 * density)
+            lp.bottomMargin = navBottomInset
+            lp.gravity = Gravity.BOTTOM
+            if (clp != null) {
+                clp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                clp.height = Math.round(84 * density)
+                clp.setMargins(
+                    Math.round(10 * density), Math.round(2 * density),
+                    Math.round(10 * density), Math.round(4 * density),
+                )
+                capsule.layoutParams = clp
+            }
+        }
+        box.layoutParams = lp
+        if (box.visibility != View.VISIBLE) box.visibility = View.VISIBLE
     }
 
     override fun onDestroy() {

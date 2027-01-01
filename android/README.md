@@ -11,10 +11,10 @@
 
 <p>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/Version-5.0.2-006874?style=flat" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-5.0.3-006874?style=flat" alt="Version" />
   </a>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/versionCode-131-006874?style=flat" alt="versionCode" />
+    <img src="https://img.shields.io/badge/versionCode-132-006874?style=flat" alt="versionCode" />
   </a>
   <a href="https://developer.android.com">
     <img src="https://img.shields.io/badge/Android-12%2B%20%C2%B7%20target%2037-3DDC84?style=flat&logo=android&logoColor=white" alt="Android" />
@@ -169,8 +169,8 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 只在一处维护 —— `android/version.properties`：
 
 ```properties
-versionCode=131
-versionName=5.0.2
+versionCode=132
+versionName=5.0.3
 ```
 
 Gradle 构建时会把两个值同时写进 manifest 与包信息。
@@ -189,7 +189,7 @@ BT=C:/Android/sdk/build-tools/37.0.0
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | **5.0.2**（versionCode 131） |
+| 版本 | **5.0.3**（versionCode 132） |
 | 包名 | `com.tstc.zstangshi` |
 | 桌面名 | 掌上唐师 |
 | minSdk | 31（Android 12） |

@@ -183,9 +183,11 @@ internal fun CouiApp(
     onContentScroll: () -> Unit = {},
     backState: CouiBackState = remember { CouiBackState() },
     update: CouiUpdateController? = null,
+    /** 宽窗口（窗口宽 > 高）：底栏为左侧竖排胶囊，页面留出左侧胶囊位后按正常宽度铺满。 */
+    sideNav: Boolean = false,
 ) {
     CouiZstsTheme(state) {
-        CouiRoot(state, tab, onTabChange, onContentScroll, backState, update)
+        CouiRoot(state, tab, onTabChange, onContentScroll, backState, update, sideNav)
     }
 }
 
@@ -228,6 +230,7 @@ private fun CouiRoot(
     onContentScroll: () -> Unit,
     backState: CouiBackState,
     update: CouiUpdateController? = null,
+    sideNav: Boolean = false,
 ) {
     val scheme = CouiTheme.colorScheme
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -235,8 +238,10 @@ private fun CouiRoot(
     // 首页 / 课表页不显示顶栏标题：内容直接从状态栏下方开始，省出原来的顶栏高度
     val homeTopPad = statusTop + 8.dp
     val timetableTopPad = statusTop + 6.dp
-    // 原版底栏占位：胶囊以上 12dp + 胶囊 64dp + 以下 14dp = 90dp（与 v4 dockBand 一致）
-    val bottomPad = navBottom + 90.dp
+    // 宽窗口（宽 > 高）底栏改为左侧竖排胶囊：页面从左侧留出胶囊位后按正常宽度铺满右侧，
+    // 底部只避开系统导航条；竖窗口（高 ≥ 宽）仍是底部悬浮胶囊：
+    // 胶囊以上 12dp + 胶囊 64dp + 以下 14dp = 90dp（与 v4 dockBand 一致）
+    val bottomPad = if (sideNav) navBottom + 12.dp else navBottom + 90.dp
 
     // ── 页面带（复用旧版 PageDeck 动画）：所有页面按槽位横向排开，整条带平移 -position 屏宽 ──
     // 首页→我的时课表、成绩会真的依次掠过屏幕；页面一旦创建就保留在带子里，滚动位置不丢。
@@ -283,32 +288,46 @@ private fun CouiRoot(
         onContentScroll()
     }
 
-    Box(Modifier.fillMaxSize().clipToBounds().background(scheme.background)) {
-        composedTabs.forEach { index ->
-            key(index) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            // 与旧版 PageDeck 相同：(槽位 - 当前位置) × 屏宽；绘制层读状态不触发重组
-                            translationX = (index - band.position) * size.width
-                        }
-                        .background(scheme.background),
-                ) {
-                    CouiTabPage(
-                        index = index,
-                        state = state,
-                        active = index == tab,
-                        homeTopPad = homeTopPad,
-                        timetableTopPad = timetableTopPad,
-                        bottomPad = bottomPad,
-                        onSelectTab = onTabChange,
-                        onContentScroll = onContentScroll,
-                        update = update,
-                    )
+    // 页面带：四页按槽位横向排开。平板上它铺满「侧栏右侧」的内容区，手机铺满整屏；
+    // 每页的 translationX 用自身宽度（= 内容区宽度）计算，切页动画 / 预测性返回在两种布局下都成立。
+    val pages: @Composable () -> Unit = {
+        Box(Modifier.fillMaxSize().clipToBounds().background(scheme.background)) {
+            composedTabs.forEach { index ->
+                key(index) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                // 与旧版 PageDeck 相同：(槽位 - 当前位置) × 内容区宽度；绘制层读状态不触发重组
+                                translationX = (index - band.position) * size.width
+                            }
+                            .background(scheme.background),
+                    ) {
+                        CouiTabPage(
+                            index = index,
+                            state = state,
+                            active = index == tab,
+                            homeTopPad = homeTopPad,
+                            timetableTopPad = timetableTopPad,
+                            bottomPad = bottomPad,
+                            onSelectTab = onTabChange,
+                            onContentScroll = onContentScroll,
+                            update = update,
+                        )
+                    }
                 }
             }
         }
+    }
+    if (sideNav) {
+        // 左侧竖排胶囊由 Activity 的 CapsuleDock（同一颗液态玻璃 View）绘制，这里只留出占位；
+        // 页面带在右侧按正常宽度铺满
+        Row(Modifier.fillMaxSize().background(scheme.background)) {
+            Spacer(Modifier.width(TabletRailWidth))
+            Box(Modifier.weight(1f).fillMaxHeight()) { pages() }
+        }
+    } else {
+        pages()
     }
 }
 

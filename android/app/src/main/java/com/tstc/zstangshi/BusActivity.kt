@@ -69,6 +69,10 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
     private var fetching = false
     private var lastTouchAt = 0L
     private var openedAt = System.currentTimeMillis()
+    /** 进场卡片动画是否已落位：落位之前网络照发，但回包后的界面提交先排队，避免和动画抢帧。 */
+    private var slideSettled = false
+    /** 进场动画期间暂存的界面提交（数据回包后不立刻改 ui，等动画结束一次性落到界面）。 */
+    private val deferredUi = ArrayDeque<() -> Unit>()
 
     /** 当前真正画在屏幕上的那些到站行，20 秒一轮只重算这一批。 */
     private val shownEta: MutableSet<BusModels.Arrival> = java.util.LinkedHashSet()
@@ -208,7 +212,6 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
         // 没有它的话：进页面是直角硬切、返回时没有跟手滑出，用户会觉得「少了惯用的手感」。
         val sld = com.tstc.zstangshi.ui.PageSlide(this, couiPageColor())
         slide = sld
-        sld.enter()
         sld.attachBack()
         if (MODE_LINE == mode) {
             // 卡片里退一级（车辆列表 / 单车跟随 → 站点卡）先问页面再决定关不关页。
@@ -231,12 +234,30 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
 
         openedAt = System.currentTimeMillis()
         lastTouchAt = openedAt
+        // 首次请求立刻发出（网络在后台线程，不占主线程帧），但回包后的界面提交会先暂存在
+        // deferredUi 里，等 300ms 卡片滑入动画落位再一次性落到界面：
+        // 动画期间不抢主线程帧，动画一结束数据就已经在了，总耗时 = max(动画, 网络) 而不是两者相加。
         if (MODE_LINE == mode) {
+            ui.lineState = 0
             fetchLine(false, false)
         } else {
             // 首页：先要位置；手里的旧点先铺一屏，新帧回来再静默重铺
             ensureLocation(true)
         }
+        sld.enter {
+            slideSettled = true
+            if (isFinishing || isDestroyed) return@enter
+            flushDeferredUi()
+        }
+    }
+
+    /** 网络回包后的界面提交：动画未落位先排队，落位后统一执行。 */
+    private fun commitUi(block: () -> Unit) {
+        if (slideSettled) block() else deferredUi.addLast(block)
+    }
+
+    private fun flushDeferredUi() {
+        while (deferredUi.isNotEmpty()) deferredUi.removeFirst()()
     }
 
     private fun applyWindowInsets() {
@@ -298,6 +319,9 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
 
     /** 回到这一页：首页重新定位（位置变了整套重铺），线路页只静默刷新实时。 */
     private fun onEnter() {
+        // 进场动画未落位，或刚进页（首次加载已在 onCreate 发起）：这里不重复拉取
+        if (!slideSettled) return
+        if (System.currentTimeMillis() - openedAt < 1500) return
         if (MODE_HOME != mode) {
             quietRefresh()
             return
@@ -453,22 +477,25 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
             } catch (e: Exception) {
                 val error = friendly(e)
                 runOnUiThread {
-                    if (gen != nearGen) return@runOnUiThread
+                    commitUi {
+                    if (gen != nearGen) return@commitUi
                     loading = false
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (isFinishing || isDestroyed) return@commitUi
                     ui.pulling = false
-                    if (showingSearch) return@runOnUiThread
+                    if (showingSearch) return@commitUi
                     ui.nearError = error
+                    }
                 }
                 return@Thread
             }
             val first: List<BusModels.Station> = list ?: return@Thread
             runOnUiThread {
-                if (gen != nearGen) return@runOnUiThread
+                commitUi {
+                if (gen != nearGen) return@commitUi
                 loading = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed) return@commitUi
                 ui.pulling = false
-                if (showingSearch) return@runOnUiThread
+                if (showingSearch) return@commitUi
                 ui.nearError = null
                 ui.nearEmpty = first.isEmpty()
                 ui.nearList.clear()
@@ -477,14 +504,16 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
                 nearList.addAll(first)
                 ui.nearFooter = if (nearDone) "附近站点就这些了" else "继续下滑加载更多"
                 primeShownEta()
+                }
             }
             // 附近接口只给最近两三站算实时，其余站补一次详情
             val details = BusClient.stationDetails(cid, first, la, ln)
             if (details.isEmpty()) return@Thread
             runOnUiThread {
-                if (gen != nearGen) return@runOnUiThread
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                if (showingSearch) return@runOnUiThread
+                commitUi {
+                if (gen != nearGen) return@commitUi
+                if (isFinishing || isDestroyed) return@commitUi
+                if (showingSearch) return@commitUi
                 var any = false
                 for (s in nearList) {
                     val full = details[s.id]
@@ -493,7 +522,7 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
                         any = true
                     }
                 }
-                if (!any) return@runOnUiThread
+                if (!any) return@commitUi
                 // 合并换了 Arrival 对象：旧的行绑定要一起换掉；
                 // 重画之后必须补一次预测 —— 详情里没实时数据的线路是带 pending 的，
                 // 不补就一直挂着「…」。对齐 alpha30 BusActivity 里的同一段处理。
@@ -503,6 +532,7 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
                 // Compose 重组是异步的：等 UI 用新对象重新 registerEta 之后再 prime，
                 // 否则 shownEta 还是空的，prime 会直接 return（旧 View 版是同步重建，没这个问题）。
                 ticker.postDelayed({ if (!isFinishing && !isDestroyed) primeShownEta() }, 120L)
+                }
             }
         }, "bus-nearby").start()
     }
@@ -741,17 +771,18 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
             val data = d
             val error = err
             runOnUiThread {
+                commitUi {
                 fetching = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed) return@commitUi
                 ui.pulling = false
                 if (error != null) {
                     ui.lineState = 2
                     ui.lineError = error
-                    return@runOnUiThread
+                    return@commitUi
                 }
                 if (data == null || data.stops.isEmpty()) {
                     ui.lineState = 3
-                    return@runOnUiThread
+                    return@commitUi
                 }
                 // 换向回来：按站名 → physicalId → 坐标最近 三级找回候车站，
                 // 别让单向站退化成「离我最近」那一站。
@@ -800,6 +831,7 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
                 // 否则每点一次站点画面就跳回站点卡。
                 ui.lineState = 1
                 loadTimetable(data)
+                }
             }
         }, "bus-line").start()
     }
@@ -1109,7 +1141,10 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
             return
         }
         val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager?
-        if (lm == null) return
+        if (lm == null) {
+            ui.pulling = false
+            return
+        }
         val now = System.currentTimeMillis()
         if (locating || now - lastFixAt < FIX_DEDUPE_MS) {
             // 手动下拉时不能因为「刚定位过」就把这次刷新吞掉
@@ -1196,6 +1231,7 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
             ensureLocation(true)
         } else if (MODE_HOME == mode) {
             ui.noPermission = true
+            ui.pulling = false
         }
     }
 

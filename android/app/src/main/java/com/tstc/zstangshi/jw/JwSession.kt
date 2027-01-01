@@ -47,18 +47,20 @@ object JwSession {
     fun isReady(): Boolean = state == OK
 
     /** 冷启动后台登录：只碰 Store 与全局状态，不持有任何 Activity。 */
+    @Synchronized
     @JvmStatic
     fun startBackground(app: Context, store: Store) {
         if (!Auth.canAutoLogin(store)) return
         if (state == LOGGING_IN || state == OK) return
         state = LOGGING_IN
         message = ""
+        val appCtx = app.applicationContext
         Thread {
             val o = Auth.loginAndMaybeSync(store.user(), store.pass(), store, false, true, true)
             state = if (o.ok) OK else FAILED
             message = if (o.ok) "" else o.message
             try {
-                TodayWidget.refreshAll(app.applicationContext)
+                TodayWidget.refreshAll(appCtx)
             } catch (ignored: Throwable) {
             }
         }.start()
@@ -71,6 +73,25 @@ object JwSession {
     @JvmStatic
     fun ensureBackground(app: Context, store: Store) {
         if (state == IDLE && Auth.canAutoLogin(store)) startBackground(app, store)
+    }
+
+    /** 是否开启自动登录且本地有学号密码（可在后台自动完成教务登录）。 */
+    @JvmStatic
+    fun canAutoLogin(store: Store): Boolean = Auth.canAutoLogin(store)
+
+    /**
+     * 需要教务会话的页面在刷新 / 读取时调用：
+     *  - 会话已就绪 → 返回 true（直接继续）；
+     *  - 开了自动登录且有学号密码 → 确保后台登录已启动并返回 true，调用方轮询等待，
+     *    期间保持「刷新中」状态（不再跳登录页）；
+     *  - 否则返回 false，由调用方走原来的手动登录提示 / 登录页流程。
+     */
+    @JvmStatic
+    fun ensureAutoLogin(app: Context, store: Store): Boolean {
+        if (state == OK) return true
+        if (!Auth.canAutoLogin(store)) return false
+        if (state != LOGGING_IN) startBackground(app, store)
+        return true
     }
 
     /** 手动登录成功后调用：后台可能还在跑，这里直接把状态顶成成功。 */
@@ -101,10 +122,8 @@ object JwSession {
         pending = action
         val i = Intent(host, LoginActivity::class.java)
         i.putExtra(LoginActivity.EXTRA_RETURN, true)
-        i.putExtra(LoginActivity.EXTRA_AUTO_WAIT, state == LOGGING_IN)
         i.putExtra(LoginActivity.EXTRA_MESSAGE,
-                if (state == LOGGING_IN) "教务正在后台登录，稍候会自动继续…"
-                else if (state == FAILED && message.isNotEmpty()) message else "")
+                if (state == FAILED && message.isNotEmpty()) message else "")
         host.startActivity(i)
     }
 

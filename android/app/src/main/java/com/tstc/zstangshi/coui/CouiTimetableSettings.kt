@@ -607,6 +607,7 @@ private fun CouiTimetableManagerPage(
     // ── 弹窗：开学日期（COUI 月历选择器，选完自动归到当周周一） ──
     CouiZstsDialog(
         visible = showDateDialog,
+        expandHeight = true,
         onDismissRequest = { showDateDialog = false },
         title = "开学日期",
         confirmAction = CouiDialogAction(

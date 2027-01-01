@@ -97,7 +97,6 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun CouiLoginScreen(
-    autoWait: Boolean,
     returnMode: Boolean,
     initialMessage: String?,
     onFinish: () -> Unit,
@@ -108,31 +107,8 @@ fun CouiLoginScreen(
     val scheme = CouiTheme.colorScheme
     val dark = CouiTheme.isDark
 
-    // autoWait：等后台自动登录结束；结束后如果是 OK 就 finish，失败交给表单
-    var waiting by remember { mutableStateOf(autoWait) }
     var error by remember { mutableStateOf(initialMessage ?: "") }
     var busy by remember { mutableStateOf(false) }
-
-    LaunchedEffect(autoWait) {
-        if (!autoWait) return@LaunchedEffect
-        while (waiting) {
-            if (JwSession.backgroundSettled()) {
-                if (JwSession.isReady()) {
-                    onFinish()
-                } else {
-                    waiting = false
-                    error = if (JwSession.message.isNotEmpty()) JwSession.message else "自动登录失败，请手动登录"
-                }
-                break
-            }
-            delay(500)
-        }
-    }
-
-    if (waiting) {
-        CouiLoginWaiting(scheme = scheme, muted = scheme.onSurfaceVariant, dark = dark)
-        return
-    }
 
     var id by remember { mutableStateOf(store.user()) }
     var pwd by remember { mutableStateOf(if (store.rememberPwd() && store.pass().isNotEmpty()) store.pass() else "") }
@@ -314,51 +290,6 @@ fun CouiLoginScreen(
         )
     }
 }
-/** 等待后台自动登录：校徽 + 校名 + 标语 + 三颗呼吸圆点 + 「自动登录中」。 */
-@Composable
-private fun CouiLoginWaiting(scheme: com.itos.coui.theme.CouiColorScheme, muted: Color, dark: Boolean) {
-    val transition = rememberInfiniteTransition()
-    Box(
-        modifier = Modifier.fillMaxSize().background(scheme.background),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(
-                painter = painterResource(if (dark) R.drawable.login_brand_dark else R.drawable.login_brand),
-                contentDescription = "掌上唐师",
-                modifier = Modifier.width(236.dp).aspectRatio(401f / 132f),
-            )
-            Spacer(Modifier.height(28.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(3) { i ->
-                    val alpha by transition.animateFloat(
-                        initialValue = 0.25f,
-                        targetValue = 1f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(700, easing = LinearEasing, delayMillis = i * 180),
-                            repeatMode = RepeatMode.Reverse,
-                        ),
-                    )
-                    Box(
-                        Modifier
-                            .size(8.dp)
-                            .alpha(alpha)
-                            .clip(CircleShape)
-                            .background(scheme.accent),
-                    )
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = "自动登录中",
-                kind = CouiTextKind.ItemSummary,
-                color = muted,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
 /** 登录页的勾选行：COUI Checkbox + 文字，整行可点。 */
 @Composable
 private fun CheckRow(checked: Boolean, label: String, onToggle: () -> Unit) {

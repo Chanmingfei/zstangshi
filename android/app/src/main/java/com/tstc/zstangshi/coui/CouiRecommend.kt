@@ -236,7 +236,10 @@ internal class CouiRecommendController(
         main.removeCallbacks(loginPoll)
     }
 
-    /** 教务会话门禁：已就绪直接执行；后台自动登录中静默等待；否则交给 JwSession.request。 */
+    /**
+     * 教务会话门禁：已就绪直接执行；开了自动登录就在当前加载/刷新流程里后台登录并轮询等待
+     * （不再跳登录页）；未开启自动登录才交给 JwSession.request 手动登录。
+     */
     private fun gateSession(action: () -> Unit) {
         if (disposed) return
         if (JwSession.isReady()) {
@@ -244,6 +247,12 @@ internal class CouiRecommendController(
             return
         }
         val act = activity
+        if (act != null && JwSession.ensureAutoLogin(act.applicationContext, store)) {
+            pendingAction = action
+            main.removeCallbacks(loginPoll)
+            main.postDelayed(loginPoll, 150L)
+            return
+        }
         if (act == null) {
             loading = false
             loadingKb = false
@@ -255,7 +264,7 @@ internal class CouiRecommendController(
             // 后台自动登录进行中：静默轮询等待，登录结束后继续
             pendingAction = action
             main.removeCallbacks(loginPoll)
-            main.postDelayed(loginPoll, 350L)
+            main.postDelayed(loginPoll, 150L)
             return
         }
         awaitingLogin = true
@@ -272,13 +281,13 @@ internal class CouiRecommendController(
             pendingAction = null
             a?.invoke()
         } else if (JwSession.isLoggingIn()) {
-            main.postDelayed(loginPoll, 350L)
+            main.postDelayed(loginPoll, 150L)
         } else {
             pendingAction = null
             loading = false
             loadingKb = false
             needLogin = true
-            error = "登录教务后才能查看班级课表"
+            error = JwSession.message.takeIf { it.isNotEmpty() } ?: "登录教务后才能查看班级课表"
         }
     }
 

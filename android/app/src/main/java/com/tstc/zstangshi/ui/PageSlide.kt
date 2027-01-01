@@ -56,6 +56,8 @@ class PageSlide(a: Activity, pageColor: Int) {
     private var anim: ValueAnimator? = null
     private var entered = false
     private var finishing = false
+    /** 进场动画的落位回调（只在动画正常结束或被中断时触发一次）。 */
+    private var enterDone: (() -> Unit)? = null
     /** 返回手势回调的登记凭据（BackGestures 的 uninstall 要用）。 */
     private var backToken: Any? = null
 
@@ -96,10 +98,19 @@ class PageSlide(a: Activity, pageColor: Int) {
         card.invalidateOutline()
     }
 
-    /** 进入动画：从右往左落到原位，圆角随手收掉。 */
-    fun enter() {
-        if (entered) return
+    /**
+     * 进入动画：从右往左落到原位，圆角随手收掉。
+     * @param onEnd 卡片落位后（或被返回手势提前打断时）在主线程回调一次。页面可在进场时
+     *              就发起网络请求，把「数据回包后的界面提交」放到这里执行 —— 动画期间不抢帧，
+     *              动画结束数据立刻显示，不额外拉长加载时间。
+     */
+    fun enter(onEnd: (() -> Unit)? = null) {
+        if (entered) {
+            onEnd?.invoke()
+            return
+        }
         entered = true
+        enterDone = onEnd
         whenLaidOut(Enter(this))
     }
 
@@ -221,7 +232,16 @@ class PageSlide(a: Activity, pageColor: Int) {
             v.removeAllUpdateListeners()
             v.removeAllListeners()
             v.cancel()
+            // 进场动画被打断（例如立刻又返回）：也算落位，保证界面提交不会永远悬着
+            settleEnter()
         }
+    }
+
+    /** 进场结束/被打断：落位回调恰好执行一次。 */
+    private fun settleEnter() {
+        val cb = enterDone ?: return
+        enterDone = null
+        cb()
     }
 
     /** 卡片宽高就绪后再跑（onCreate 里 setContentView 之后还没 measure，宽是 0）。 */
@@ -266,7 +286,7 @@ class PageSlide(a: Activity, pageColor: Int) {
     private class Enter(private val host: PageSlide) : Runnable {
 
         override fun run() {
-            host.slideTo(0f, IN_MS)
+            host.slideTo(0f, IN_MS, Runnable { host.settleEnter() })
         }
     }
 

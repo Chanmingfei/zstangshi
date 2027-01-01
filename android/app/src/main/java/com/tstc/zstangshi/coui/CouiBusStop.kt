@@ -34,7 +34,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -106,6 +105,9 @@ internal class CouiBusStopController(
     private val main = Handler(Looper.getMainLooper())
     private var disposed = false
     private var fetching = false
+    /** 进场卡片动画是否已落位：未落位时网络照发，回包后的界面提交先排队。 */
+    private var slideSettled = true
+    private val deferredUi = ArrayDeque<() -> Unit>()
     private val openedAt = System.currentTimeMillis()
 
     var title by mutableStateOf(initialName)
@@ -134,8 +136,24 @@ internal class CouiBusStopController(
         if (!disposed) main.postDelayed(autoTick, AUTO_MS)
     }
 
-    fun onShown() {
+    /**
+     * 进入页面就立即拉取（网络在后台线程）；回包后的界面提交会先暂存，等
+     * [onSlideSettled] 在卡片滑入动画落位后统一执行 —— 动画期间不抢帧，也不拖慢加载。
+     */
+    fun onShown(awaitSlide: Boolean = false) {
+        if (awaitSlide) slideSettled = false
         if (!loaded && !fetching) load(false)
+    }
+
+    /** 卡片滑入动画落位（或被返回手势打断）：把排队中的界面提交一次性落到界面。 */
+    fun onSlideSettled() {
+        slideSettled = true
+        while (deferredUi.isNotEmpty()) deferredUi.removeFirst()()
+    }
+
+    /** 网络回包后的界面提交：动画未落位先排队，落位后执行。 */
+    private fun commitUi(block: () -> Unit) {
+        if (slideSettled) block() else deferredUi.addLast(block)
     }
 
     fun onResume() {
@@ -154,11 +172,10 @@ internal class CouiBusStopController(
     }
 
     fun pullRefresh() {
-        if (fetching) {
-            pulling = false
-            return
-        }
+        if (disposed) return
         pulling = true
+        // 已有请求在跑：等它回来再收起（完成时统一清 pulling），不提前收起指示器
+        if (fetching) return
         load(true)
     }
 
@@ -192,30 +209,32 @@ internal class CouiBusStopController(
             val data = s
             val errMsg = err
             main.post {
-                fetching = false
-                busy = false
-                pulling = false
-                loading = false
-                if (disposed) return@post
-                if (errMsg != null) {
-                    if (arrivals.isEmpty()) error = errMsg
-                    return@post
+                commitUi {
+                    fetching = false
+                    busy = false
+                    pulling = false
+                    loading = false
+                    if (disposed) return@commitUi
+                    if (errMsg != null) {
+                        if (arrivals.isEmpty()) error = errMsg
+                        return@commitUi
+                    }
+                    if (data == null) {
+                        if (arrivals.isEmpty()) error = "加载失败，请稍后重试"
+                        return@commitUi
+                    }
+                    mergePlatforms(data.platforms, phys)
+                    if (title.isEmpty() && data.name.isNotEmpty()) title = data.name
+                    error = null
+                    loaded = true
+                    if (data.arrivals.isEmpty()) {
+                        arrivals = emptyList()
+                        return@commitUi
+                    }
+                    arrivals = ArrayList(data.arrivals)
+                    tick++
+                    primeEta(ArrayList(data.arrivals))
                 }
-                if (data == null) {
-                    if (arrivals.isEmpty()) error = "加载失败，请稍后重试"
-                    return@post
-                }
-                mergePlatforms(data.platforms, phys)
-                if (title.isEmpty() && data.name.isNotEmpty()) title = data.name
-                error = null
-                loaded = true
-                if (data.arrivals.isEmpty()) {
-                    arrivals = emptyList()
-                    return@post
-                }
-                arrivals = ArrayList(data.arrivals)
-                tick++
-                primeEta(ArrayList(data.arrivals))
             }
         }, "coui-bus-stop").start()
     }
@@ -303,7 +322,11 @@ class CouiBusStopActivity : ComponentActivity() {
         val pageColor = currentScheme(state).background.toArgb()
         val s = PageSlide(this, pageColor)
         slide = s
-        s.enter()
+        // 立刻开始拉取；回包后的界面提交等卡片滑入动画落位再执行，动画不卡、数据也不迟到
+        controller.onShown(awaitSlide = true)
+        s.enter {
+            if (!isFinishing && !isDestroyed) controller.onSlideSettled()
+        }
         s.attachBack()
     }
 
@@ -375,7 +398,6 @@ private fun CouiBusStopScreen(
 
     val scrollState = rememberScrollState()
     val overscroll = rememberCouiOverscrollEffect()
-    LaunchedEffect(Unit) { c.onShown() }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

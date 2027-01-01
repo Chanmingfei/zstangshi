@@ -565,15 +565,23 @@ class JwApi(store: Store) {
         val hidden = hiddenInputs(page)
         val notice = noticeOf(page)
 
-        // 已选课程（HTML 片段），闸门开不开都先看一眼
-        val chosen = client.get(SELECTION_CHOOSED)
-        var chosenCount = 0
         // 已选课程的两套来源：
         //  1) zzxkyzb_cxZzxkYzbChoosed.html 的 HTML 片段（chosenNames，只有课程名）；
         //  2) zzxkyzb_cxZzxkYzbChoosedDisplay.html 的 JSON（带 kch_id/jxb_id，退选要用）。
-        // 先拿 HTML 的课程名兜底，再用 display 的明细补全并去重。
+        // 两者没有依赖，并行发；先拿 HTML 的课程名兜底，再用 display 的明细补全并去重。
+        val displayHolder = arrayOfNulls<String>(1)
+        val displayThread = Thread({
+            displayHolder[0] = client.post(SELECTION_CHOOSED_DISPLAY, LinkedHashMap())
+        }, "jw-chosen").apply { isDaemon = true; start() }
+        val chosen = client.get(SELECTION_CHOOSED)
+        try {
+            displayThread.join()
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+        var chosenCount = 0
         val chosenNames = chosenNames(chosen)
-        val chosenDisplay = client.post(SELECTION_CHOOSED_DISPLAY, LinkedHashMap()) 
+        val chosenDisplay = displayHolder[0]
         var displayRows: MutableList<JSONObject>? = null
         if (chosenDisplay != null && chosenDisplay.isNotEmpty()) {
             try {

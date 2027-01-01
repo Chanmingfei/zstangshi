@@ -114,6 +114,10 @@ internal class CouiJwFeatureController(
     private var started = false
     private var awaitingLogin = false
     private var disposed = false
+    /** 当前这次加载结束后是否还要再强制拉一次（加载中用户又下拉刷新）。 */
+    private var refreshAfterLoad = false
+    /** 正在等待后台自动登录：登录完成后是否用 force 拉数据。 */
+    private var waitingForce = false
     private val main = Handler(Looper.getMainLooper())
     private val loginPoll = Runnable { pollLogin() }
 
@@ -137,7 +141,7 @@ internal class CouiJwFeatureController(
         readCache()
         val cachedMissing = data == null
         val stale = store.featureAt(type) < store.loginAt()
-        if (!loading && (cachedMissing || stale) && (userTap || JwSession.isLoggingIn())) {
+        if (!loading && (cachedMissing || stale) && (userTap || JwSession.isLoggingIn() || JwSession.canAutoLogin(store))) {
             load(false)
         }
     }
@@ -147,17 +151,18 @@ internal class CouiJwFeatureController(
         load(true)
     }
 
-    /** 页面下拉刷新：强制重新拉取，并让下拉指示器保持到本次加载结束。 */
+    /**
+     * 页面下拉刷新：强制重新拉取，并让下拉指示器一直保持到本轮（含后台自动登录与取数）真正结束。
+     * 若此刻已有加载在跑，不丢弃这次刷新：标记本轮结束后立刻再强制拉一次。
+     */
     fun pullRefresh() {
-        if (disposed || loading || pulling) return
+        if (disposed) return
         pulling = true
-        load(true)
-        if (!loading) {
-            // 未真正进入加载流程（会话未就绪需要先登录 / 正在后台登录）：短暂提示后收起
-            main.postDelayed({
-                if (!disposed && !loading) pulling = false
-            }, 350L)
+        if (loading) {
+            refreshAfterLoad = true
+            return
         }
+        load(true)
     }
 
     /** 从登录页返回（未登录成功直接返回）时给回可重试提示。 */
@@ -165,6 +170,8 @@ internal class CouiJwFeatureController(
         if (disposed || !started) return
         if (awaitingLogin) {
             awaitingLogin = false
+            loading = false
+            pulling = false
             if (!JwSession.isReady() && !JwSession.isLoggingIn() && data == null) {
                 error = when (type) {
                 LegacyKeys.T_GPA -> "登录教务后才能查看学分绩点"
@@ -172,7 +179,6 @@ internal class CouiJwFeatureController(
                 else -> "登录教务后才能查看成绩"
             }
                 needLogin = true
-                loading = false
             }
         }
         // 从「我的」登录回来后，若之前因未登录停在提示页且现在会话已就绪，自动继续读取
@@ -182,24 +188,48 @@ internal class CouiJwFeatureController(
     }
 
     private fun load(force: Boolean) {
-        if (disposed || loading) return
-        val act = activity ?: return
+        if (disposed) return
+        val act = activity
+        if (act == null) {
+            loading = false
+            pulling = false
+            return
+        }
         if (!JwSession.isReady()) {
+            // 开了自动登录：不跳登录页，就在本轮刷新/加载里后台登录，登录完成后自动继续取数。
+            if (JwSession.ensureAutoLogin(act.applicationContext, store)) {
+                waitingForce = waitingForce || force
+                loading = true
+                error = null
+                needLogin = false
+                awaitingLogin = false
+                main.removeCallbacks(loginPoll)
+                main.postDelayed(loginPoll, 150L)
+                return
+            }
+            // 未开启自动登录（或没有账号密码）：维持原手动登录流程
             if (JwSession.isLoggingIn() && !force) {
+                waitingForce = false
                 loading = true
                 error = null
                 needLogin = false
                 main.removeCallbacks(loginPoll)
-                main.postDelayed(loginPoll, 350L)
+                main.postDelayed(loginPoll, 150L)
                 return
             }
             awaitingLogin = true
+            loading = true
             error = null
             needLogin = false
             JwSession.request(act, Runnable {
                 awaitingLogin = false
+                loading = false
                 load(force)
             })
+            return
+        }
+        if (loading) {
+            if (force) refreshAfterLoad = true
             return
         }
         loading = true
@@ -238,7 +268,6 @@ internal class CouiJwFeatureController(
             main.post {
                 if (disposed) return@post
                 loading = false
-                pulling = false
                 if (res != null && res.ok) {
                     data = res
                     error = null
@@ -247,27 +276,38 @@ internal class CouiJwFeatureController(
                     error = msg
                     needLogin = err.contains("登录")
                 }
+                if (refreshAfterLoad) {
+                    // 加载期间用户下拉过：接着再强制拉一次，指示器保持到这一轮结束
+                    refreshAfterLoad = false
+                    load(true)
+                } else {
+                    pulling = false
+                }
             }
         }, "coui-jw-$type").start()
     }
 
-    /** 后台自动登录进行中：静默轮询等待，登录结束再继续读取。 */
+    /** 后台自动登录进行中：静默轮询等待（期间保持加载/刷新态），登录结束再继续读取。 */
     private fun pollLogin() {
         if (disposed) return
         if (JwSession.isReady()) {
             loading = false
-            load(false)
+            val force = waitingForce
+            waitingForce = false
+            load(force)
         } else if (JwSession.isLoggingIn()) {
-            main.postDelayed(loginPoll, 350L)
+            main.postDelayed(loginPoll, 150L)
         } else {
             loading = false
             pulling = false
-            error = when (type) {
+            waitingForce = false
+            refreshAfterLoad = false
+            error = JwSession.message.takeIf { it.isNotEmpty() } ?: when (type) {
                 LegacyKeys.T_GPA -> "学分绩点读取失败"
                 LegacyKeys.T_SELECTION -> "选课读取失败"
                 else -> "成绩读取失败"
             }
-            needLogin = false
+            needLogin = true
         }
     }
 
@@ -420,14 +460,6 @@ internal fun CouiGradesScreen(
                             kind = CouiTextKind.ItemSummary,
                             color = muted,
                             modifier = Modifier.padding(bottom = 6.dp),
-                        )
-                    }
-                    if (data.note.isNotEmpty()) {
-                        Text(
-                            text = data.note,
-                            kind = CouiTextKind.ItemSummary,
-                            color = muted,
-                            modifier = Modifier.padding(top = 4.dp),
                         )
                     }
                     val at = data.at.takeIf { it > 0 } ?: store.featureAt(LegacyKeys.T_GRADES)

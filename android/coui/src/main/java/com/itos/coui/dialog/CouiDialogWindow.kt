@@ -113,6 +113,8 @@ internal fun CouiDialogWindow(
     maxWidth: Dp = CouiDialogDefaults.maxWidth,
     horizontalMargin: Dp = CouiDialogDefaults.horizontalMargin,
     themeTint: Color = Color.Transparent,
+    /** 平板（sw600dp）上允许弹窗按屏幕高度自动增高（供日历等高内容弹窗使用）；宽度始终不变。 */
+    expandHeight: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val hostView = LocalView.current
@@ -218,6 +220,15 @@ internal fun CouiDialogWindow(
         accessibility?.addTouchExplorationStateChangeListener(listener)
         onDispose { accessibility?.removeTouchExplorationStateChangeListener(listener) }
     }
+    // 平板（sw600dp）自适应：宽度始终保持原值；只有显式声明 expandHeight 的弹窗（如日历选择）
+    // 在平板上取消手机横屏 306dp 的矮高度上限，按屏幕高度自动增高，保证内容一次显示完整。
+    val configuration = LocalConfiguration.current
+    val expandableTablet = expandHeight && configuration.smallestScreenWidthDp >= 600
+    val resolvedMaxHeight = when {
+        expandableTablet -> (configuration.screenHeightDp - 16).coerceAtLeast(360).dp
+        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE -> CouiDialogDefaults.landscapeMaxHeight
+        else -> CouiDialogDefaults.maxHeight
+    }
     ComposeDialog(onDismissRequest = onDismissRequest, properties = DialogProperties(
         dismissOnBackPress = properties.dismissOnBackPress,
         dismissOnClickOutside = properties.dismissOnClickOutside && !touchExploration,
@@ -236,12 +247,12 @@ internal fun CouiDialogWindow(
             windowReference.value = window
             configureWindow(window)
         }
-        val configuration = LocalConfiguration.current
-        val maxHeight = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
-            CouiDialogDefaults.landscapeMaxHeight else CouiDialogDefaults.maxHeight
         // 原厂 maxHeight 包含基础底部 InsetDrawable 留白；调整导航留白不改变卡片本身的上限。
-        val maxCardHeight = if (placement == CouiDialogPlacement.Bottom)
-            (maxHeight - CouiDialogDefaults.bottomMargin).coerceAtLeast(0.dp) else maxHeight
+        // 增高模式下底部实际留白是 Insets 计算出的 bottomPadding，卡片上限按它扣减。
+        val maxCardHeight = if (placement == CouiDialogPlacement.Bottom) {
+            if (expandableTablet) (resolvedMaxHeight - bottomPadding).coerceAtLeast(0.dp)
+            else (resolvedMaxHeight - CouiDialogDefaults.bottomMargin).coerceAtLeast(0.dp)
+        } else resolvedMaxHeight
         val contourEnabled = LocalCouiContourGlowEnabled.current
         val edge = remember(material != null, contourEnabled) {
             if (material != null && contourEnabled && Build.VERSION.SDK_INT >= 33) CouiContour(style = CouiContourStyle.Dialog) else null

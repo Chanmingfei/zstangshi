@@ -83,6 +83,8 @@ fun Dialog(
     properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
     visible: Boolean? = null,
     themeTint: Color = CouiTheme.materialTintFor(dark),
+    /** 平板上按屏幕高度自动增高（宽度不变），仅用于日历选择等高内容弹窗。 */
+    expandHeight: Boolean = false,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val verticalOrder = listOfNotNull(neutralAction, confirmAction, dismissAction)
@@ -91,7 +93,8 @@ fun Dialog(
         else verticalOrder.map { listOf(it) }
     DialogWithActions(modifier, onDismissRequest, dark, title, message, placement, colors, shape, cornerRadius,
         material, backdrop, properties, visible, themeTint, actionRows, content,
-        overflowOrder = if (horizontal) verticalOrder else null, destructiveAction = neutralAction)
+        overflowOrder = if (horizontal) verticalOrder else null, destructiveAction = neutralAction,
+        expandHeight = expandHeight)
 }
 
 /**
@@ -119,11 +122,13 @@ fun Dialog(
     properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
     visible: Boolean? = null,
     themeTint: Color = CouiTheme.materialTintFor(dark),
+    /** 平板上按屏幕高度自动增高（宽度不变），仅用于日历选择等高内容弹窗。 */
+    expandHeight: Boolean = false,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     requireDialogActionRows(actionRows)
     DialogWithActions(modifier, onDismissRequest, dark, title, message, placement, colors, shape, cornerRadius,
-        material, backdrop, properties, visible, themeTint, actionRows, content)
+        material, backdrop, properties, visible, themeTint, actionRows, content, expandHeight = expandHeight)
 }
 
 @Composable
@@ -146,9 +151,10 @@ private fun DialogWithActions(
     content: @Composable ColumnScope.() -> Unit,
     overflowOrder: List<CouiDialogAction>? = null,
     destructiveAction: CouiDialogAction? = null,
+    expandHeight: Boolean = false,
 ) {
     CouiDialogWindow(modifier, onDismissRequest, colors, dark, placement, shape, cornerRadius,
-        properties, material, backdrop, visible, themeTint = themeTint) {
+        properties, material, backdrop, visible, themeTint = themeTint, expandHeight = expandHeight) {
         var messageLines by remember(message) { mutableIntStateOf(1) }
         var multipleRows by remember(actionRows.size) { mutableStateOf(actionRows.size > 1) }
         val tall = messageLines > 1 || multipleRows

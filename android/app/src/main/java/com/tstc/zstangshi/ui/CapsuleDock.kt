@@ -114,6 +114,8 @@ open class CapsuleDock @JvmOverloads constructor(
     private var effectSize = ""
 
     private var selected = 0
+    /** 排布方向：false = 底部横排胶囊；true = 左侧竖排胶囊（宽屏 / 横屏设备）。 */
+    private var vertical = false
     /** 选中块中心位置，单位「格」（0..n-1，可为小数）。 */
     private var pos = 0f
     private var posVel = 0f
@@ -254,8 +256,31 @@ open class CapsuleDock @JvmOverloads constructor(
     }
 
     private fun updateDescription() {
-        contentDescription = "底部导航，当前：" + LABELS[selected] + "。左右拖动或点按切换：首页、课表、成绩、我的"
+        contentDescription = (if (vertical) "侧边导航，当前：" else "底部导航，当前：") + LABELS[selected] +
+                (if (vertical) "。上下拖动或点按切换：首页、课表、成绩、我的"
+                 else "。左右拖动或点按切换：首页、课表、成绩、我的")
     }
+
+    /**
+     * 切换排布方向：false = 底部横排胶囊；true = 左侧竖排胶囊（宽屏 / 横屏设备）。
+     * 只改几何与命中方向，液态玻璃、水滴形变、拖动切换逻辑完全共用。
+     */
+    fun setVertical(v: Boolean) {
+        if (vertical == v) return
+        vertical = v
+        dragging = false
+        fingerDown = false
+        pressedSlot = -1
+        panelShift = 0f
+        panelShiftVel = 0f
+        panelShiftTarget = 0f
+        effectSize = ""
+        setSelected(selected, false)
+        invalidateOutline()
+        invalidate()
+    }
+
+    fun isVertical(): Boolean = vertical
 
     fun selectedTab(): Int = selected
 
@@ -335,15 +360,20 @@ open class CapsuleDock @JvmOverloads constructor(
 
     private fun pad(): Float = 5f * density
 
+    /** 长轴（排布方向）第一个格子的起点：短轴边距 vMargin 之后，再留长轴边距 hMargin + padding。 */
     private fun capsuleLeft(): Float = hMargin + pad()
 
-    private fun cellWidth(): Float {
-        return (width - hMargin * 2f - pad() * 2f) / LABELS.size
-    }
+    /** 长轴长度：横排 = 视图宽；竖排 = 视图高。 */
+    private fun longSize(): Float = (if (vertical) height else width).toFloat()
+
+    /** 单个格子沿长轴的长度。 */
+    private fun cellSize(): Float = (longSize() - hMargin * 2f - pad() * 2f) / LABELS.size
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        val cell = cellWidth()
+        val cell = cellSize()
         val left = capsuleLeft()
+        // 沿排布方向的坐标：横排取 x，竖排取 y
+        fun along(ev: MotionEvent): Float = if (vertical) ev.y else ev.x
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = e.x
@@ -354,7 +384,7 @@ open class CapsuleDock @JvmOverloads constructor(
                 panelShiftTarget = 0f
                 fingerDown = true
                 lastHoverTab = selected
-                pressedSlot = Math.round(slotAt(e.x, left, cell, LABELS.size))
+                pressedSlot = Math.round(slotAt(along(e), left, cell, LABELS.size))
                 pressTarget = 1f
                 pressStartedAt = System.nanoTime()
                 startLoop()
@@ -366,17 +396,20 @@ open class CapsuleDock @JvmOverloads constructor(
                 touchY = e.y
                 val dx = Math.abs(e.x - downX)
                 val dy = Math.abs(e.y - downY)
-                if (!dragging && dx > 12f * density && dx > dy * 1.5f) {
+                val longMove = if (vertical) dy else dx
+                val crossMove = if (vertical) dx else dy
+                if (!dragging && longMove > 12f * density && longMove > crossMove * 1.5f) {
                     dragging = true
                     pressedSlot = -1
                     parent?.requestDisallowInterceptTouchEvent(true)
                 }
                 if (dragging) {
-                    val next = slotAt(e.x, left, cell, LABELS.size)
+                    val next = slotAt(along(e), left, cell, LABELS.size)
                     posVel = ((next - pos) / 0.016f).coerceIn(-14f, 14f)
                     pos = next
-                    panelShiftTarget = (e.x - downX).coerceIn(-width * 0.25f, width * 0.25f) *
-                            0.02f * density
+                    val longDelta = if (vertical) e.y - downY else e.x - downX
+                    val longMax = longSize() * 0.25f
+                    panelShiftTarget = longDelta.coerceIn(-longMax, longMax) * 0.02f * density
                     val hover = Math.round(pos)
                     if (hover != lastHoverTab) {
                         lastHoverTab = hover
@@ -390,7 +423,7 @@ open class CapsuleDock @JvmOverloads constructor(
             MotionEvent.ACTION_UP -> {
                 val wasDrag = dragging
                 val target = if (wasDrag) Math.round(pos)
-                else (if (pressedSlot >= 0) pressedSlot else Math.round(slotAt(e.x, left, cell, LABELS.size)))
+                else (if (pressedSlot >= 0) pressedSlot else Math.round(slotAt(along(e), left, cell, LABELS.size)))
                 dragging = false
                 fingerDown = false
                 pressedSlot = -1
@@ -431,13 +464,16 @@ open class CapsuleDock @JvmOverloads constructor(
     private class CapsuleOutline : ViewOutlineProvider() {
         override fun getOutline(view: View, outline: Outline) {
             val d = view.resources.displayMetrics.density
-            val hi = 12f * d
-            val vi = 10f * d
-            val l = Math.round(hi)
-            val t = Math.round(vi)
-            val r = Math.max(l + 1, Math.round(view.width - hi))
-            val b = Math.max(t + 1, Math.round(view.height - vi))
-            outline.setRoundRect(l, t, r, b, (b - t) / 2f)
+            val vertical = (view as? CapsuleDock)?.isVertical() == true
+            // 长轴两端留 hMargin(12dp)，短轴两侧留 vMargin(10dp)
+            val longGap = Math.round(12f * d)
+            val shortGap = Math.round(10f * d)
+            val l = if (vertical) shortGap else longGap
+            val t = if (vertical) longGap else shortGap
+            val r = Math.max(l + 1, view.width - (if (vertical) shortGap else longGap))
+            val b = Math.max(t + 1, view.height - (if (vertical) longGap else shortGap))
+            val radius = min(r - l, b - t) / 2f
+            outline.setRoundRect(l, t, r, b, radius)
         }
     }
 
@@ -503,12 +539,12 @@ open class CapsuleDock @JvmOverloads constructor(
         val sh = lensShader ?: return
         if (width <= 0 || height <= 0) return
         val m = snapMargin
-        val shapeL = hMargin + m
-        val shapeT = vMargin + m
-        val shapeW = width - hMargin * 2f
-        val shapeH = height - vMargin * 2f
-        val r = shapeH / 2f
-        val key = "$width-$height"
+        val shapeL = (if (vertical) vMargin else hMargin) + m
+        val shapeT = (if (vertical) hMargin else vMargin) + m
+        val shapeW = width - (if (vertical) vMargin else hMargin) * 2f
+        val shapeH = height - (if (vertical) hMargin else vMargin) * 2f
+        val r = min(shapeW, shapeH) / 2f
+        val key = "$width-$height-${if (vertical) 1 else 0}"
         if (key == effectSize) return
         try {
             sh.setFloatUniform("size", shapeW, shapeH)
@@ -649,9 +685,10 @@ open class CapsuleDock @JvmOverloads constructor(
             node.setPosition(0, 0, w, h)
             val c = node.beginRecording(w, h)
             shadowPaint.color = ((0.10f * min(1f, p) * 255f).toInt().coerceIn(0, 255) shl 24)
+            val sr = min(pillRect.width, pillRect.height) / 2f
             c.save()
             c.translate(0f, 5f * density)
-            c.drawRoundRect(toRect(pillRect), pillRect.height / 2f, pillRect.height / 2f, shadowPaint)
+            c.drawRoundRect(toRect(pillRect), sr, sr, shadowPaint)
             c.restore()
             node.endRecording()
             node.setRenderEffect(RenderEffect.createBlurEffect(
@@ -670,7 +707,7 @@ open class CapsuleDock @JvmOverloads constructor(
         try {
             node.setPosition(0, 0, w, h)
             val c = node.beginRecording(w, h)
-            val pr = pillRect.height / 2f
+            val pr = min(pillRect.width, pillRect.height) / 2f
             clipPath.reset()
             clipPath.addRoundRect(toRect(pillRect), pr, pr, Path.Direction.CW)
             c.save()
@@ -709,12 +746,20 @@ open class CapsuleDock @JvmOverloads constructor(
         captureIfNeeded()
         if (snapDirty && source != null) postInvalidateOnAnimation()
 
-        capsuleRect.set(hMargin, vMargin, w - hMargin, h - vMargin)
-        val r = capsuleRect.height / 2f
+        // 胶囊轮廓：横排是横躺的胶囊（长轴 x）；竖排（左侧栏）是竖立的胶囊（长轴 y）
+        if (vertical) {
+            capsuleRect.set(vMargin, hMargin, w - vMargin, h - hMargin)
+        } else {
+            capsuleRect.set(hMargin, vMargin, w - hMargin, h - vMargin)
+        }
+        val r = min(capsuleRect.width, capsuleRect.height) / 2f
+        val ccx = capsuleRect.centerX
         val cy = capsuleRect.centerY
 
         val save = canvas.save()
-        if (panelShift != 0f) canvas.translate(panelShift, 0f)
+        if (panelShift != 0f) {
+            if (vertical) canvas.translate(0f, panelShift) else canvas.translate(panelShift, 0f)
+        }
 
         // ── 1. 胶囊底：背景快照 → 8dp 模糊 → 24dp 边缘折射（透镜），再叠 40% 玻璃色 ──
         val haveSnap = nodesReady && snapReady && srcNode != null && Build.VERSION.SDK_INT >= 31
@@ -755,8 +800,9 @@ open class CapsuleDock @JvmOverloads constructor(
 
         // 图标文字（次级灰）先画在水滴下面：水滴透镜采样层里带着一份正文色图标，
         // 透镜结果不透明，正好盖住水滴范围内的灰图标；水滴外的灰图标保持原样。
-        // contentScale 等几何量在选中块计算前先求得（drawTabContent 定义见下）。
-        val cell0 = cellWidth()
+        // 每个入口都是「图标在上、文字在下」：横排按列在长轴上均分，竖排按行均分，
+        // 短轴方向都居中对齐到胶囊中线。
+        val cell0 = cellSize()
         val p0 = pad()
         val press0 = min(1f, max(0f, press))
         val iconSize = 20f * density
@@ -764,15 +810,21 @@ open class CapsuleDock @JvmOverloads constructor(
         val contentScale = 1f + 0.2f * press0
         val fm = textPaint.fontMetrics
         val textH = fm.descent - fm.ascent
-        val top = cy - (iconSize + gap + textH) / 2f
         val inkColor = ThemeColors.color(context, R.color.text_primary)
+        val longBase = if (vertical) capsuleRect.top else capsuleRect.left
+        fun itemX(i: Int, p: Float, cell: Float): Float =
+            if (vertical) ccx else longBase + p + cell * (i + 0.5f)
+        fun itemY(i: Int, p: Float, cell: Float): Float =
+            if (vertical) longBase + p + cell * (i + 0.5f) else cy
         textPaint.setColor(sub)
         textPaint.setTypeface(Typeface.DEFAULT)
         for (i in LABELS.indices) {
-            val icx = capsuleRect.left + p0 + cell0 * (i + 0.5f)
+            val icx = itemX(i, p0, cell0)
+            val icy = itemY(i, p0, cell0)
+            val top = icy - (iconSize + gap + textH) / 2f
             // 按压 / 切换时所有底栏元素一起随 press 放大（与旧版 drawContent 一致）
             canvas.save()
-            canvas.scale(contentScale, contentScale, icx, cy)
+            canvas.scale(contentScale, contentScale, icx, icy)
             val d = icons[i]
             if (d != null) {
                 val left = Math.round(icx - iconSize / 2f)
@@ -786,18 +838,26 @@ open class CapsuleDock @JvmOverloads constructor(
         }
 
         // ── 2. 选中块：水滴（静止 = 淡选中块；按下 / 滑动 = 透镜 + 色散 + 高光 + 投影 + 内阴影） ──
-        val cell = cellWidth()
+        val cell = cellSize()
         val p = pad()
         val pressClamp = min(1f, max(0f, press))
         val vNorm = (posVel / 10f).coerceIn(-0.2f, 0.2f)
-        val effScaleX = scaleX / (1f - vNorm * 0.75f)
-        val effScaleY = scaleY * (1f - vNorm * 0.25f)
-        val cx = capsuleRect.left + p + cell * (pos + 0.5f)
-        val baseHalfH = (capsuleRect.height - p * 2f) / 2f
-        val halfW = cell / 2f * effScaleX
-        val halfH = baseHalfH * effScaleY
-        pillRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
-        val pr = halfH
+        // 沿排布方向（长轴）随速度拉长、短轴收窄
+        val effLong = scaleX / (1f - vNorm * 0.75f)
+        val effShort = scaleY * (1f - vNorm * 0.25f)
+        val posLong = longBase + p + cell * (pos + 0.5f)
+        if (vertical) {
+            val baseHalfW = (capsuleRect.width - p * 2f) / 2f
+            val halfW = baseHalfW * effShort
+            val halfH = cell / 2f * effLong
+            pillRect.set(ccx - halfW, posLong - halfH, ccx + halfW, posLong + halfH)
+        } else {
+            val baseHalfH = (capsuleRect.height - p * 2f) / 2f
+            val halfW = cell / 2f * effLong
+            val halfH = baseHalfH * effShort
+            pillRect.set(posLong - halfW, cy - halfH, posLong + halfW, cy + halfH)
+        }
+        val pr = min(pillRect.width, pillRect.height) / 2f
 
         // 水滴透镜采样时要把「图标文字层」一起采进去，这样水滴里的图标和文字
         // 会跟着背景一起被折射、边缘带色散（HiSchedule 同款做法）。
@@ -805,9 +865,11 @@ open class CapsuleDock @JvmOverloads constructor(
             textPaint.setColor(color)
             textPaint.setTypeface(if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
             for (i in LABELS.indices) {
-                val icx = capsuleRect.left + p + cell * (i + 0.5f)
+                val icx = itemX(i, p, cell)
+                val icy = itemY(i, p, cell)
+                val top = icy - (iconSize + gap + textH) / 2f
                 c.save()
-                c.scale(contentScale, contentScale, icx, cy)
+                c.scale(contentScale, contentScale, icx, icy)
                 val d = icons[i]
                 if (d != null) {
                     val left = Math.round(icx - iconSize / 2f)
@@ -910,8 +972,13 @@ open class CapsuleDock @JvmOverloads constructor(
 
         // 按着别的格：先在目标格浮出淡胶囊预告落点
         if (pressedSlot >= 0 && pressedSlot != Math.round(pos)) {
-            val pcx = capsuleRect.left + p + cell * (pressedSlot + 0.5f)
-            tmp.set(pcx - cell / 2f, capsuleRect.top + p, pcx + cell / 2f, capsuleRect.bottom - p)
+            val pl = longBase + p + cell * (pressedSlot + 0.5f)
+            if (vertical) {
+                tmp.set(capsuleRect.left + p, pl - cell / 2f,
+                    capsuleRect.right - p, pl + cell / 2f)
+            } else {
+                tmp.set(pl - cell / 2f, capsuleRect.top + p, pl + cell / 2f, capsuleRect.bottom - p)
+            }
             pillPaint.color = if (night) 0x14FFFFFF else 0x0A14203A
             canvas.drawRoundRect(toRect(tmp), pr, pr, pillPaint)
         }

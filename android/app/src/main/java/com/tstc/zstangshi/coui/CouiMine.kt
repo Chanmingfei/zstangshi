@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -60,6 +61,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.itos.coui.backdrop.ProvideCouiBackdrop
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.button.Button
 import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
@@ -86,6 +90,8 @@ import com.itos.coui.picker.CouiPickerDefaults
 import com.itos.coui.picker.WheelPicker
 import com.itos.coui.picker.couiPickerSelectionLines
 import com.itos.coui.segmentbutton.SegmentedControl
+import com.itos.coui.search.SearchBar
+import com.itos.coui.search.rememberCouiSearchBarState
 import com.itos.coui.sheet.BottomSheet
 import com.itos.coui.sheet.CouiSheetButton
 import com.itos.coui.switch.Switch
@@ -118,6 +124,7 @@ import com.tstc.zstangshi.ui.ThemeColors
 import com.tstc.zstangshi.ui.TimetableBackup
 import com.tstc.zstangshi.wanxiao.WanxiaoClient
 import com.tstc.zstangshi.widget.TodayWidget
+import com.tstc.zstangshi.widget.TodayWidgetSmall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -243,8 +250,8 @@ private fun mineGuessStart(t: Timetable): String {
 }
 
 /**
- * COUI 版「我的」页：账号卡（登录 / 同步 / 自动登录）、课表设置、课表备份、学工系统、
- * 校园卡（完美校园）、外观与主题配色、桌面小组件、课程焦点通知、关于。
+ * COUI 版「我的」页：账号卡（登录 / 同步 / 自动登录），下方设置按板块归并为
+ * 课表 / 学工系统 / 完美校园 / 通知 / 外观与小组件 / 关于，板块上方带设置搜索框。
  *
  * 业务动作全部沿用旧版已有实现（JwClient / TimetableMerge / FocusController / Api36 /
  * TimetableBackup / UpdateSheet），界面、弹层、选择器全部走 COUI 组件。
@@ -287,6 +294,21 @@ internal fun CouiMinePage(
     var xgPassDraft by remember { mutableStateOf("") }
     var xgPassVisible by remember { mutableStateOf(false) }
 
+    // ── 成绩提醒开关 ──
+    var gradeNotifyOn by remember { mutableStateOf(store.gradeNotifyOn()) }
+
+    // ── 设置搜索：常驻搜索胶囊，位于账号卡下方、设置板块上方 ──
+    var searchExpanded by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    val searchState = rememberCouiSearchBarState(searchExpanded)
+    val keyword = searchQuery.trim()
+    val searching = keyword.isNotEmpty()
+    val searchBackdrop = rememberCouiBackdrop()
+    BackHandler(enabled = searchExpanded) {
+        searchExpanded = false
+        searchQuery = ""
+    }
+
     // ── 同步课表 ──
     var syncing by remember { mutableStateOf(false) }
     var showSyncChoice by remember { mutableStateOf(false) }
@@ -312,6 +334,13 @@ internal fun CouiMinePage(
     var showPromotedGuide by remember { mutableStateOf(false) }
     var showLeadDialog by remember { mutableStateOf(false) }
     var showPreviewDialog by remember { mutableStateOf(false) }
+    var widgetMenuExpanded by remember { mutableStateOf(false) }
+    val widgetItems = remember {
+        listOf(
+            CouiMenuItem(0, "2×4"),
+            CouiMenuItem(1, "2×2"),
+        )
+    }
     val leadItems = remember {
         FocusController.LEAD_OPTIONS.map { CouiSingleChoiceItem(it, FocusController.leadLabel(it)) }
     }
@@ -547,19 +576,24 @@ internal fun CouiMinePage(
         tick++
     }
 
-    fun pinWidget() {
+    fun pinWidget(small: Boolean = false) {
+        val fallback = if (small) "请在桌面长按 → 小组件里添加「今日课程 2×2」"
+        else "请在桌面长按 → 小组件里添加「今日课程」"
         try {
+            // 先把最新课表画进去，新钉上的小组件第一眼就有内容
+            TodayWidget.refreshAll(ctx)
             val mgr = AppWidgetManager.getInstance(ctx)
             if (mgr == null || !mgr.isRequestPinAppWidgetSupported) {
-                Toast.makeText(ctx, "请在桌面长按 → 小组件里添加「今日课程」", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, fallback, Toast.LENGTH_LONG).show()
                 return
             }
-            val cn = ComponentName(ctx, TodayWidget::class.java)
+            val cls = if (small) TodayWidgetSmall::class.java else TodayWidget::class.java
+            val cn = ComponentName(ctx, cls)
             if (!mgr.requestPinAppWidget(cn, null, null)) {
-                Toast.makeText(ctx, "请在桌面长按 → 小组件里添加「今日课程」", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, fallback, Toast.LENGTH_LONG).show()
             }
         } catch (_: Throwable) {
-            Toast.makeText(ctx, "请在桌面长按 → 小组件里添加「今日课程」", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, fallback, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -571,195 +605,191 @@ internal fun CouiMinePage(
         behavior = behavior,
         density = density,
     ) {
-        // ── 账号卡 ──
-        Group(footer = snap.meta) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier.size(46.dp).clip(CircleShape).background(scheme.accent),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(text = snap.initial, kind = CouiTextKind.ItemTitle, color = scheme.onAccent)
+        // ── 账号卡（搜索时隐藏，把搜索结果顶到搜索框下方） ──
+        if (!searching) {
+            Group(footer = snap.meta) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(46.dp).clip(CircleShape).background(scheme.accent),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(text = snap.initial, kind = CouiTextKind.ItemTitle, color = scheme.onAccent)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(text = snap.name, kind = CouiTextKind.ItemTitle, color = scheme.onSurface)
+                            Spacer(Modifier.height(2.dp))
+                            Text(text = snap.subline, kind = CouiTextKind.ItemSummary, color = scheme.onSurfaceVariant)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(scheme.accent.copy(alpha = if (dark) 0.20f else 0.10f))
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(text = snap.tag, kind = CouiTextKind.GroupFooter, color = scheme.accent)
+                        }
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(text = snap.name, kind = CouiTextKind.ItemTitle, color = scheme.onSurface)
-                        Spacer(Modifier.height(2.dp))
-                        Text(text = snap.subline, kind = CouiTextKind.ItemSummary, color = scheme.onSurfaceVariant)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(scheme.accent.copy(alpha = if (dark) 0.20f else 0.10f))
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(text = snap.tag, kind = CouiTextKind.GroupFooter, color = scheme.accent)
+                        Button(
+                            modifier = Modifier.weight(1f),
+                            text = if (snap.logged) "重新登录" else "登录教务",
+                            onClick = { onLoginClick() },
+                            style = CouiButtonStyle.Secondary,
+                            dark = dark,
+                        )
+                        Button(
+                            modifier = Modifier.weight(1f),
+                            text = if (syncing) "同步中…" else "同步课表",
+                            onClick = { beginSync() },
+                            enabled = !syncing,
+                            style = CouiButtonStyle.Primary,
+                            dark = dark,
+                        )
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Button(
-                        modifier = Modifier.weight(1f),
-                        text = if (snap.logged) "重新登录" else "登录教务",
-                        onClick = { onLoginClick() },
-                        style = CouiButtonStyle.Secondary,
-                        dark = dark,
-                    )
-                    Button(
-                        modifier = Modifier.weight(1f),
-                        text = if (syncing) "同步中…" else "同步课表",
-                        onClick = { beginSync() },
-                        enabled = !syncing,
-                        style = CouiButtonStyle.Primary,
-                        dark = dark,
-                    )
-                }
+                Divider()
+                MineSwitchRow(title = "自动登录", checked = snap.autoLogin) { onToggleAutoLogin(it) }
             }
-            Divider()
-            MineSwitchRow(title = "自动登录", checked = snap.autoLogin) { onToggleAutoLogin(it) }
         }
 
-        // ── 课表设置（与课表页右上角「⋯」打开的同一个「课表管理」页） ──
-        Group(title = "课表设置") {
+        // ── 设置搜索框：常驻搜索胶囊，放在课表板块上方 ──
+        Box(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .couiBackdrop(searchBackdrop)
+                    .background(scheme.background),
+            )
+            ProvideCouiBackdrop(searchBackdrop) {
+                SearchBar(
+                    state = searchState,
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onExpandedChange = { expanded ->
+                        searchExpanded = expanded
+                        if (!expanded) searchQuery = ""
+                    },
+                    placeholder = "搜索设置项",
+                    cancelText = "取消",
+                    clearDescription = "清除",
+                    dark = dark,
+                    themeTint = Color.Transparent,
+                )
+            }
+        }
+
+        // ── 设置项清单：同类功能归并到同一板块，每项带关键词供搜索过滤 ──
+        val focusSwitchTitle = if (harmonyEdition) "启用课程实况窗" else "启用课程焦点通知"
+        val entries = mutableListOf<MineEntry>()
+
+        // 课表：课表设置 + 课表备份合并
+        entries.add(mineEntry("课表", "课表管理", "课表 管理 切换 学期 多课表") {
             MineNavItem(title = "课表管理", value = snap.timetableLabel) {
                 host?.let { CouiTimetableSettingsActivity.open(it, CouiTimetableSettingsActivity.MODE_MANAGER) }
             }
-            if (snap.hasTimetable) {
-                Divider()
+        })
+        if (snap.hasTimetable) {
+            entries.add(mineEntry("课表", "开学日期", "开学 日期 学期 校历 开始") {
                 MineNavItem(title = "开学日期", value = snap.startDate) {
                     dateDraft = parseMineDate(store.loadTimetable()?.semester?.startDate)
                     dateSession++
                     showDateDialog = true
                 }
-                Divider()
+            })
+            entries.add(mineEntry("课表", "教学周数", "教学 周数 学期 总周数 周") {
                 MineNavItem(title = "教学周数", value = "共 ${snap.totalWeeks} 周") {
                     weeksIndex = (snap.totalWeeks.coerceIn(1, 30)) - 1
                     showWeeksDialog = true
                 }
-                Divider()
-                MineNavItem(title = "上课时间", value = "共 ${snap.sectionCount} 节") {
-                    host?.let { CouiTimetableSettingsActivity.open(it, CouiTimetableSettingsActivity.MODE_SCHEDULE) }
-                }
-            } else {
-                Divider()
-                MineNavItem(title = "上课时间", value = "共 ${snap.sectionCount} 节") {
-                    host?.let { CouiTimetableSettingsActivity.open(it, CouiTimetableSettingsActivity.MODE_SCHEDULE) }
-                }
-            }
+            })
         }
-
-        // ── 课表备份 ──
-        Group(title = "课表备份") {
+        entries.add(mineEntry("课表", "上课时间", "上课 时间 节次 作息 时间表") {
+            MineNavItem(title = "上课时间", value = "共 ${snap.sectionCount} 节") {
+                host?.let { CouiTimetableSettingsActivity.open(it, CouiTimetableSettingsActivity.MODE_SCHEDULE) }
+            }
+        })
+        entries.add(mineEntry("课表", "导出全部课表", "导出 备份 课表 JSON 保存") {
             MineNavItem(title = "导出全部课表", value = "JSON") {
                 host?.let { TimetableBackup.startExport(it, store) }
             }
-            Divider()
+        })
+        entries.add(mineEntry("课表", "导入课表", "导入 备份 恢复 课表") {
             MineNavItem(title = "导入课表", value = "从备份文件恢复") {
                 host?.let { TimetableBackup.startImport(it) }
             }
+        })
+
+        // 账号：账号卡里的「自动登录」也参与搜索（不搜索时它就在账号卡上，不重复展示）
+        if (searching) {
+            entries.add(mineEntry("账号", "自动登录", "自动 登录 教务 账号") {
+                MineSwitchRow(title = "自动登录", checked = snap.autoLogin) { onToggleAutoLogin(it) }
+            })
         }
 
-        // ── 学工系统设置 ──
-        Group(title = "学工系统设置") {
+        // 学工系统：只放学工系统自己的账号与密码设置
+        entries.add(mineEntry("学工系统", "记住密码", "学工 记住 密码 自动登录 学工系统") {
             MineSwitchRow(title = "记住密码", checked = snap.xgRemember) { onToggleXuegong(it) }
-            Divider()
+        })
+        entries.add(mineEntry("学工系统", "更新学工账号密码", "学工 账号 密码 修改 更新 绑定 学工系统") {
             MineNavItem(title = "更新学工账号密码", value = snap.xgUserLabel) {
                 xgUserDraft = store.xuegongUser()
                 xgPassDraft = store.xuegongPass()
                 xgPassVisible = false
                 showXgDialog = true
             }
-        }
+        })
 
-        // ── 校园卡（完美校园） ──
-        Group(title = "校园卡（完美校园）") {
-            MineNavItem(title = "余额与消费记录", value = snap.wxWho) {
+        // 完美校园：校园卡相关的绑定与入口
+        entries.add(mineEntry("完美校园", "余额与消费记录", "校园卡 完美校园 余额 消费 账单 绑定") {
+            MineNavItem(title = "余额与消费记录", value = if (snap.wxLogged) "" else "未绑定") {
                 CampusCardActivity.open(ctx)
             }
-            Divider()
-            MineNavItem(title = "打开支付宝校园码", value = "与官方 App 并存") {
+        })
+        entries.add(mineEntry("完美校园", "打开支付宝校园码", "校园卡 支付宝 校园码 完美校园 付款 绑定") {
+            MineNavItem(title = "打开支付宝校园码") {
                 WanxiaoClient.openAlipayCampusCode(ctx)
             }
-            if (snap.wxLogged) {
-                Divider()
-                MineNavItem(title = "解绑完美校园", value = "清除本地凭据") { showUnbindDialog = true }
-            }
+        })
+        if (snap.wxLogged) {
+            entries.add(mineEntry("完美校园", "解绑完美校园", "解绑 完美校园 校园卡 清除 凭据 绑定") {
+                MineNavItem(title = "解绑完美校园") { showUnbindDialog = true }
+            })
         }
 
-        // ── 外观：深浅模式 + 主题配色同一板块；配色用参考项目普通弹出菜单（每项前带该主题色点） ──
-        Group(title = "外观") {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                SegmentedControl(
-                    modifier = Modifier.fillMaxWidth(),
-                    labels = listOf("浅色", "深色", "跟随系统"),
-                    selectedIndex = state.modeIndex(),
-                    onSelected = { state.setModeByIndex(it) },
-                    // 抬手才提交：拖动过程中不立刻切主题，松手才切
-                    commitOnRelease = true,
-                )
-            }
-            Divider()
-            MineMenuPreference(
-                title = "主题配色",
-                value = palette.name,
-                expanded = paletteMenuExpanded,
-                onExpandedChange = { paletteMenuExpanded = it },
-                items = CouiPalettes.all.map { p ->
-                    CouiMenuItem(
-                        value = p.key,
-                        text = p.name,
-                        icon = PaletteDotIcon,
-                        iconTint = if (dark) p.darkBrand else p.lightBrand,
-                        selected = p.key == state.paletteKey,
-                    )
-                },
-                onItemClick = { item -> state.setPalette(item.value) },
-            )
-        }
-
-        // ── 桌面小组件 ──
-        Group(title = "桌面小组件") {
-            MineNavItem(title = "添加今日课程", value = "钉到桌面") { pinWidget() }
-            Divider()
-            MineNavItem(title = "刷新小组件") {
-                try {
-                    TodayWidget.refreshAll(ctx)
-                    Toast.makeText(ctx, "已刷新", Toast.LENGTH_SHORT).show()
-                } catch (_: Throwable) {
-                    Toast.makeText(ctx, "当前系统不支持桌面小组件刷新", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-
-        // ── 课程焦点通知（超级岛 / 流体云；鸿蒙版为「课程实况窗」） ──
+        // 通知：课程焦点通知 / 实况窗 + 成绩提醒合并（各开关独立）
         if (!focusSupported) {
-            Group(title = if (harmonyEdition) "课程实况窗" else "课程焦点通知") {
-                if (harmonyEdition) {
+            if (harmonyEdition) {
+                entries.add(mineEntry("通知", "当前不可用", "课程 通知 实况窗 权限 提醒") {
                     MineNavItem(title = "当前不可用", value = "请先允许通知")
-                } else {
+                })
+            } else {
+                entries.add(mineEntry("通知", "当前系统不支持", "课程 通知 焦点通知 系统 版本 提醒") {
                     MineNavItem(title = "当前系统不支持", value = "需 Android 16+")
-                }
+                })
             }
         } else {
-            Group(title = if (harmonyEdition) "课程实况窗" else "课程焦点通知") {
-                MineSwitchRow(
-                    title = if (harmonyEdition) "启用课程实况窗" else "启用课程焦点通知",
-                    checked = focusEnabled,
-                ) { onFocusToggle(it) }
-                Divider()
-                if (harmonyEdition) {
-                    // 鸿蒙兼容层不一定有实况协议：把当前「协议直连 / 常驻倒计时」写清楚，免得用户以为没生效
-                    MineNavItem(title = "显示形态", value = HarmonyLive.modeName(ctx))
-                    Text(
-                        text = HarmonyLive.modeHint(ctx),
-                        kind = CouiTextKind.GroupFooter,
-                        color = scheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp),
-                    )
-                    Divider()
-                }
+            entries.add(mineEntry("通知", focusSwitchTitle, "课程 通知 焦点通知 实况窗 流体云 超级岛 上课 提醒") {
+                MineSwitchRow(title = focusSwitchTitle, checked = focusEnabled) { onFocusToggle(it) }
+            })
+            if (harmonyEdition) {
+                entries.add(mineEntry("通知", "显示形态", "显示形态 通知 实况窗 协议 倒计时 模式") {
+                    Column(Modifier.fillMaxWidth()) {
+                        MineNavItem(title = "显示形态", value = HarmonyLive.modeName(ctx))
+                        Text(
+                            text = HarmonyLive.modeHint(ctx),
+                            kind = CouiTextKind.GroupFooter,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp),
+                        )
+                    }
+                })
+            }
+            entries.add(mineEntry("通知", "通知权限", "通知 权限 允许 系统设置") {
                 MineNavItem(
                     title = "通知权限",
                     value = if (notifyOk) "已允许" else "未允许 · 去开启",
@@ -772,8 +802,9 @@ internal fun CouiMinePage(
                         permLauncher.launch(Api36.PERM_NOTIFICATIONS)
                     }
                 }
-                if (liveMode) {
-                    Divider()
+            })
+            if (liveMode) {
+                entries.add(mineEntry("通知", if (harmonyEdition) "实况窗权限" else "焦点通知权限", "实况窗 焦点通知 权限 允许 通知 系统设置") {
                     MineNavItem(
                         title = if (harmonyEdition) "实况窗权限" else "焦点通知权限",
                         value = if (promotedOk) "已允许" else "未允许 · 去开启",
@@ -786,8 +817,9 @@ internal fun CouiMinePage(
                             showPromotedGuide = true
                         }
                     }
-                }
-                Divider()
+                })
+            }
+            entries.add(mineEntry("通知", "精确提醒", "精确 提醒 闹钟 准时 通知") {
                 MineNavItem(
                     title = "精确提醒",
                     value = if (alarmOk) "已允许" else "会晚几分钟 · 去允许",
@@ -795,33 +827,112 @@ internal fun CouiMinePage(
                 ) {
                     if (!alarmOk) host?.let { Api36.openExactAlarmSettings(it, it.packageName) }
                 }
-                Divider()
-                MineNavItem(
-                    title = "提前提醒",
-                    value = FocusController.leadLabel(leadMin),
-                ) { showLeadDialog = true }
-                Divider()
+            })
+            entries.add(mineEntry("通知", "提前提醒", "提前 提醒 多久 分钟 通知") {
+                MineNavItem(title = "提前提醒", value = FocusController.leadLabel(leadMin)) { showLeadDialog = true }
+            })
+            entries.add(mineEntry("通知", "预览效果", "预览 效果 示例 通知 测试") {
                 MineNavItem(title = "预览效果") { showPreviewDialog = true }
-                if (hasHidden) {
-                    Divider()
+            })
+            if (hasHidden) {
+                entries.add(mineEntry("通知", "恢复已划掉的提醒", "恢复 划掉 提醒 通知") {
                     MineNavItem(title = "恢复已划掉的提醒") {
                         fc.restoreAll()
                         hasHidden = fc.hasHidden()
                         Toast.makeText(ctx, "已恢复", Toast.LENGTH_SHORT).show()
                     }
-                }
+                })
             }
         }
-
-        // ── 关于 ──
-        Group(title = "关于") {
-            MineNavItem(title = "版本", value = versionName)
-            if (harmonyEdition) {
-                Divider()
-                // 与标准版明确区分（检查更新也各走各的通道）
-                MineNavItem(title = "版本类型", value = "鸿蒙专版 · HarmonyOS 适配")
+        entries.add(mineEntry("通知", "出新成绩时通知我", "成绩 通知 出分 新成绩 提醒 成绩提醒") {
+            MineSwitchRow(title = "出新成绩时通知我", checked = gradeNotifyOn) { on ->
+                store.setGradeNotifyOn(on)
+                gradeNotifyOn = on
             }
-            Divider()
+        })
+
+        // 外观与小组件：深浅模式 + 主题配色 + 桌面小组件合并
+        entries.add(mineEntry("外观与小组件", "深浅模式", "深浅 模式 深色 浅色 跟随系统 暗色 外观 主题") {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                SegmentedControl(
+                    modifier = Modifier.fillMaxWidth(),
+                    labels = listOf("浅色", "深色", "跟随系统"),
+                    selectedIndex = state.modeIndex(),
+                    onSelected = { state.setModeByIndex(it) },
+                    // 抬手才提交：拖动过程中不立刻切主题，松手才切
+                    commitOnRelease = true,
+                )
+            }
+        })
+        entries.add(mineEntry("外观与小组件", "主题配色", "主题 配色 颜色 壁纸 跟随壁纸 外观") {
+            MineMenuPreference(
+                title = "主题配色",
+                value = palette.name,
+                expanded = paletteMenuExpanded,
+                onExpandedChange = { paletteMenuExpanded = it },
+                items = buildList {
+                    // 「跟随壁纸」取色随壁纸变化，读一次版本号让色点跟随刷新
+                    val wpEpoch = state.wallpaperEpoch
+                    val wp = CouiPalettes.wallpaper()
+                    add(
+                        CouiMenuItem(
+                            value = wp.key,
+                            text = wp.name,
+                            icon = PaletteDotIcon,
+                            iconTint = if (dark) wp.darkBrand else wp.lightBrand,
+                            selected = wp.key == state.paletteKey,
+                        )
+                    )
+                    CouiPalettes.all.mapTo(this) { p ->
+                        CouiMenuItem(
+                            value = p.key,
+                            text = p.name,
+                            icon = PaletteDotIcon,
+                            iconTint = if (dark) p.darkBrand else p.lightBrand,
+                            selected = p.key == state.paletteKey,
+                        )
+                    }
+                },
+                onItemClick = { item ->
+                    if (item.value == com.tstc.zstangshi.ui.ThemeColors.WALLPAPER) {
+                        // 先取色再切主题：没有壁纸色时保持上次的取色结果
+                        com.tstc.zstangshi.ui.WallpaperTheme.refresh(ctx)
+                    }
+                    state.setPalette(item.value)
+                },
+            )
+        })
+        entries.add(mineEntry("外观与小组件", "添加今日课程", "桌面 小组件 今日课程 添加 钉到桌面 2x2 4x2") {
+            MineMenuPreference(
+                title = "添加今日课程",
+                value = null,
+                expanded = widgetMenuExpanded,
+                onExpandedChange = { widgetMenuExpanded = it },
+                items = widgetItems,
+                onItemClick = { item -> pinWidget(small = item.value == 1) },
+            )
+        })
+        entries.add(mineEntry("外观与小组件", "刷新小组件", "桌面 小组件 刷新 今日课程") {
+            MineNavItem(title = "刷新小组件") {
+                try {
+                    TodayWidget.refreshAll(ctx)
+                    Toast.makeText(ctx, "已刷新", Toast.LENGTH_SHORT).show()
+                } catch (_: Throwable) {
+                    Toast.makeText(ctx, "当前系统不支持桌面小组件刷新", Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
+
+        // 关于
+        entries.add(mineEntry("关于", "版本", "版本 版本号 关于") {
+            MineNavItem(title = "版本", value = versionName)
+        })
+        if (harmonyEdition) {
+            entries.add(mineEntry("关于", "版本类型", "版本 类型 鸿蒙 HarmonyOS 关于") {
+                MineNavItem(title = "版本类型", value = "鸿蒙专版 · HarmonyOS 适配")
+            })
+        }
+        entries.add(mineEntry("关于", "检查更新", "更新 检查更新 新版本 升级 关于") {
             MineNavItem(
                 title = "检查更新",
                 value = update?.label ?: "检查是否有新版本",
@@ -829,9 +940,11 @@ internal fun CouiMinePage(
             ) {
                 update?.open()
             }
-            Divider()
+        })
+        entries.add(mineEntry("关于", "数据来源", "数据 来源 教务 正方 校历 关于") {
             MineNavItem(title = "数据来源", value = "正方教务系统 · 教务处校历")
-            Divider()
+        })
+        entries.add(mineEntry("关于", "开发者", "开发者 陈铭霏 GitHub Gitee 关于") {
             MineLinkRow(
                 title = "开发者",
                 prefix = "陈铭霏",
@@ -844,9 +957,11 @@ internal fun CouiMinePage(
                     },
                 ),
             )
-            Divider()
+        })
+        entries.add(mineEntry("关于", "荣誉出品", "荣誉出品 贴吧 百度 吧务 关于") {
             MineNavItem(title = "荣誉出品", value = "百度唐山师范学院贴吧吧务组")
-            Divider()
+        })
+        entries.add(mineEntry("关于", "项目地址", "项目 地址 仓库 GitHub Gitee 源码 关于") {
             MineLinkRow(
                 title = "项目地址",
                 links = listOf(
@@ -858,7 +973,8 @@ internal fun CouiMinePage(
                     },
                 ),
             )
-            Divider()
+        })
+        entries.add(mineEntry("关于", "协议", "协议 用户协议 隐私政策 隐私 关于") {
             MineLinkRow(
                 title = "协议",
                 links = listOf(
@@ -866,6 +982,30 @@ internal fun CouiMinePage(
                     MineLink("隐私政策") { LegalActivity.open(ctx, LegalActivity.PRIVACY) },
                 ),
             )
+        })
+
+        // ── 渲染设置板块：搜索时只保留命中的板块与设置项 ──
+        val hits = if (searching) entries.filter { it.hits(keyword) } else entries
+        if (hits.isEmpty()) {
+            Group {
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 26.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text = "没有找到相关设置", kind = CouiTextKind.ItemSummary, color = scheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            for (g in MINE_GROUPS) {
+                val items = hits.filter { it.group == g }
+                if (items.isEmpty()) continue
+                Group(title = g) {
+                    items.forEachIndexed { i, e ->
+                        if (i > 0) Divider()
+                        e.content()
+                    }
+                }
+            }
         }
     }
 
@@ -1101,6 +1241,32 @@ internal fun CouiMinePage(
         themeTint = Color.Transparent,
     )
 }
+
+/** 「我的」页设置板块的展示顺序。 */
+private val MINE_GROUPS = listOf("账号", "课表", "学工系统", "完美校园", "通知", "外观与小组件", "关于")
+
+/**
+ * 「我的」页的一条设置项：所属板块 + 标题 + 搜索关键词 + 行内容（可点行 / 开关 / 自定义控件）。
+ * 页面按 [MINE_GROUPS] 顺序分组渲染，搜索时按标题与关键词过滤。
+ */
+private class MineEntry(
+    val group: String,
+    val title: String,
+    val keys: String,
+    val content: @Composable () -> Unit,
+) {
+    fun hits(q: String): Boolean =
+        title.contains(q, ignoreCase = true) ||
+            keys.contains(q, ignoreCase = true) ||
+            group.contains(q, ignoreCase = true)
+}
+
+private fun mineEntry(
+    group: String,
+    title: String,
+    keys: String = "",
+    content: @Composable () -> Unit,
+): MineEntry = MineEntry(group, title, keys, content)
 
 /** 我的页里的普通可点行：标题 + 右侧当前值（+ 箭头）；onClick 为空时只展示。 */
 @Composable

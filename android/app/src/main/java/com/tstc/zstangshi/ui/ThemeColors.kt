@@ -23,7 +23,10 @@ object ThemeColors {
     const val FOREST = "forest"
     const val APPLE = "apple"
 
-    /** 顺序即「主题配色」选择列表里的展示顺序。 */
+    /** 跟随壁纸：品牌色由 WallpaperTheme 从系统壁纸实时派生。 */
+    const val WALLPAPER = "wallpaper"
+
+    /** 顺序即「主题配色」选择列表里的展示顺序（跟随壁纸在列表最前单独加项）。 */
     val KEYS = arrayOf(SKY_BLUE, TANG_RED, DUSK_PURPLE, SAKURA, SUNSET, FOREST, APPLE)
 
     data class Preset(
@@ -52,7 +55,35 @@ object ThemeColors {
             0xFF007AFF.toInt(), 0xFF0A84FF.toInt())
     )
 
-    fun preset(key: String?): Preset = presets().firstOrNull { it.key == key } ?: presets()[0]
+    /**
+     * 取预设调色板。「跟随壁纸」没有固定 style，View 层用**色相最近**的预设
+     * style 兜底（中性色一致，品牌色再由 [color] 按壁纸色覆盖）。
+     */
+    fun preset(key: String?): Preset {
+        if (key == WALLPAPER) return nearestWallpaperPreset()
+        return presets().firstOrNull { it.key == key } ?: presets()[0]
+    }
+
+    /** 与当前壁纸品牌色色相最近的预设（供 View 层 applyStyle 用）。 */
+    private fun nearestWallpaperPreset(): Preset {
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(ThemeRuntime.wallpaperLight, hsv)
+        var best = presets()[0]
+        var bestD = Float.MAX_VALUE
+        val h2 = FloatArray(3)
+        for (p in presets()) {
+            android.graphics.Color.colorToHSV(p.lightBrand, h2)
+            val dh = Math.abs(hsv[0] - h2[0])
+            val d = Math.min(dh, 360f - dh) +
+                    Math.abs(hsv[1] - h2[1]) * 30f +
+                    Math.abs(hsv[2] - h2[2]) * 10f
+            if (d < bestD) {
+                bestD = d
+                best = p
+            }
+        }
+        return best
+    }
 
     fun isNight(context: Context): Boolean = ThemeRuntime.isNight(context)
 
@@ -66,6 +97,9 @@ object ThemeColors {
 
     /** 色卡圆点用的主色，随明暗切。 */
     fun swatch(context: Context, key: String): Int {
+        if (key == WALLPAPER) {
+            return if (isNight(context)) ThemeRuntime.wallpaperDark else ThemeRuntime.wallpaperLight
+        }
         val p = preset(key)
         return if (isNight(context)) p.darkBrand else p.lightBrand
     }
@@ -97,8 +131,14 @@ object ThemeColors {
     /**
      * 全 App 的取色入口：语义色从当前 theme 的 Palette* 属性解析，
      * 其余（课程主色等固定色）回退到具体颜色资源。
+     *
+     * 「跟随壁纸」模式下，品牌系语义色不读 style，改由壁纸品牌色实时计算：
+     * brand = 壁纸色；brand_deep = 加深；brand_soft = 在表面色上混 12% 品牌；
+     * brand_on_soft = 与 brand 相同。其余中性色仍走色相最近的预设 style。
      */
     fun color(context: Context, id: Int): Int {
+        val wp = wallpaperOverride(context, id)
+        if (wp != null) return wp
         val attr = attrOf(id)
         if (attr == 0) return context.resources.getColor(id, null)
         val ta = context.theme.obtainStyledAttributes(intArrayOf(attr))
@@ -107,6 +147,43 @@ object ThemeColors {
         } finally {
             ta.recycle()
         }
+    }
+
+    /** 跟随壁纸模式下品牌系语义色的实时计算；非品牌色或非壁纸模式返回 null。 */
+    private fun wallpaperOverride(context: Context, id: Int): Int? {
+        if (ThemeRuntime.paletteKey() != WALLPAPER) return null
+        val night = isNight(context)
+        val brand = if (night) ThemeRuntime.wallpaperDark else ThemeRuntime.wallpaperLight
+        return when (id) {
+            R.color.brand -> brand
+            R.color.brand_deep -> shade(brand, if (night) 0.82f else 0.68f)
+            R.color.brand_on_soft -> brand
+            R.color.brand_soft -> blend(
+                if (night) 0xFF1A2230.toInt() else 0xFFFFFFFF.toInt(), brand, 0.12f)
+            else -> null
+        }
+    }
+
+    /** RGB 等比压暗（保持透明度）。 */
+    private fun shade(color: Int, factor: Float): Int {
+        val r = Math.round(((color shr 16) and 0xFF) * factor).coerceAtMost(255)
+        val g = Math.round(((color shr 8) and 0xFF) * factor).coerceAtMost(255)
+        val b = Math.round((color and 0xFF) * factor).coerceAtMost(255)
+        return (color and -0x1000000) or (r shl 16) or (g shl 8) or b
+    }
+
+    /** base 与 top 按 fraction 混合（保持 base 透明度）。 */
+    private fun blend(base: Int, top: Int, fraction: Float): Int {
+        val f = fraction.coerceIn(0f, 1f)
+        fun ch(c: Int, shift: Int): Int {
+            val b = ((base shr shift) and 0xFF).toFloat()
+            val t = ((top shr shift) and 0xFF).toFloat()
+            return Math.round(b + (t - b) * f).coerceIn(0, 255)
+        }
+        val r = ch(top, 16)
+        val g = ch(top, 8)
+        val b = ch(top, 0)
+        return (base and -0x1000000) or (r shl 16) or (g shl 8) or b
     }
 
     /** 兼容旧名字。 */

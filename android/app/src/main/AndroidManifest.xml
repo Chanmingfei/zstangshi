@@ -53,21 +53,27 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:debuggable="true"
         android:enableOnBackInvokedCallback="true"
         android:usesCleartextTraffic="true"
         android:theme="@style/AppTheme">
 
         <!-- v5 COUI（Compose）版入口：主题配色 + 原版 CapsuleDock 底栏 + 新页面 -->
+        <!-- 桌面长按快捷方式的落点与状态：singleTask 保证 App 活着时点快捷方式走 onNewIntent，
+             而不是在任务栈顶再压一个新实例 -->
         <activity
             android:name=".coui.CouiMainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 长按应用图标的快捷方式（res/xml/shortcuts.xml）：课表 / 成绩 / 实时公交 / 校园卡 / 学分绩点 -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- v5 COUI 校历页（独立页面，带返回顶栏） -->
@@ -162,6 +168,18 @@
                 android:resource="@xml/widget_today_info" />
         </receiver>
 
+        <!-- 「今日课程」2×2 紧凑版小组件（与 4×2 版共用刷新与倒计时机制） -->
+        <receiver
+            android:name=".widget.TodayWidgetSmall"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_small_info" />
+        </receiver>
+
         <!-- 课程焦点通知：边界闹钟、划掉、开机/更新/改时间后重新对齐 -->
         <receiver
             android:name=".notif.FocusReceiver"
@@ -174,11 +192,6 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
-
-        <service
-            android:name=".widget.RowsService"
-            android:permission="android.permission.BIND_REMOTEVIEWS"
-            android:exported="false" />
 
     </application>
 </manifest>

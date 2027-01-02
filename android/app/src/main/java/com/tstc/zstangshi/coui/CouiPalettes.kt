@@ -31,7 +31,17 @@ object CouiPalettes {
         CouiPalette("apple", "苹果风", Color(0xFF007AFF), Color(0xFF0A84FF)),
     )
 
-    fun of(key: String?): CouiPalette = all.firstOrNull { it.key == key } ?: all[0]
+    /** 「跟随壁纸」：品牌色取 ThemeRuntime 里最新提取的壁纸色（未取到时为晴空蓝兜底）。 */
+    fun wallpaper(): CouiPalette = CouiPalette(
+        com.tstc.zstangshi.ui.ThemeColors.WALLPAPER, "跟随壁纸",
+        Color(com.tstc.zstangshi.ui.ThemeRuntime.wallpaperLight),
+        Color(com.tstc.zstangshi.ui.ThemeRuntime.wallpaperDark),
+    )
+
+    fun of(key: String?): CouiPalette {
+        if (key == com.tstc.zstangshi.ui.ThemeColors.WALLPAPER) return wallpaper()
+        return all.firstOrNull { it.key == key } ?: all[0]
+    }
 }
 
 /** 浅色 / 深色页面语义色（与旧 Palette* 调色板数值保持一致）。 */

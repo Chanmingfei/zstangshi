@@ -2,5 +2,14 @@
 <resources>
     <string name="app_name">掌上唐师</string>
     <string name="widget_desc">今天要上的课，跟着时间自己滚动</string>
+    <string name="widget_small_desc">2×2 紧凑版：倒计时与当前/下一门课</string>
     <string name="widget_none">今天没有课</string>
+    <string name="widget_more">后面还有 %1$d 节课</string>
+
+    <!-- 长按应用图标的快捷方式 -->
+    <string name="shortcut_timetable">我的课表</string>
+    <string name="shortcut_grades">查成绩</string>
+    <string name="shortcut_bus">实时公交</string>
+    <string name="shortcut_campus">校园卡</string>
+    <string name="shortcut_gpa">学分绩点</string>
 </resources>

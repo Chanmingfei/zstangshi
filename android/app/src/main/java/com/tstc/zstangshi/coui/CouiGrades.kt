@@ -636,7 +636,7 @@ class CouiGpaActivity : ComponentActivity() {
         val pageColor = currentScheme(state).background.toArgb()
         val s = PageSlide(this, pageColor)
         slide = s
-        s.enter()
+        if (intent.getBooleanExtra(EXTRA_SHORTCUT_COLD, false)) s.enterInstant() else s.enter()
         s.attachBack()
     }
 

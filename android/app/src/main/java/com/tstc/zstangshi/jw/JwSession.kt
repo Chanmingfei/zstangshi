@@ -63,6 +63,13 @@ object JwSession {
                 TodayWidget.refreshAll(appCtx)
             } catch (ignored: Throwable) {
             }
+            // 登录成功顺手核对一次成绩：出新分就发通知（内部自带节流与异常兜底）
+            if (o.ok) {
+                try {
+                    GradeReminder.maybeCheck(appCtx)
+                } catch (ignored: Throwable) {
+                }
+            }
         }.start()
     }
 

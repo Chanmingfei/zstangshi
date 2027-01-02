@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「今日课程」2×2 紧凑版小组件的声明。
+
+  · 2 列 × 2 行格子（110dp），固定尺寸不拉伸：只展示当前/下一门课与倒计时；
+  · 首门课下面显示「距上课 N 分钟」/「距下课 N 分钟」，由 TodayWidget 的 AlarmManager
+    每分钟整点刷新（与 4×2 版共用同一套刷新）；
+  · previewImage 为 2×2 实际渲染裁出来的封面（ColorOS / HyperOS 等只认 previewImage）。
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_small_desc"
+    android:initialLayout="@layout/widget_today_small_preview"
+    android:previewLayout="@layout/widget_today_small_preview"
+    android:previewImage="@drawable/widget_preview_small"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

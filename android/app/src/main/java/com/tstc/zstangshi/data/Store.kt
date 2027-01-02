@@ -3,6 +3,7 @@ package com.tstc.zstangshi.data
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import com.tstc.zstangshi.widget.TodayWidget
 import org.json.JSONObject
 
 /**
@@ -38,6 +39,20 @@ class Store(c: Context) {
                 .putLong(KEY_LAST_SYNC, System.currentTimeMillis())
                 .apply()
         } catch (ignored: Exception) {
+        }
+        notifyWidget()
+    }
+
+    /**
+     * 课表/作息一有改动就立刻重画桌面小组件（4×2 与 2×2 一起）。
+     * 所有写入口都收口在这里，编辑、删除、切换学期、导入、改作息后
+     * 行和「后面还有 N 节课」都同时刷新，不用等下一个整分钟。
+     * 小组件刷新失败绝不能影响保存主流程，所以整体吞掉异常。
+     */
+    private fun notifyWidget() {
+        try {
+            TodayWidget.refreshAll(app)
+        } catch (_: Throwable) {
         }
     }
 
@@ -105,6 +120,7 @@ class Store(c: Context) {
     fun setActiveSemester(semesterId: String?) {
         if (semesterId.isNullOrEmpty()) return
         sp.edit().putString(KEY_ACTIVE, semesterId).apply()
+        notifyWidget()
     }
 
     /**
@@ -127,6 +143,7 @@ class Store(c: Context) {
             e.apply()
         } catch (ignored: Exception) {
         }
+        notifyWidget()
     }
 
     /** 所有本地课表（含教务同步来的和自建的），按 id 倒序。 */
@@ -190,6 +207,7 @@ class Store(c: Context) {
             if (next.isEmpty()) e.remove(KEY_ACTIVE) else e.putString(KEY_ACTIVE, next)
         }
         e.apply()
+        notifyWidget()
         return true
     }
 
@@ -255,6 +273,7 @@ class Store(c: Context) {
                 .apply()
         } catch (ignored: Exception) {
         }
+        notifyWidget()
     }
 
     fun scheduleJson(): String = sp.getString(KEY_SCHEDULE, "") ?: ""
@@ -309,6 +328,39 @@ class Store(c: Context) {
     fun setThemeColor(key: String) {
         sp.edit().putString(KEY_THEME_COLOR, key).apply()
         com.tstc.zstangshi.ui.ThemeRuntime.setPaletteFromStore(key)
+    }
+
+    // ---------- 跟随壁纸取色（记忆上次从壁纸提取的品牌色） ----------
+
+    fun wallpaperLight(): Int = sp.getInt(KEY_WP_LIGHT, 0xFF0062CC.toInt())
+
+    fun wallpaperDark(): Int = sp.getInt(KEY_WP_DARK, 0xFF2E86E8.toInt())
+
+    fun saveWallpaperColors(light: Int, dark: Int) {
+        sp.edit().putInt(KEY_WP_LIGHT, light).putInt(KEY_WP_DARK, dark).apply()
+    }
+
+    // ---------- 新成绩提醒 ----------
+
+    /** 「出新成绩时通知我」开关（默认开）。 */
+    fun gradeNotifyOn(): Boolean = sp.getBoolean(KEY_GRADE_NOTIFY, true)
+
+    fun setGradeNotifyOn(on: Boolean) {
+        sp.edit().putBoolean(KEY_GRADE_NOTIFY, on).apply()
+    }
+
+    /** 上次核对时已见过的成绩签名（每行「课名|分数」，换行分隔）。 */
+    fun gradeSeenSig(): String = sp.getString(KEY_GRADE_SEEN, "") ?: ""
+
+    fun saveGradeSeenSig(sig: String) {
+        sp.edit().putString(KEY_GRADE_SEEN, sig).apply()
+    }
+
+    /** 上次成绩核对时间（节流用，避免每次进 App 都多打两个教务接口）。 */
+    fun gradeCheckedAt(): Long = sp.getLong(KEY_GRADE_CHECKED_AT, 0L)
+
+    fun setGradeCheckedAt(ts: Long) {
+        sp.edit().putLong(KEY_GRADE_CHECKED_AT, ts).apply()
     }
 
     // ---------- 登录信息 ----------
@@ -569,6 +621,11 @@ class Store(c: Context) {
         private const val KEY_ORIGIN = "origin_scheme"
         private const val KEY_REMEMBER = "remember_pwd"
         private const val KEY_AUTO_LOGIN = "auto_login"
+        private const val KEY_WP_LIGHT = "wallpaper_light"
+        private const val KEY_WP_DARK = "wallpaper_dark"
+        private const val KEY_GRADE_NOTIFY = "grade_notify"
+        private const val KEY_GRADE_SEEN = "grade_seen_sig"
+        private const val KEY_GRADE_CHECKED_AT = "grade_checked_at"
         private const val KEY_XG_USER = "xg_user"
         private const val KEY_XG_PASS = "xg_pass"
         private const val KEY_XG_REMEMBER = "xg_remember"

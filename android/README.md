@@ -11,13 +11,13 @@
 
 <p>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/Version-5.0.4-006874?style=flat" alt="Version" />
+    <img src="https://img.shields.io/badge/Version-5.0.5-006874?style=flat" alt="Version" />
   </a>
   <a href="version.properties">
-    <img src="https://img.shields.io/badge/versionCode-133-006874?style=flat" alt="versionCode" />
+    <img src="https://img.shields.io/badge/versionCode-134-006874?style=flat" alt="versionCode" />
   </a>
   <a href="harmony-version.properties">
-    <img src="https://img.shields.io/badge/HarmonyOS-5.0.4--harmony%20%C2%B7%2078-CF0A2C?style=flat" alt="HarmonyOS" />
+    <img src="https://img.shields.io/badge/HarmonyOS-5.0.5--harmony%20%C2%B7%2079-CF0A2C?style=flat" alt="HarmonyOS" />
   </a>
   <a href="https://developer.android.com">
     <img src="https://img.shields.io/badge/Android-12%2B%20%C2%B7%20target%2037-3DDC84?style=flat&logo=android&logoColor=white" alt="Android" />
@@ -120,6 +120,9 @@ bash android/typecheck.sh          # 只做类型检查（两个渠道；也可�
 bash android/build.sh              # 两个包都出（也可传 standard / harmony 只出其一）
 # 标准版 → android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
 # 鸿蒙版 → android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk
+bash android/build.sh all --release   # 发布包（R8 压缩 + 资源收缩，约 5.9 MiB）→ apk/standard/release/app-standard-release.apk 等
+bash android/build.sh all --check     # 只编译 Kotlin 快速查错（约 5~8 秒）
+bash android/build.sh all --online    # 需要拉新依赖时联网（默认离线，避开失效代理）
 ```
 
 - 依赖 **JDK 25**（Gradle 9 / AGP 9 基线）、Android SDK Platform **37.2**、Build-Tools 36+；Gradle 由 wrapper 自动下载（已指向腾讯云镜像，可用 `GRADLE_USER_HOME` 自定义缓存目录）。
@@ -183,12 +186,12 @@ adb install -r android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk
 
 ```properties
 # android/version.properties（标准版）
-versionCode=133
-versionName=5.0.4
+versionCode=134
+versionName=5.0.5
 
 # android/harmony-version.properties（鸿蒙版）
-versionCode=78
-versionName=5.0.4-harmony
+versionCode=79
+versionName=5.0.5-harmony
 ```
 
 Gradle 构建时会把对应渠道的两个值写进 manifest 与包信息；`versionName` 含 `-harmony` 也是自动更新分通道的依据。
@@ -209,7 +212,7 @@ BT=C:/Android/sdk/build-tools/37.0.0
 
 | 项 | 标准版 | 鸿蒙版 |
 | --- | --- | --- |
-| 版本 | **5.0.4**（versionCode 133） | **5.0.4-harmony**（versionCode 78） |
+| 版本 | **5.0.5**（versionCode 134） | **5.0.5-harmony**（versionCode 79） |
 | 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（相同） |
 | 桌面名 | 掌上唐师 | 掌上唐师·鸿蒙版 |
 | 签名证书 SHA-256 | `5999bc84…cada11de` | `7845b946…f885b90`（与 v4 鸿蒙同源） |

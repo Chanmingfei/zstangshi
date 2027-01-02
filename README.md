@@ -38,12 +38,12 @@
 
 ---
 
-> 把教务系统、学工系统和校门口的实时公交，装进一个 **33.3 MB** 的 APK（v5 起基于 Jetpack Compose）。
+> 把教务系统、学工系统和校门口的实时公交，装进一个 **5.9 MB** 的 APK（v5 起基于 Jetpack Compose，R8 压缩后）。
 > v5 起界面全面迁移到 **COUI-Kit（Jetpack Compose）** 组件与动效方案，`android/` 改为 Gradle 构建链；旧的 View 页面已归档到 [`old/`](old/) 不再随现行版本维护。
 >
-> **当前版本**：标准版 **v5.0.4**（133）· 鸿蒙专版 **v5.0.4-harmony**（78）·
+> **当前版本**：标准版 **v5.0.5**（134）· 鸿蒙专版 **v5.0.5-harmony**（79）·
 > v5 把首页 / 课表 / 成绩 / 学分绩点 / 校历 / 校园卡 / 实时公交 / 我的 / 自主选课 / 班级课表 / 课表管理 / 上课时间全部改用 **COUI（Compose）** 实现：COUI 折叠顶栏 + 分组卡片、胶囊底栏液态玻璃、下拉刷新、模糊玻璃弹窗与底部面板；
-> 新增**自主选课**（课池 / 已选两个 tab、选课与退选、按正方教务接口对接）、**班级课表**（学年学期 + 年级 / 院系 / 专业 / 班级四级级联滚轮筛选 → 班级列表 → 周课表，支持覆盖 / 合并导入到我的课表）、**学分绩点**独立页、**课表管理 / 上课时间**独立页；7 套主题配色与浅色 / 深色跟随系统继续保留。
+> 新增**自主选课**（课池 / 已选两个 tab、选课与退选、按正方教务接口对接）、**班级课表**（学年学期 + 年级 / 院系 / 专业 / 班级四级级联滚轮筛选 → 班级列表 → 周课表，支持覆盖 / 合并导入到我的课表）、**学分绩点**独立页、**课表管理 / 上课时间**独立页；v5.0.5 新增**桌面长按快捷方式**（课表 / 成绩 / 实时公交 / 校园卡 / 学分绩点直达）、**2×2 紧凑版小组件**、**设置搜索**与**跟随壁纸**主题色；7 套预设主题配色与浅色 / 深色跟随系统继续保留。
 > 本项目为**非商业性学习用途**，第三方组件与图标（COUI-Kit · ColorOS 风格图标 · Lucide）来源说明见 [`docs/legal/用户协议.md`](docs/legal/用户协议.md) 第 5.4 条。
 >
 > **非官方声明**：本项目为个人独立开发的开源校园辅助工具，与唐山师范学院、完美校园及其运营主体、支付宝、中国工商银行等任何第三方**均无关联、授权或合作关系，非完美校园官方产品**。本项目**不设服务器**，不收集、不回传或存储用户数据至任何境外服务器（源码托管于 GitHub / Gitee 仅用于开源协作，不承载用户数据）；校园卡相关功能仅在你本人设备上、使用你本人账号的登录会话查询并展示你本人可见的信息，**不保存账号密码、不保存验证码**，完全免费、无任何付费引导。如学校或相关平台对功能或表述有异议，开发者将立即停止或移除相关内容。
@@ -69,8 +69,8 @@
 
 | 你的设备 | 下载 | 认准这些标识 |
 | --- | --- | --- |
-| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v5.0.4)**<br>`zstangshi-harmony-5.0.4.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
-| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.4)**<br>`zstangshi-v5.0.4.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
+| **鸿蒙 / HarmonyOS**<br>华为、荣耀新机型 | **[⬇ 鸿蒙专版（实况窗版）](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v5.0.5)**<br>`zstangshi-harmony-5.0.5.apk` | 桌面名 **掌上唐师·鸿蒙版**<br>关于页有「版本类型：鸿蒙专版」 |
+| **普通安卓**<br>小米 / OPPO / vivo / 三星 / 一加 | **[⬇ 标准版](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.5)**<br>`zstangshi-v5.0.5.apk` | 桌面名 **掌上唐师**<br>关于页无「版本类型」行 |
 
 最新版永远在 <https://github.com/Chanmingfei/zstangshi/releases/latest>。
 
@@ -88,13 +88,13 @@
 | | 标准版 | 鸿蒙专版 |
 | --- | --- | --- |
 | 功能 | 全部 | 全部 |
-| 版本 | 5.0.4（133） | 5.0.4-harmony（78） |
+| 版本 | 5.0.5（134） | 5.0.5-harmony（79） |
 | 桌面名 | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | 包名 | `com.tstc.zstangshi` | `com.tstc.zstangshi`（故意相同，保留课表与登录态） |
 | 课程实况窗 | Android 实况通知协议 | **实况窗协议 + 常驻倒计时双档降级** |
 | 鸿蒙兼容 | 常规兜底（不挂全局异常捕获） | **全局崩溃兜底 `CrashGuard` + 实况窗双档降级** |
 | 源码 | [`android/`](android/)（`standard` 渠道） | [`android/`](android/)（`harmony` 渠道）；`harmony-android/` 为 v4 旧构建链归档 |
-| 体积 | 33.3 MiB（COUI/Compose） | 33.3 MiB（同一套 COUI/Compose） |
+| 体积 | 5.9 MiB（R8 压缩后的 COUI/Compose） | 5.9 MiB（同一套 COUI/Compose） |
 | 自动更新 | 只发现 `vX.Y.Z` 渠道 | 只发现 `harmony-vX.Y.Z` 渠道（附件也必须是 harmony 包） |
 
 ### 安装
@@ -109,20 +109,20 @@
 
 > **⚠️ 鸿蒙专版会与标准版签名冲突。** 两版包名相同、签名不同，系统会拒绝覆盖安装。
 > 先卸载标准版 → 装鸿蒙专版 → 重新登录一次。**卸载会清掉本地课表与登录态。**
-> 已装鸿蒙专版 v4（`harmony-v4.1.16`）的用户可直接覆盖到 v5.0.4 鸿蒙版（同一鸿蒙签名，登录态与课表保留）。
+> 已装鸿蒙专版 v4（`harmony-v4.1.16`）的用户可直接覆盖到 v5.0.5 鸿蒙版（同一鸿蒙签名，登录态与课表保留）。
 
 校验下载完整性（可选）：
 
 ```bash
-certutil -hashfile zstangshi-v5.0.4.apk SHA256          # Windows（标准版）
-certutil -hashfile zstangshi-harmony-5.0.4.apk SHA256  # Windows（鸿蒙版）
-sha256sum zstangshi-v5.0.4.apk zstangshi-harmony-5.0.4.apk  # macOS / Linux
+certutil -hashfile zstangshi-v5.0.5.apk SHA256          # Windows（标准版）
+certutil -hashfile zstangshi-harmony-5.0.5.apk SHA256  # Windows（鸿蒙版）
+sha256sum zstangshi-v5.0.5.apk zstangshi-harmony-5.0.5.apk  # macOS / Linux
 ```
 
 | 包 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v5.0.4.apk` | 34,889,757 B | `b6618514…fea0728f` |
-| `zstangshi-harmony-5.0.4.apk` | 34,889,797 B | `a3a0105c…51a6dda8` |
+| `zstangshi-v5.0.5.apk` | 6,151,626 B | `07a1eb8b…7cb87c646` |
+| `zstangshi-harmony-5.0.5.apk` | 6,151,670 B | `1590838a…f2491fba3f` |
 
 ---
 
@@ -165,7 +165,7 @@ sha256sum zstangshi-v5.0.4.apk zstangshi-harmony-5.0.4.apk  # macOS / Linux
 
 ### 主题外观
 
-- 「我的 → 主题配色」内置 6 款预设主题色：晴空蓝（默认）、唐师红、暮山紫、樱花粉、落日橙、森野绿，另有「苹果风」彩色图标主题。
+- 「我的 → 外观与小组件 → 主题配色」内置 6 款预设主题色：晴空蓝（默认）、唐师红、暮山紫、樱花粉、落日橙、森野绿，另有「苹果风」彩色图标主题与「跟随壁纸」（按系统壁纸主色自动取色）。
 - 浅色 / 深色与主题色切换全部原地即时生效，不重建页面、不跳动；首页、课表、成绩、我的、底栏、弹窗与刷新控件统一跟随。
 
 ### 校历
@@ -289,7 +289,7 @@ wanxiao/   3 文件   完美校园一卡通 / 约澡
 根目录     6 文件   Activity 壳（登录 / WebView / 校规 / 公交 / 校园卡 / 基类）
 ```
 
-> v5 起与 Jetpack Compose 同包分发，APK 体积约 33.3 MiB（v4 是 5.4 MiB），换来的是 COUI 一致的界面与动效；
+> v5 起与 Jetpack Compose 同包分发；v5.0.5 起发布包启用 R8 压缩，APK 体积约 5.9 MiB（接近 v4 的 5.4 MiB），同时保留 COUI 一致的界面与动效；
 > 旧版 View 页面已归档到 [`old/v5-legacy-ui/`](old/v5-legacy-ui/)，不再随现行版本维护。
 
 ---
@@ -303,6 +303,8 @@ wanxiao/   3 文件   完美校园一卡通 / 约澡
 bash android/build.sh                          # 两个包都出
 bash android/build.sh standard                 # 只出标准版 → android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
 bash android/build.sh harmony                  # 只出鸿蒙版 → android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk
+bash android/build.sh all --release            # 发布包（R8 压缩 + 资源收缩，约 5.9 MiB）→ apk/standard/release/app-standard-release.apk 等
+bash android/build.sh all --check              # 只做 Kotlin 编译检查（约 5~8 秒）
 bash android/typecheck.sh all                  # 只做 Kotlin 编译检查
 
 # 鸿蒙专版 v4（旧构建链，仅作归档参考）
@@ -311,7 +313,7 @@ bash native/build.sh
 node scripts/check-java-api.js native/build/dex/classes.dex   # 扫 Java 9+ API 引用
 ```
 
-版本号分两处维护：标准版 `android/version.properties`（`versionCode=133` / `versionName=5.0.4`）；鸿蒙版 `android/harmony-version.properties`（`versionCode=78` / `versionName=5.0.4-harmony`）。
+版本号分两处维护：标准版 `android/version.properties`（`versionCode=134` / `versionName=5.0.5`）；鸿蒙版 `android/harmony-version.properties`（`versionCode=79` / `versionName=5.0.5-harmony`）。
 
 > **⚠️ 工程路径不能含中文** —— `aapt2` 会报 `failed to open directory`。两个版本都要放在纯 ASCII 路径下编译。
 

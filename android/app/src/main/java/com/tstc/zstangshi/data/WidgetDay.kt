@@ -27,7 +27,7 @@ object WidgetDay {
         /** 雨级：0=不下雨，1=小雨，2=中雨，3=大雨 */
         @JvmField var rainLevel: Int = 0
 
-        /** 倒计时：无 / 「还剩 mm:ss」（正在上，到下课）/ 「mm:ss 后上课」（下一门，开始前 60 分钟内） */
+        /** 倒计时：无 / 距下课（正在上）/ 距上课（今天下一门，常驻） */
         @JvmField var cdKind: Int = CD_NONE
 
         /** 倒计时到今天第几分钟（下课或上课）；没有为 -1 */
@@ -176,19 +176,12 @@ object WidgetDay {
                     ch.cdKind = Chip.CD_LEFT
                     ch.cdMin = it.endMin
                 } else if (!soonDone) {
-                    soonDone = true // 只给最近要上的那一门
-                    if (it.startMin - nowMin <= SOON_MIN) {
-                        ch.cdKind = Chip.CD_SOON
-                        ch.cdMin = it.startMin
-                    }
+                    // 只给最近要上的那一门；不管还有多久都显示，倒计时常驻（不限于课前 60 分钟）
+                    soonDone = true
+                    ch.cdKind = Chip.CD_SOON
+                    ch.cdMin = it.startMin
                 }
-                // 窄的时候倒计时单占第二行，时间让给它
-                if (level == NARROW && ch.cdKind != Chip.CD_NONE) ch.line = ""
                 c.chips.add(ch)
-            }
-            if (c.more > 0) {
-                val last = c.chips[c.chips.size - 1]
-                last.tag = if (last.tag.isEmpty()) "+" + c.more else last.tag + " · +" + c.more
             }
             return c
         }
@@ -234,30 +227,19 @@ object WidgetDay {
 
     // ===== 倒计时 =====
 
-    /** 正在上的课离下课、或下一门离上课在这么多分钟以内才显示倒计时。 */
-    const val SOON_MIN = 60
-
     /**
-     * 下一个要刷新的时刻（今天的分钟数）：上课、下课，以及上课前 [SOON_MIN] 分钟（那时开始显示「mm:ss 后上课」）；
-     * 今天没有了返回 -1。
+     * 下一个要刷新的时刻（今天的分钟数）：最近的上课或下课；今天没有了返回 -1。
+     * 倒计时由小组件里的 Chronometer 走系统时钟，刷新只负责换行/换目标（上下课边界）。
      */
     @JvmStatic
-    fun nextRefreshMin(items: List<DayPlan.Item>?, nowMin: Int): Int {
-        var best = nextBoundary(items, nowMin)
-        if (items == null) return best
-        for (it in items) {
-            val t = it.startMin - SOON_MIN
-            if (t > nowMin && (best < 0 || t < best)) best = t
-        }
-        return best
-    }
+    fun nextRefreshMin(items: List<DayPlan.Item>?, nowMin: Int): Int = nextBoundary(items, nowMin)
 
-    /** 倒计时的静态兜底文字（系统不支持倒计时控件时用）：「还剩 34 分钟」「12 分钟后上课」。 */
+    /** 倒计时文字：「距下课 30 分钟」「距上课 94 分钟」（按用户格式不带空格：距上课94分钟）。 */
     @JvmStatic
     fun countdownText(kind: Int, targetMin: Int, nowMin: Int): String {
         val m = Math.max(0, targetMin - nowMin)
-        if (kind == Chip.CD_LEFT) return "还剩 $m 分钟"
-        if (kind == Chip.CD_SOON) return "$m 分钟后上课"
+        if (kind == Chip.CD_LEFT) return "距下课" + m + "分钟"
+        if (kind == Chip.CD_SOON) return "距上课" + m + "分钟"
         return ""
     }
 }

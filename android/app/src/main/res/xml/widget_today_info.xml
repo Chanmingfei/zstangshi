@@ -9,7 +9,7 @@
   · minResizeHeight 与 minHeight 同为 110dp：**不允许缩到 4×2 以下**，
     否则只剩一行课 + 底部提示，信息量还不如不放；
   · updatePeriodMillis 30 分钟是系统允许的最小值，纯粹兜底 —— 真正的刷新靠
-    AlarmManager 在「上课 / 下课 / 零点」这些边界上重画；
+    AlarmManager 每分钟整点重排一次（倒计时「距上课 N 分钟」要走字、换行）；
   · **previewImage 才是选择器里看到的那张封面**：ColorOS / HyperOS 这类 ROM 并不认
     `previewLayout`，只认 previewImage，没给就退化成应用图标（一个校徽），看起来像
     没做完。这张图是从真机渲染结果上裁下来的（drawable-nodpi，1218×494 缩到 1084×510，

@@ -37,7 +37,7 @@ Release 是平台侧的另一套数据（标题、说明、附件），**镜像�
 ```bash
 # 1. 改版本号 + 编译（版本号只在 version.properties 里维护）
 #    android/version.properties               标准版
-#    harmony-android/native/version.properties 鸿蒙版
+#    android/harmony-version.properties       鸿蒙版
 
 # 2. 打 tag 并推上去
 git tag v4.0.6

@@ -11,6 +11,7 @@ import com.tstc.zstangshi.coui.CouiCampusCardController
 import com.tstc.zstangshi.coui.CouiCampusCardScreen
 import com.tstc.zstangshi.coui.CouiHost
 import com.tstc.zstangshi.coui.CouiZstsTheme
+import com.tstc.zstangshi.coui.EXTRA_SHORTCUT_COLD
 import com.tstc.zstangshi.coui.couiSchemeFor
 import com.tstc.zstangshi.coui.CouiPalettes
 import com.tstc.zstangshi.data.Store
@@ -41,7 +42,7 @@ class CampusCardActivity : ComponentActivity() {
         val pageColor = currentScheme(state).background.toArgb()
         val s = PageSlide(this, pageColor)
         slide = s
-        s.enter()
+        if (intent.getBooleanExtra(EXTRA_SHORTCUT_COLD, false)) s.enterInstant() else s.enter()
         s.attachBack()
     }
 

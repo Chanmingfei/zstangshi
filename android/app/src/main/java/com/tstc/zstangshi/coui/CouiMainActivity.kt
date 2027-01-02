@@ -70,12 +70,20 @@ class CouiMainActivity : ComponentActivity() {
     /** 预测性返回回调凭据；null = 当前没有接管（首页交给系统退出）。 */
     private var backToken: Any? = null
     private var backActive = false
+    /** 快捷方式冷启动直达二级页：主界面先隐藏构建垫在下面，二级页关闭返回时再显示。 */
+    private var shortcutBackstack = false
+    private var shortcutPaused = false
+    private var rootView: View? = null
     private var backAnim: ValueAnimator? = null
     /** 返回手势开始前页面带的位置（取消时滑回这里，与旧版 PageDeck backFromX 一致）。 */
     private var backFromX = 0f
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeRuntime.init(this)
+        com.tstc.zstangshi.ui.WallpaperTheme.register(applicationContext)
+        if (ThemeRuntime.paletteKey() == ThemeColors.WALLPAPER) {
+            com.tstc.zstangshi.ui.WallpaperTheme.refresh(this)
+        }
         theme.applyStyle(ThemeColors.styleOf(this), true)
         super.onCreate(savedInstanceState)
         if (BuildConfig.DEMO_MODE) {
@@ -89,6 +97,19 @@ class CouiMainActivity : ComponentActivity() {
             overridePendingTransition(0, 0)
             return
         }
+
+        // 桌面快捷方式直达二级页（实时公交 / 校园卡 / 学分绩点）：主界面仍在任务栈里垫底，
+        // 但先隐藏构建；目标页直接落位盖在上面，返回时再露出主界面（返回 = 上一级首页）。
+        val coldShortcutPage = if (savedInstanceState == null) secondaryShortcutIntent(intent) else null
+        if (coldShortcutPage != null) shortcutBackstack = true
+
+        // 直达页签（桌面快捷方式 / 小组件 / 成绩通知）：作为首帧初始落点，
+        // 首屏直接画目标页，不经过首页，也不播横向切页动画。
+        val directTab = directTabOf(intent)
+        if (directTab != null) {
+            tabState.intValue = directTab
+            backState.position = directTab.toFloat()
+        }
         safeEnableEdgeToEdge()
 
         val density = resources.displayMetrics.density
@@ -101,6 +122,8 @@ class CouiMainActivity : ComponentActivity() {
 
         val capsule = CapsuleDock(this)
         dock = capsule
+        // 首帧直达目标页签时，底栏选中态一开始就落在目标位置，避免从首页图标滑过去
+        if (directTab != null) capsule.setSelected(directTab, false)
 
         val versionName = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
@@ -179,7 +202,20 @@ class CouiMainActivity : ComponentActivity() {
             applyDockLayout()
             insets
         }
+        rootView = root
+        if (shortcutBackstack) {
+            // 目标二级页马上盖上来：主界面先全透明，避免进入瞬间先闪一下首页
+            root.alpha = 0f
+            try {
+                window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            } catch (_: Throwable) {
+            }
+        }
         setContentView(root)
+
+        // 说明：冷启动的快捷方式 / 深链已在上面按「初始落点」处理（首帧即目标页）；
+        // 这里不再调用 handleOpenIntent，否则会触发一次首页→目标页的切页动画。
+        // onNewIntent（App 已在运行时再点快捷方式）仍走 handleOpenIntent。
 
         // API 31/32 没有预测性返回回调：非首页 tab 时由 OnBackPressedCallback 退回首页。
         // Android 13+ 只注册 BackGestures 一个回调，避免拦截系统「退到桌面」的预测性动画。
@@ -192,6 +228,8 @@ class CouiMainActivity : ComponentActivity() {
             onBackPressedDispatcher.addCallback(this, legacy)
             legacyBack = legacy
         }
+        // 冷启动直达页签时首帧就落在非首页，需要立刻挂上返回=回首页的处理
+        syncBackGesture()
 
         val listener: () -> Unit = {
             if (!isFinishing && !isDestroyed) {
@@ -209,10 +247,31 @@ class CouiMainActivity : ComponentActivity() {
         if (!BuildConfig.DEMO_MODE) {
             AutoCheck.maybeCheck(this) { rel: Updater.Release -> update.showPrompt(rel) }
         }
+
+        // 主界面在下面构建好后，再把快捷方式目标二级页直接盖上来（不结束自己，保留返回的上一级）
+        if (coldShortcutPage != null) {
+            startActivity(coldShortcutPage)
+            overridePendingTransition(0, 0)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (shortcutBackstack) {
+            shortcutPaused = true
+            // 等目标页盖稳后再把底下的主界面显出来：进入时不闪首页，返回滑出时底下已经是首页
+            rootView?.postDelayed({ if (shortcutPaused) rootView?.alpha = 1f }, 120L)
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        // 从快捷方式直达的二级页返回：主界面已在下面构建好，直接显示（上一级 = 首页）
+        if (shortcutBackstack && shortcutPaused) {
+            shortcutBackstack = false
+            shortcutPaused = false
+            rootView?.alpha = 1f
+        }
         // 课表设置页 / 导入 / 推荐课表改过课表：通知页面数据版本 +1 重读
         if (TimetableMerge.consumeDirty()) appState?.bumpData()
         if (!store.legalAccepted()) return
@@ -221,6 +280,75 @@ class CouiMainActivity : ComponentActivity() {
         // 后台自动登录完成后，用户原本想点的教务功能（如「同步课表」）在这里接着执行
         JwSession.runPending()
         composeView?.postDelayed({ dock?.refreshBackdrop() }, 64L)
+    }
+
+    /** 已在任务栈顶时（SINGLE_TOP 命中）也处理直达页签。 */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleOpenIntent(intent)
+    }
+
+    /** 解析启动 Intent 里的直达页签（快捷方式 action / zsts.open_tab extra），无则 null。 */
+    private fun directTabOf(intent: Intent?): Int? {
+        if (intent == null) return null
+        when (intent.action) {
+            "${SHORTCUT_ACTION_PREFIX}TIMETABLE" -> return 1
+            "${SHORTCUT_ACTION_PREFIX}GRADES" -> return 2
+        }
+        val tab = intent.getIntExtra("zsts.open_tab", -1)
+            .takeIf { it != -1 }
+            ?: intent.getStringExtra("zsts.open_tab")?.toIntOrNull()
+            ?: -1
+        return tab.takeIf { it in 1..3 }
+    }
+
+    /**
+     * 冷启动时把快捷方式指向的二级页构造出来（尚未启动）。
+     * 目标页会跳过卡片滑入动画（EXTRA_SHORTCUT_COLD），直接落位；主界面保留在任务栈里作为上一级。
+     */
+    private fun secondaryShortcutIntent(intent: Intent?): Intent? {
+        val target = when (intent?.action) {
+            "${SHORTCUT_ACTION_PREFIX}BUS" -> Intent(this, com.tstc.zstangshi.BusActivity::class.java)
+            "${SHORTCUT_ACTION_PREFIX}CAMPUS" -> Intent(this, com.tstc.zstangshi.CampusCardActivity::class.java)
+            "${SHORTCUT_ACTION_PREFIX}GPA" -> Intent(this, CouiGpaActivity::class.java)
+            else -> return null
+        }
+        target.putExtra(EXTRA_SHORTCUT_COLD, true)
+        return target
+    }
+
+    /** 解析深链入口：桌面长按快捷方式走 action，小组件 / 成绩通知走 zsts.open_tab extra。 */
+    private fun handleOpenIntent(intent: Intent?) {
+        if (intent == null || !store.legalAccepted()) return
+        // ── 桌面长按快捷方式（res/xml/shortcuts.xml，action 区分落点）──
+        when (intent.action) {
+            "${SHORTCUT_ACTION_PREFIX}TIMETABLE" -> {
+                selectTab(1, fromDeepLink = true)
+                return
+            }
+            "${SHORTCUT_ACTION_PREFIX}GRADES" -> {
+                selectTab(2, fromDeepLink = true)
+                return
+            }
+            "${SHORTCUT_ACTION_PREFIX}BUS" -> {
+                startActivity(Intent(this, com.tstc.zstangshi.BusActivity::class.java))
+                return
+            }
+            "${SHORTCUT_ACTION_PREFIX}CAMPUS" -> {
+                startActivity(Intent(this, com.tstc.zstangshi.CampusCardActivity::class.java))
+                return
+            }
+            "${SHORTCUT_ACTION_PREFIX}GPA" -> {
+                CouiGpaActivity.open(this)
+                return
+            }
+        }
+        // ── 小组件 / 成绩通知：直达页签 1=课表 2=成绩（超出范围则保持首页）──
+        val tab = intent.getIntExtra("zsts.open_tab", -1)
+            .takeIf { it != -1 }
+            ?: intent.getStringExtra("zsts.open_tab")?.toIntOrNull()
+            ?: -1
+        if (tab in 1..3) selectTab(tab, fromDeepLink = true)
     }
 
     /** 课表备份导入 / 导出、课表设置二级页结果交回各页刷新。 */
@@ -307,8 +435,14 @@ class CouiMainActivity : ComponentActivity() {
     }
 
     /** 统一的 tab 切换入口：Compose 底栏 / 点击胶囊 / 返回手势都走这里。 */
-    private fun selectTab(i: Int) {
+    private fun selectTab(i: Int, fromDeepLink: Boolean = false) {
         val target = i.coerceIn(0, 3)
+        // 深链直达页签：不做横向滑页动画，直接把页面带落到目标槽位（与冷启动首帧直达一致）
+        if (fromDeepLink && target != 0) {
+            cancelBackAnim()
+            backState.dragging = false
+            backState.position = target.toFloat()
+        }
         if (tabState.intValue != target) {
             tabState.intValue = target
             val capsule = dock
@@ -440,3 +574,9 @@ class CouiMainActivity : ComponentActivity() {
         }
     }
 }
+
+/** 桌面长按快捷方式的 action 前缀（与 res/xml/shortcuts.xml 保持一致，后缀直接拼接）。 */
+private const val SHORTCUT_ACTION_PREFIX = "com.tstc.zstangshi.action.SHORTCUT_"
+
+/** 快捷方式冷启动直达二级页：目标页跳过圆角卡片滑入动画，直接落位。 */
+internal const val EXTRA_SHORTCUT_COLD = "zsts.shortcut_cold"

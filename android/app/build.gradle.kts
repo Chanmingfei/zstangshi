@@ -81,7 +81,13 @@ android {
             signingConfig = signingConfigs.getByName("zsts")
         }
         release {
-            isMinifyEnabled = false
+            // A1：发布包走 R8 压缩 + 资源收缩（原 debug 发包 dex 占 30MB+）
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = signingConfigs.getByName("zsts")
         }
     }

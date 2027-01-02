@@ -244,10 +244,15 @@ class BusActivity : BaseActivity(), LifecycleOwner, SavedStateRegistryOwner {
             // 首页：先要位置；手里的旧点先铺一屏，新帧回来再静默重铺
             ensureLocation(true)
         }
-        sld.enter {
+        // 快捷方式冷启动直达：跳过卡片滑入动画，直接落位并立刻提交已回包的数据
+        val onEntered: () -> Unit = {
             slideSettled = true
-            if (isFinishing || isDestroyed) return@enter
-            flushDeferredUi()
+            if (!isFinishing && !isDestroyed) flushDeferredUi()
+        }
+        if (intent.getBooleanExtra(com.tstc.zstangshi.coui.EXTRA_SHORTCUT_COLD, false)) {
+            sld.enterInstant(onEntered)
+        } else {
+            sld.enter(onEntered)
         }
     }
 

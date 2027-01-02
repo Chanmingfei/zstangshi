@@ -18,6 +18,10 @@ class CouiAppState(private val store: Store) {
     var paletteKey by mutableStateOf(store.themeColor())
         private set
 
+    /** 壁纸取色版本：「跟随壁纸」下颜色变化而 key 不变时，靠它驱动重组。 */
+    var wallpaperEpoch by mutableIntStateOf(com.tstc.zstangshi.ui.ThemeRuntime.wallpaperEpoch)
+        private set
+
     /** 课表 / 作息等本地数据版本：导入备份、设置页返回后可主动 +1 让页面重读。 */
     var dataVersion by mutableIntStateOf(0)
         private set
@@ -58,9 +62,10 @@ class CouiAppState(private val store: Store) {
         store.setThemeColor(key)
     }
 
-    /** 把外部（旧界面 / 系统）改动同步到 Compose 状态。 */
+    /** 把外部（旧界面 / 系统 / 壁纸取色）改动同步到 Compose 状态。 */
     fun sync() {
         mode = store.themeMode()
         paletteKey = store.themeColor()
+        wallpaperEpoch = com.tstc.zstangshi.ui.ThemeRuntime.wallpaperEpoch
     }
 }

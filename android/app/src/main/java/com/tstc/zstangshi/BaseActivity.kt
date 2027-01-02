@@ -32,6 +32,11 @@ open class BaseActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeRuntime.init(this)
+        com.tstc.zstangshi.ui.WallpaperTheme.register(applicationContext)
+        // 「跟随壁纸」模式：进页前先按当前壁纸重取一次色（换壁纸后 App 里立刻跟上）
+        if (ThemeRuntime.paletteKey() == ThemeColors.WALLPAPER) {
+            com.tstc.zstangshi.ui.WallpaperTheme.refresh(this)
+        }
         theme.applyStyle(ThemeColors.styleOf(this), true)
         super.onCreate(savedInstanceState)
         lastUiMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK

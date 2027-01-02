@@ -1,12 +1,36 @@
 # 掌上唐师 更新日志
 
 > **对比基线**：v2.0.1（versionCode 15）· 2.x 最后一个版本
-> **当前版本**：标准版 v5.0.4（versionCode 133）/ 鸿蒙专版 v5.0.4-harmony（versionCode 78）· **2027-01-01 发布**
-> **上一个版本**：标准版 v5.0.3（132）· 鸿蒙专版 v4.1.16-harmony（77）
+> **当前版本**：标准版 v5.0.5（versionCode 134）/ 鸿蒙专版 v5.0.5-harmony（versionCode 79）· **2027-01-02 发布**
+> **上一个版本**：标准版 v5.0.4（133）· 鸿蒙专版 v5.0.4-harmony（78）
 >
 > **发布状态说明**：v4.0.0 的各轮修补先在真机上逐条实测，全部通过后才发布。
 > 下方各条修补日志里出现的「测试版 / 未发布 / 未推 GitHub」，是当时那一轮的真实状态，
 > 保留原样作为时间线记录，不代表最终发布状态。
+
+---
+
+## v5.0.5 · 桌面快捷方式 + 设置搜索 + 2×2 小组件 + 安装包瘦身（标准版 versionCode 134 / 鸿蒙版 79）· 2027-01-02 发布
+
+**功能与体验更新，建议所有 v5.0.4 用户更新；发布包改用 R8 压缩，体积从约 33.3 MiB 降到约 5.9 MiB。**
+
+- **桌面长按快捷方式（App Shortcuts）**：`res/xml/shortcuts.xml` 静态声明 5 个入口 —— 我的课表 / 查成绩 / 实时公交 / 校园卡 / 学分绩点，统一落到 `CouiMainActivity`（`singleTask` + `android.app.shortcuts` meta-data，action 前缀 `com.tstc.zstangshi.action.SHORTCUT_`）。冷启动直达：课表 / 成绩首帧直接渲染目标页签（不经过首页、不播切页动画）；公交 / 校园卡 / 绩点走 `PageSlide.enterInstant()` 跳过卡片滑入动画；返回时回到应用首页（主界面先隐藏构建、在二级页下垫底，返回时直接露出），首页再返回退出；App 存活时点快捷方式经 `onNewIntent` 同样直达。
+- **「我的」页板块整合 + 设置搜索**：
+  - 设置项归并为 7 个板块：账号 / 课表 / 学工系统 / 完美校园 / 通知 / 外观与小组件 / 关于；课程焦点通知（鸿蒙版课程实况窗）与新成绩通知合并到「通知」；学工系统（记住密码 / 更新账号密码）与完美校园（余额与消费记录 / 支付宝校园码 / 解绑）拆为独立板块；「外观与桌面」更名「外观与小组件」；「自动登录」移回账号卡；「记住学工系统密码」改为「记住密码」；
+  - 新增设置搜索（COUI `SearchBar`，常驻账号卡下方、课表板块上方）：按标题 / 关键词 / 板块名筛选设置项，搜索时隐藏账号卡，无结果提示「没有找到相关设置」，展开搜索时返回键先收起搜索；
+  - 去掉新成绩提醒开关下方的多行说明文字与完美校园条目的多余备注（未绑定仍保留「未绑定」提示）；
+  - COUI `SearchBar` 提示语改为在胶囊内垂直居中（保持左对齐），全局搜索框生效。
+- **主题配色新增「跟随壁纸」**：新增 `ui/WallpaperTheme.kt`，从系统壁纸（`WallpaperManager.getWallpaperColors`）提取主色并派生浅 / 深两档品牌色，存 `Store` 与 `ThemeRuntime`；`ThemeColors` / `CouiPalettes` / `CouiAppState`（`wallpaperEpoch`）让 `brand` / `brand_deep` / `brand_soft` / `brand_on_soft` 语义色与 Compose 配色即时生效；「主题配色」菜单最前加入「跟随壁纸」色点项；换壁纸后自动重取色（仅选中「跟随壁纸」时换色），进页时复核，取不到时沿用上次记忆。
+- **新成绩通知**：新增 `jw/GradeReminder.kt` 与 `Store` 的 `gradeNotifyOn` / `gradeSeenSig` / `gradeCheckedAt`；「我的 → 通知 → 出新成绩时通知我」开关（默认开）；冷启动后台自动登录成功后静默核对成绩（30 分钟节流），对比上次「课名|分数」签名，有新成绩时发通知「出新成绩啦」并可点击直达成绩页；首次只记录基线不提醒。
+- **桌面小组件**：
+  - 新增 **2×2 紧凑版** `TodayWidgetSmall`（`widget_today_small.xml`、`widget_today_small_preview.xml`、`widget_today_small_info.xml`、独立预览图）：最多两门课，各课程下方显示「距上课 N 分钟 / 距下课 N 分钟」，右下角「后面还有 N 节课」；
+  - 4×2 **改为纯静态三行布局**（`widget_today.xml` 固定 `w_row1..3`），删除 `RowsService` / `widget_row.xml` 与 `ListView` 结构，标题、课程行、倒计时与右下角「后面还有 N 节课」同一次 `updateAppWidget` 刷新，修复部分桌面提示不同步；课程行放大（13.5sp / 11sp、色条 28dp、行距 5dp），右侧倒计时右对齐加粗；
+  - 倒计时改为静态分钟数（「距上课N分钟」「距下课N分钟」），由 `AlarmManager` 每分钟整点重算（原 Chronometer 顶部行删除）；`WidgetDay` 去掉 60 分钟门槛与 `nextRefreshMin` 的课前 60 分节点；
+  - `Store` 所有课表 / 作息写入入口（`saveTimetable`、`saveAllTimetables`、删除学期、`setActiveSemester`、作息保存）统一调用 `notifyWidget()` 立即刷新 4×2 与 2×2；`CouiCourseEditor` 改用 `applicationContext` 刷新；无剩余课程时清空提示文本再隐藏；
+  - 「我的 → 外观与小组件 → 添加今日课程」改为锚定触摸位置的 COUI `Menu`（`MineMenuPreference`），仅「2×4」「2×2」两项，去掉行尾「钉到桌面」字样，选中后 `requestPinAppWidget` 固定对应小组件；
+  - 重绘 `widget_preview.png` / `widget_preview_small.png` 与两个预览布局，与桌面实际样式一致。
+- **安装包瘦身与构建提速**：`app/build.gradle.kts` release 开启 `isMinifyEnabled` + `isShrinkResources` 并新增 `app/proguard-rules.pro`；manifest 移除 `android:debuggable="true"`；发布包 34.9 MB → 6.15 MB；`gradle.properties` 开启配置缓存与构建缓存；`android/build.sh` 新增 `--release` / `--check`，默认离线构建（`--online` 联网）。
+- 发布形态：标准版 `zstangshi-v5.0.5.apk`（6,151,626 B，SHA-256 `07a1eb8b…7cb87c646`）；鸿蒙专版 `zstangshi-harmony-5.0.5.apk`（6,151,670 B，SHA-256 `1590838a…f2491fba3f`）。
 
 ---
 

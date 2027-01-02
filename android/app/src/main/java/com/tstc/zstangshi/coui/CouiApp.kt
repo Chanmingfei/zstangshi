@@ -199,7 +199,7 @@ fun CouiZstsTheme(state: CouiAppState, content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
     val dark = state.isDark(systemDark)
     val palette = CouiPalettes.of(state.paletteKey)
-    val scheme = remember(palette.key, dark) { couiSchemeFor(palette, dark) }
+    val scheme = remember(palette, dark, state.wallpaperEpoch) { couiSchemeFor(palette, dark) }
 
     DisposableEffect(state) {
         val listener: () -> Unit = { state.sync() }
@@ -401,9 +401,15 @@ private val APPLE_TONES_DARK = listOf(
 private fun homeToneColors(tone: Int): Pair<Color, Color> {
     val scheme = CouiTheme.colorScheme
     val dark = CouiTheme.isDark
-    if (LocalCouiPaletteKey.current == "apple") {
+    val key = LocalCouiPaletteKey.current
+    if (key == "apple") {
         val arr = if (dark) APPLE_TONES_DARK else APPLE_TONES_LIGHT
         val tint = arr[((tone % arr.size) + arr.size) % arr.size]
+        return tint to tint.copy(alpha = if (dark) 0.18f else 0.12f)
+    }
+    if (key == com.tstc.zstangshi.ui.ThemeColors.WALLPAPER) {
+        // 跟随壁纸：宫格图标用壁纸色圆底，不用强调色软底（色相随时可能变）
+        val tint = if (dark) CouiPalettes.wallpaper().darkBrand else CouiPalettes.wallpaper().lightBrand
         return tint to tint.copy(alpha = if (dark) 0.18f else 0.12f)
     }
     return scheme.accent to scheme.accent.copy(alpha = 0.10f)

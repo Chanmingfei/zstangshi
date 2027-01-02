@@ -9,21 +9,31 @@
 #   standard = 普通安卓标准版（version.properties）
 #   harmony  = 鸿蒙专版（harmony-version.properties，应用名「掌上唐师·鸿蒙版」，独立签名）
 #
-# 用法：bash android/build.sh [standard|harmony|all] [额外 gradle 参数]
-#   不带渠道名默认 all（两个包都出）。
-# 产物：
-#   android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
-#   android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk
+# 用法：bash android/build.sh [standard|harmony|all] [--release|--debug] [--check] [--online] [额外 gradle 参数]
+#   不带渠道名默认 all（两个包都出）；--release 出 R8 压缩后的发布包。
+#   --check   只编译 Kotlin（不打包），改代码快速查错用，约 5~8 秒。
+#   默认离线构建（--offline）：避免全局失效代理拖慢/卡住；需要拉新依赖时加 --online。
+# 产物（debug 默认 / --release 时）：
+#   android/app/build/outputs/apk/standard/{debug,release}/app-standard-{debug,release}.apk
+#   android/app/build/outputs/apk/harmony/{debug,release}/app-harmony-{debug,release}.apk
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT/android"
 
 FLAVOR="all"
+BUILD_TYPE="debug"
+CHECK_ONLY=0
+OFFLINE=1
 GRADLE_ARGS=()
 for a in "$@"; do
   case "$a" in
     standard|harmony|all) FLAVOR="$a" ;;
+    --release) BUILD_TYPE="release" ;;
+    --debug) BUILD_TYPE="debug" ;;
+    --check) CHECK_ONLY=1 ;;
+    --online) OFFLINE=0 ;;
+    --offline) OFFLINE=1 ;;
     *) GRADLE_ARGS+=("$a") ;;
   esac
 done
@@ -45,11 +55,30 @@ if [ -n "$PROXY" ]; then
 fi
 
 TASKS=()
-case "$FLAVOR" in
-  standard) TASKS=(":app:assembleStandardDebug") ;;
-  harmony)  TASKS=(":app:assembleHarmonyDebug") ;;
-  all)      TASKS=(":app:assembleStandardDebug" ":app:assembleHarmonyDebug") ;;
-esac
+if [ "$CHECK_ONLY" = "1" ]; then
+  # 快速语法/编译检查：只编 Kotlin，不做 dex/资源/打包
+  case "$FLAVOR" in
+    standard) TASKS=(":app:compileStandardDebugKotlin") ;;
+    harmony)  TASKS=(":app:compileHarmonyDebugKotlin") ;;
+    all)      TASKS=(":app:compileStandardDebugKotlin" ":app:compileHarmonyDebugKotlin") ;;
+  esac
+else
+  case "$FLAVOR" in
+    standard) TASKS=(":app:assembleStandard${BUILD_TYPE^}") ;;
+    harmony)  TASKS=(":app:assembleHarmony${BUILD_TYPE^}") ;;
+    all)      TASKS=(":app:assembleStandard${BUILD_TYPE^}" ":app:assembleHarmony${BUILD_TYPE^}") ;;
+  esac
+fi
+
+if [ "$OFFLINE" = "1" ]; then
+  GRADLE_ARGS+=("--offline")
+else
+  # 本机 ~/.gradle/gradle.properties 里有过期代理配置，联网时强制直连（此前验证可用）
+  case " ${GRADLE_ARGS[*]:-} " in
+    *nonProxyHosts*) ;;
+    *) GRADLE_ARGS+=("-Dhttps.nonProxyHosts=*" "-Dhttp.nonProxyHosts=*") ;;
+  esac
+fi
 
 if [ "${#GRADLE_ARGS[@]}" -gt 0 ]; then
   sh ./gradlew "${TASKS[@]}" --console=plain "${GRADLE_ARGS[@]}"
@@ -57,14 +86,20 @@ else
   sh ./gradlew "${TASKS[@]}" --console=plain
 fi
 
+if [ "$CHECK_ONLY" = "1" ]; then
+  echo ""
+  echo "✅ Kotlin 编译检查通过（未打包）"
+  exit 0
+fi
+
 echo ""
 if [ "$FLAVOR" = "standard" ] || [ "$FLAVOR" = "all" ]; then
-  OUT="$ROOT/android/app/build/outputs/apk/standard/debug/app-standard-debug.apk"
+  OUT="$ROOT/android/app/build/outputs/apk/standard/$BUILD_TYPE/app-standard-$BUILD_TYPE.apk"
   echo "✅ 标准版产出：$OUT"
   ls -la "$OUT"
 fi
 if [ "$FLAVOR" = "harmony" ] || [ "$FLAVOR" = "all" ]; then
-  OUT="$ROOT/android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk"
+  OUT="$ROOT/android/app/build/outputs/apk/harmony/$BUILD_TYPE/app-harmony-$BUILD_TYPE.apk"
   echo "✅ 鸿蒙版产出：$OUT"
   ls -la "$OUT"
 fi

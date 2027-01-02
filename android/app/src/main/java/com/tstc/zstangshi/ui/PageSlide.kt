@@ -114,6 +114,23 @@ class PageSlide(a: Activity, pageColor: Int) {
         whenLaidOut(Enter(this))
     }
 
+    /**
+     * 不播进场动画，布局完成后直接落到原位（快捷方式冷启动直达二级页用）。
+     * 与 [enter] 同样在落位后触发一次 [onEnd] 回调，调用方的「动画结束后再提交界面」逻辑不受影响。
+     */
+    fun enterInstant(onEnd: (() -> Unit)? = null) {
+        if (entered) {
+            onEnd?.invoke()
+            return
+        }
+        entered = true
+        enterDone = onEnd
+        whenLaidOut(Runnable {
+            apply(0f)
+            settleEnter()
+        })
+    }
+
     /** 顶栏返回箭头 / 页面自己要关的时候走这个：滑出屏幕再 finish。 */
     fun finish() {
         if (finishing) return

@@ -17,6 +17,13 @@ object ThemeRuntime {
 
     @Volatile private var mode = Store.THEME_SYSTEM
     @Volatile private var palette = ThemeColors.SKY_BLUE
+
+    /** 「跟随壁纸」模式下记忆的品牌色（浅 / 深两档）；init 时从 Store 恢复。 */
+    @Volatile var wallpaperLight: Int = 0xFF0062CC.toInt()
+        private set
+    @Volatile var wallpaperDark: Int = 0xFF2E86E8.toInt()
+        private set
+
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
 
     /** 冷启动时从偏好初始化一次；之后所有切换都经 setMode / setPalette。 */
@@ -24,6 +31,11 @@ object ThemeRuntime {
         val s = Store(context)
         mode = s.themeMode()
         palette = s.themeColor()
+        try {
+            wallpaperLight = s.wallpaperLight()
+            wallpaperDark = s.wallpaperDark()
+        } catch (_: Throwable) {
+        }
     }
 
     fun mode(): Int = mode
@@ -51,6 +63,18 @@ object ThemeRuntime {
         palette = key
         notifyChanged()
     }
+
+    /** 壁纸取色更新（Store 已落盘）：当前是「跟随壁纸」时才通知界面原地换色。 */
+    fun setWallpaperColors(light: Int, dark: Int) {
+        wallpaperLight = light
+        wallpaperDark = dark
+        wallpaperEpoch++
+        if (palette == ThemeColors.WALLPAPER) notifyChanged()
+    }
+
+    /** 壁纸取色版本号：Compose 侧据此重组（paletteKey 不变时颜色也会变）。 */
+    @Volatile var wallpaperEpoch: Int = 0
+        private set
 
     /** 跟随系统时系统明暗变了：只通知原地刷新。 */
     fun onSystemUiModeChanged() {

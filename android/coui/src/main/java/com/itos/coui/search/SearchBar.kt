@@ -254,8 +254,10 @@ fun SearchBar(
                             Icon(modifier = Modifier.size(CouiSearchBarDefaults.iconSize), imageVector = CouiSearchIcon.imageVector,
                                 contentDescription = null, tint = secondary)
                         }
-                        Box(Modifier.weight(1f)) {
-                            if (query.isEmpty()) BasicText(placeholder, style = textStyle.copy(color = secondary), maxLines = 1)
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            if (query.isEmpty()) BasicText(placeholder,
+                                Modifier.align(Alignment.CenterStart),
+                                style = textStyle.copy(color = secondary), maxLines = 1)
                             field()
                         }
                         if (state.expanded && query.isNotEmpty()) {

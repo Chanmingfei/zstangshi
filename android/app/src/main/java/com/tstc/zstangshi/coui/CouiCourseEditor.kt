@@ -1,6 +1,5 @@
 package com.tstc.zstangshi.coui
 
-import android.app.Activity
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -102,7 +101,6 @@ fun CouiCourseEditorSheet(
     onSaved: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    val host = ctx as? Activity
     val dark = CouiTheme.isDark
     val scheme = CouiTheme.colorScheme
     val creating = request.course == null
@@ -161,7 +159,9 @@ fun CouiCourseEditorSheet(
 
     fun persist(savedMessage: String) {
         store.saveTimetable(timetable)
-        host?.let { TodayWidget.refreshAll(it) }
+        // Compose 面板里的 LocalContext 可能是 ContextThemeWrapper 而非 Activity，
+        // 之前 `ctx as? Activity` 为 null 时这里根本没刷新；直接用 applicationContext
+        TodayWidget.refreshAll(ctx.applicationContext)
         Toast.makeText(ctx, savedMessage, Toast.LENGTH_SHORT).show()
         onSaved()
         onDismiss()

@@ -39,12 +39,12 @@
 ---
 
 > An academic-systems client, a student-affairs entrance and a real-time bus tracker,
-> packed into a **33.3 MB** APK. Since v5 the UI is built with **COUI-Kit (Jetpack Compose)**
+> packed into a **5.9 MB** APK (R8-compressed). Since v5 the UI is built with **COUI-Kit (Jetpack Compose)**
 > and `android/` uses a Gradle build chain; the old View pages moved to [`old/`](old/) and are no longer maintained.
 >
-> **Current**: Standard **v5.0.4** (133) · HarmonyOS **v5.0.4-harmony** (78).
+> **Current**: Standard **v5.0.5** (134) · HarmonyOS **v5.0.5-harmony** (79).
 > v5 rewrites Home / Timetable / Grades / GPA / Calendar / Campus card / Live bus / Profile / Course selection / Class timetable / Timetable settings in **COUI (Compose)**: collapsing top app bar, grouped cards, capsule glass dock, pull-to-refresh, blurred-glass dialogs and bottom sheets.
-> New: **Course selection** (chosen / all courses tabs, enroll and drop against the Zhengfang jwglxt endpoints), **Class timetable** (year-term + grade/department/major/class cascade wheel pickers → class list → weekly grid, overwrite/merge import into my timetable), standalone **GPA** and **timetable settings** pages; the seven accent palettes and light/dark/system theme switch are kept.
+> New: **Course selection** (chosen / all courses tabs, enroll and drop against the Zhengfang jwglxt endpoints), **Class timetable** (year-term + grade/department/major/class cascade wheel pickers → class list → weekly grid, overwrite/merge import into my timetable), standalone **GPA** and **timetable settings** pages; v5.0.5 adds **launcher long-press shortcuts** (timetable / grades / live bus / campus card / GPA), a **2×2 compact home-screen widget**, **settings search** and a **wallpaper-derived theme colour**; the seven preset palettes and light/dark/system theme switch are kept.
 > This is a **non-commercial learning project**; third-party components and icons (COUI-Kit, ColorOS-style icons, Lucide) are credited in [`docs/legal/用户协议.md`](docs/legal/用户协议.md) §5.4.
 >
 > **Unofficial notice**: This is a personal, open-source campus helper. It is **not affiliated with, authorized by, or connected to** Tangshan Normal University, Wanmei Campus (完美校园) or its operator, Alipay, ICBC, or any other third party, and is **not an official Wanmei Campus product**. The project runs **no server** and does not collect, transmit or store user data on any overseas server (GitHub / Gitee host only the source code, not user data). Campus-card features query and display, on your own device and with your own login session, only the information visible to you; **passwords and SMS codes are never saved**, and the app is free with no paid upsell. If the university or any platform objects to a feature or wording, it will be removed promptly.
@@ -70,8 +70,8 @@ Pick the package that matches your OS.
 
 | Your device | Download | How to verify |
 | --- | --- | --- |
-| **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v5.0.4)**<br>`zstangshi-harmony-5.0.4.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
-| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.4)**<br>`zstangshi-v5.0.4.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
+| **HarmonyOS** (Huawei / HONOR, recent models) | **[⬇ HarmonyOS build](https://github.com/Chanmingfei/zstangshi/releases/tag/harmony-v5.0.5)**<br>`zstangshi-harmony-5.0.5.apk` | Launcher name **掌上唐师·鸿蒙版**<br>About page shows a "版本类型" row |
+| **Any Android phone** (Xiaomi / OPPO / vivo / Samsung / OnePlus) | **[⬇ Standard build](https://github.com/Chanmingfei/zstangshi/releases/tag/v5.0.5)**<br>`zstangshi-v5.0.5.apk` | Launcher name **掌上唐师**<br>No "版本类型" row |
 
 The latest builds are always at <https://github.com/Chanmingfei/zstangshi/releases/latest>.
 
@@ -88,18 +88,18 @@ product flavors (separate signing key, version numbers and update channels). Har
 | | Standard | HarmonyOS |
 | --- | --- | --- |
 | Features | all | all |
-| Version | 5.0.4 (133) | 5.0.4-harmony (78) |
+| Version | 5.0.5 (134) | 5.0.5-harmony (79) |
 | Launcher name | 掌上唐师 | **掌上唐师·鸿蒙版** |
 | Package | `com.tstc.zstangshi` | `com.tstc.zstangshi` (identical on purpose, keeps login & timetable) |
 | Live Updates | Android 16 protocol | **Live View protocol + persistent-countdown fallback** |
 | HarmonyOS compat | best-effort guards | **global crash guard + Live View two-tier fallback** |
 | Source | [`android/`](android/) (`standard` flavor) | [`android/`](android/) (`harmony` flavor); `harmony-android/` archives the v4 build chain |
-| Size | 33.3 MiB | 33.3 MiB |
+| Size | 5.9 MiB (R8-compressed COUI/Compose) | 5.9 MiB (same COUI/Compose) |
 | Auto-update | only `vX.Y.Z` releases | only `harmony-vX.Y.Z` releases (harmony APK asset) |
 
 > **⚠️ The two builds share a package name but not a signature**, so they cannot overwrite each other.
 > Uninstall the standard build first — that also clears the local timetable and login state.
-> Users on the HarmonyOS v4 build (`harmony-v4.1.16`) can install v5.0.4 over it directly (same key).
+> Users on the HarmonyOS v4 build (`harmony-v4.1.16`) can install v5.0.5 over it directly (same key).
 
 > **Downloads from mainland China often time out on GitHub attachments — use the Gitee mirror:**
 > [gitee.com/mingfei123/zstangshi/releases](https://gitee.com/mingfei123/zstangshi/releases)
@@ -108,15 +108,15 @@ product flavors (separate signing key, version numbers and update channels). Har
 Verify the download (optional):
 
 ```bash
-sha256sum zstangshi-v5.0.4.apk zstangshi-harmony-5.0.4.apk   # macOS / Linux
-certutil -hashfile zstangshi-v5.0.4.apk SHA256          # Windows (standard)
-certutil -hashfile zstangshi-harmony-5.0.4.apk SHA256  # Windows (HarmonyOS)
+sha256sum zstangshi-v5.0.5.apk zstangshi-harmony-5.0.5.apk   # macOS / Linux
+certutil -hashfile zstangshi-v5.0.5.apk SHA256          # Windows (standard)
+certutil -hashfile zstangshi-harmony-5.0.5.apk SHA256  # Windows (HarmonyOS)
 ```
 
 | Package | Size | SHA-256 |
 | --- | --- | --- |
-| `zstangshi-v5.0.4.apk` | 34,889,757 B | `b6618514…fea0728f` |
-| `zstangshi-harmony-5.0.4.apk` | 34,889,797 B | `a3a0105c…51a6dda8` |
+| `zstangshi-v5.0.5.apk` | 6,151,626 B | `07a1eb8b…7cb87c646` |
+| `zstangshi-harmony-5.0.5.apk` | 6,151,670 B | `1590838a…f2491fba3f` |
 
 ---
 
@@ -155,7 +155,7 @@ No splash ads, no feed, no permissions beyond what the features need.
 - A separate GPA page aggregates by term.
 
 ### Themes & appearance
-- Six preset accent colours under **Profile → Theme colour**: Sky Blue (default), Tangshan Red, Dusk Purple, Sakura Pink, Sunset Orange, Forest Green, plus an **Apple-style** theme with colorful icons.
+- Six preset accent colours under **Profile → Appearance & widgets → Theme colour**: Sky Blue (default), Tangshan Red, Dusk Purple, Sakura Pink, Sunset Orange, Forest Green, plus an **Apple-style** theme with colorful icons and **Follow wallpaper** (derives the accent from the system wallpaper).
 - Light/dark and accent-colour switches recolour every page, dock, sheet and refresh control in place — no page reload, no jump.
 
 ### Academic calendar
@@ -280,6 +280,8 @@ bash android/typecheck.sh                      # Kotlin compile check (both flav
 bash android/build.sh                         # both APKs
 bash android/build.sh standard                # → android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
 bash android/build.sh harmony                 # → android/app/build/outputs/apk/harmony/debug/app-harmony-debug.apk
+bash android/build.sh all --release           # release builds (R8 + resource shrinking, ~5.9 MiB) → apk/*/release/
+bash android/build.sh all --check             # Kotlin compile check only (a few seconds)
 
 # HarmonyOS v4 legacy chain (archived)
 cd harmony-android

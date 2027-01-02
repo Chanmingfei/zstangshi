@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面长按图标的静态快捷方式（App Shortcuts）。
+     注意：label 必须用 android:shortcutShortLabel / android:shortcutLongLabel，
+     写成 android:label 编译不报错但启动器会丢弃整组快捷方式。
+     落点统一走 exported 的 CouiMainActivity，由 action 区分（见 CouiMainActivity.handleOpenIntent），
+     避免直达非 exported 的二级页 Activity 被启动器拒绝。 -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:shortcutId="timetable"
+        android:enabled="true"
+        android:icon="@drawable/ic_lucide_table_2"
+        android:shortcutShortLabel="@string/shortcut_timetable"
+        android:shortcutLongLabel="@string/shortcut_timetable">
+        <intent
+            android:action="com.tstc.zstangshi.action.SHORTCUT_TIMETABLE"
+            android:targetPackage="com.tstc.zstangshi"
+            android:targetClass="com.tstc.zstangshi.coui.CouiMainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="grades"
+        android:enabled="true"
+        android:icon="@drawable/ic_lucide_chart_column"
+        android:shortcutShortLabel="@string/shortcut_grades"
+        android:shortcutLongLabel="@string/shortcut_grades">
+        <intent
+            android:action="com.tstc.zstangshi.action.SHORTCUT_GRADES"
+            android:targetPackage="com.tstc.zstangshi"
+            android:targetClass="com.tstc.zstangshi.coui.CouiMainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="bus"
+        android:enabled="true"
+        android:icon="@drawable/ic_lucide_bus_front"
+        android:shortcutShortLabel="@string/shortcut_bus"
+        android:shortcutLongLabel="@string/shortcut_bus">
+        <intent
+            android:action="com.tstc.zstangshi.action.SHORTCUT_BUS"
+            android:targetPackage="com.tstc.zstangshi"
+            android:targetClass="com.tstc.zstangshi.coui.CouiMainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="campus_card"
+        android:enabled="true"
+        android:icon="@drawable/ic_lucide_credit_card"
+        android:shortcutShortLabel="@string/shortcut_campus"
+        android:shortcutLongLabel="@string/shortcut_campus">
+        <intent
+            android:action="com.tstc.zstangshi.action.SHORTCUT_CAMPUS"
+            android:targetPackage="com.tstc.zstangshi"
+            android:targetClass="com.tstc.zstangshi.coui.CouiMainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="gpa"
+        android:enabled="true"
+        android:icon="@drawable/ic_lucide_graduation_cap"
+        android:shortcutShortLabel="@string/shortcut_gpa"
+        android:shortcutLongLabel="@string/shortcut_gpa">
+        <intent
+            android:action="com.tstc.zstangshi.action.SHORTCUT_GPA"
+            android:targetPackage="com.tstc.zstangshi"
+            android:targetClass="com.tstc.zstangshi.coui.CouiMainActivity" />
+    </shortcut>
+
+</shortcuts>
